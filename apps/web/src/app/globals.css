@@ -3,7 +3,7 @@
  *
  * The page is a walnut counter. Pots, beans and receipts are printed on
  * stone card stock (see .ticket); everything else is set straight on the
- * counter and separated by rules, not boxes. Wood marks serials, printed
+ * counter and separated by rules, not boxes. Wood marks labels, printed
  * rules and the current thing; leaf green and brick are stamp inks for
  * paid and refunded, nothing else.
  *
@@ -34,7 +34,7 @@
   --card-muted: #5a5047;
   --card-rule: rgba(29, 23, 18, 0.2);
 
-  /* Wood: serials, printed rules, the current state, focus. */
+  /* Wood: labels, printed rules, the current state, focus. */
   --wood: #c39466;
   --wood-light: #dcb994;
   --wood-ink: #7a4f2c;
@@ -53,7 +53,7 @@
   --amber-ink: #6e4c0b;
   --live: #e5484d;
 
-  /* Type. Big Shoulders is the printed face: serials, amounts, page titles. */
+  /* Type. Big Shoulders is the printed face: amounts and page titles. */
   --print: "Big Shoulders Variable", "Arial Narrow", sans-serif;
   --sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -88,6 +88,9 @@
   --red: var(--brick);
   --red-soft: var(--brick-soft);
   --wood-deep: #2c2018;
+  --accent: var(--wood);
+  --text: var(--stone);
+  --surface: var(--counter-raise);
   --radius: var(--r-md);
   --radius-lg: var(--r-md);
   --blur: none;
@@ -518,9 +521,12 @@ hr {
   .session {
     margin-left: auto;
   }
+  /* Stubs and search share a row when they fit, and wrap when a role
+     has more stubs than the screen is wide. */
   .stubs {
     order: 2;
-    flex: 1 0 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -531,7 +537,7 @@ hr {
   }
   .search {
     order: 3;
-    flex: 1 0 100%;
+    flex: 1 1 150px;
     max-width: none;
     margin-left: 0;
   }
@@ -1157,8 +1163,8 @@ a.card:hover {
 /* --------------------------------------------------------------- Ticket */
 
 /* The Ticket Rule: only a pot, a bean or a receipt is printed on card
-   stock. A ticket re-inks everything inside it for the stone ground, and
-   its stub tears off along a perforation with two punched notches. */
+   stock. A ticket re-inks everything inside it for the stone ground. Where
+   a ticket has a stub (the part you act on), a perforation separates it. */
 .ticket {
   --stone: var(--card-ink);
   --stone-muted: var(--card-muted);
@@ -1170,7 +1176,6 @@ a.card:hover {
   --leaf: var(--leaf-ink);
   --brick: var(--brick-ink);
   --amber: var(--amber-ink);
-  --notch: var(--counter);
 
   position: relative;
   display: grid;
@@ -1219,44 +1224,11 @@ a.card:hover {
 }
 
 .ticket-stub {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 24px;
-  border-left: 2px dashed rgba(29, 23, 18, 0.28);
-}
-
-/* The two notches punched where the perforation meets the edges. */
-.ticket-stub::before,
-.ticket-stub::after {
-  content: "";
-  position: absolute;
-  left: -10px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--notch);
-}
-
-.ticket-stub::before {
-  top: -9px;
-  clip-path: inset(50% 0 0 0);
-}
-
-.ticket-stub::after {
-  bottom: -9px;
-  clip-path: inset(0 0 50% 0);
-}
-
-.serial {
-  font-family: var(--print);
-  font-weight: 700;
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
-  color: var(--wood-ink);
+  border-left: 2px dashed rgba(29, 23, 18, 0.24);
 }
 
 /* Printed fields: label over value, divided by printed rules. */
@@ -1421,24 +1393,7 @@ a.card:hover {
   color: var(--card-ink);
 }
 
-.ticket-sm .ticket-stub {
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  width: 52px;
-  padding: 14px 0;
-  writing-mode: vertical-rl;
-}
-
-.ticket-sm .serial {
-  font-size: 0.9375rem;
-}
-
 .ticket-count {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--card-muted);
   white-space: nowrap;
 }
 
@@ -1448,21 +1403,7 @@ a.card:hover {
   }
   .ticket:not(.ticket-sm) > .ticket-stub {
     border-left: 0;
-    border-top: 2px dashed rgba(29, 23, 18, 0.28);
-  }
-  .ticket:not(.ticket-sm) > .ticket-stub::before,
-  .ticket:not(.ticket-sm) > .ticket-stub::after {
-    top: -10px;
-    bottom: auto;
-  }
-  .ticket:not(.ticket-sm) > .ticket-stub::before {
-    left: -9px;
-    clip-path: inset(0 0 0 50%);
-  }
-  .ticket:not(.ticket-sm) > .ticket-stub::after {
-    left: auto;
-    right: -9px;
-    clip-path: inset(0 50% 0 0);
+    border-top: 2px dashed rgba(29, 23, 18, 0.24);
   }
   .ticket-body,
   .ticket-stub {

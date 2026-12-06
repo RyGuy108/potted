@@ -30,7 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </nav>
           <form className="search" action="/search" role="search">
             <Icon name="search" size={15} />
-            <input type="search" name="q" placeholder="Search streams or climbers" aria-label="Search streams or climbers" maxLength={60} />
+            <input type="search" name="q" placeholder="Search" aria-label="Search streams or climbers" maxLength={60} />
           </form>
           <div className="session">
             {user ? (
