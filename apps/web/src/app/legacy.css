@@ -6,14 +6,6 @@
 
 /* Landing */
 
-.hero {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 40px;
-  align-items: center;
-  margin-top: 20px;
-}
-
 .badge {
   display: inline-flex;
   align-items: center;
@@ -671,15 +663,6 @@ body:has(.overlay-page) {
 }
 
 @media (max-width: 760px) {
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .hero .btn-lg {
-    flex: 1;
-  }
-
   .guarantees {
     grid-template-columns: 1fr;
   }
@@ -2850,30 +2833,6 @@ main:has(> .no-enter) .stats > * {
 
 /* Marketing: an editorial page. Sections vary in composition and sit on
    the shared container; big gaps between them, tight inside. */
-.hero {
-  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
-  gap: 64px;
-  align-items: end;
-  margin-top: 48px;
-  padding-bottom: 32px;
-}
-
-.hero h1 {
-  font-size: clamp(2.5rem, 5.2vw, 4rem);
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-  max-width: 14ch;
-}
-
-.hero .lede {
-  font-size: 1.1875rem;
-  max-width: 54ch;
-}
-
-.hero-actions {
-  margin-top: 28px;
-}
-
 .trust li + li::before {
   content: "·";
   margin-right: 12px;
@@ -3030,13 +2989,9 @@ main:has(> .no-enter) .stats > * {
 }
 
 @media (max-width: 900px) {
-  .hero,
   .split {
     grid-template-columns: 1fr;
     gap: 32px;
-  }
-  .hero h1 {
-    max-width: none;
   }
   .accordion details p {
     margin-left: 0;
@@ -4708,43 +4663,9 @@ span.warn {
   border-top: 1px solid var(--line);
 }
 
-/* Front page wordmark */
-.wordmark {
-  position: relative;
-  height: clamp(130px, 18vw, 230px);
-  margin: 4px 0 -8px -1%;
-  color: var(--ink);
-}
-
 /* Where the money goes */
 .money-note {
   margin-top: 16px;
-}
-
-/* Front page: hero copy centred against the example card, wordmark lined up with the text.
-   TechText keeps a 5% margin on the left of its canvas; widening the box by that much puts
-   the P's edge on the page's left edge. */
-.marketing .hero {
-  align-items: center;
-}
-
-.marketing .hero-copy {
-  align-self: center;
-}
-
-.wordmark {
-  margin: 0 0 -6px -5.27%;
-  width: 105.27%;
-}
-
-/* How it works gallery */
-.how-gallery {
-  margin-top: 28px;
-}
-
-.how-gallery .ag-panel {
-  border: 1px solid var(--line);
-  background: #120f0c;
 }
 
 /* Settlement accordion: a quiet focus ring instead of the browser's white box */
