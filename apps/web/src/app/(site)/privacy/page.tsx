@@ -10,7 +10,7 @@ export default function Privacy() {
       <h1>Privacy policy</h1>
       <p className="muted small">Last updated November 19, 2026</p>
       <p>
-        Potted is a prototype built for the University Blockchain Conference 2026 hackathon. It runs on the Solana devnet, so no real money
+        Potted is a pilot. It runs on the Solana devnet, so no real money
         moves through it. This page says what we keep about you and why.
       </p>
 

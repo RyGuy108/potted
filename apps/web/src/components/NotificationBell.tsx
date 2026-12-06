@@ -4,23 +4,24 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { markNoticesReadAction, noticesAction } from "@/app/actions";
+import { Icon, type IconName } from "@/components/Icon";
 
 type Item = Awaited<ReturnType<typeof noticesAction>>["items"][number];
 
 const POLL_MS = 20_000;
 
-const ICON: Record<string, string> = {
-  award: "★",
-  challenge: "◆",
-  money: "$",
-  refund: "↩",
-  clip: "▶",
-  dispute: "!",
-  idea: "✦",
-  invite: "⇄",
-  points: "◈",
-  follow: "♥",
-  gift: "♥",
+const ICON: Record<string, IconName> = {
+  award: "star",
+  challenge: "sprout",
+  money: "coin",
+  refund: "refund",
+  clip: "clip",
+  dispute: "alert",
+  idea: "bulb",
+  invite: "swap",
+  points: "token",
+  follow: "heart",
+  gift: "heart",
 };
 
 const ago = (at: number) => {
@@ -131,7 +132,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
                 <li key={n.id} className={n.read ? "" : "unread"}>
                   <Link href={n.href} onClick={() => setOpen(false)}>
                     <span className={`bell-icon kind-${n.kind}`} aria-hidden="true">
-                      {ICON[n.kind] ?? "•"}
+                      <Icon name={ICON[n.kind] ?? "dot"} size={15} />
                     </span>
                     <span className="bell-text">
                       <strong>{n.title}</strong>
@@ -151,7 +152,7 @@ export function NotificationBell({ initialUnread }: { initialUnread: number }) {
 
         <Link href={toast.href} className={`bell-toast kind-${toast.kind}`} onClick={() => setToast(null)}>
           <span className={`bell-icon kind-${toast.kind}`} aria-hidden="true">
-            {ICON[toast.kind] ?? "•"}
+            <Icon name={ICON[toast.kind] ?? "dot"} size={15} />
           </span>
           <span className="bell-text">
             <strong>{toast.title}</strong>

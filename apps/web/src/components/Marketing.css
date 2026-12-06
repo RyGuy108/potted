@@ -1,0 +1,488 @@
+/* The landing: one pot ticket on the counter, then the rail of live
+   tickets, the three ticket types, and the fine print. */
+
+.landing > section:first-child {
+  margin-top: 0;
+}
+
+.landing > section + section {
+  margin-top: 72px;
+}
+
+.landing .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.landing h2 {
+  margin: 0;
+}
+
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wood-light);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.more-link:hover {
+  color: var(--stone);
+}
+
+/* ---------------------------------------------------------- Hero ticket */
+
+.hero-ticket {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.hero-ticket > .ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 36px 40px 30px;
+}
+
+.hero-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--card-muted);
+}
+
+.hero-ticket h1 {
+  max-width: 15ch;
+  margin: 0;
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+}
+
+.hero-lede {
+  max-width: 54ch;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--card-muted);
+}
+
+.hero-pot {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.hero-pot svg {
+  flex: none;
+}
+
+.hero-pot .stalk {
+  min-height: 72px;
+}
+
+.hero-pot-title {
+  max-width: 46ch;
+  margin: 0 0 2px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hero-pot-amount {
+  margin: 0;
+  color: var(--card-muted);
+}
+
+.hero-pot-amount .amt {
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--card-ink);
+}
+
+.hero-ticket > .ticket-stub {
+  gap: 22px;
+  padding: 30px 28px;
+}
+
+.stub-serial {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.stub-serial .label {
+  color: var(--card-muted);
+}
+
+.stub-serial .serial {
+  font-size: 2rem;
+}
+
+.beans .label {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(29, 23, 18, 0.28);
+  color: var(--card-muted);
+}
+
+.beans ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beans li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed rgba(29, 23, 18, 0.28);
+  font-size: 0.875rem;
+}
+
+.beans .mono {
+  color: var(--leaf-ink);
+  font-weight: 600;
+}
+
+.stub-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.stub-actions .btn {
+  width: 100%;
+}
+
+/* ----------------------------------------------------------------- Rail */
+
+.rail-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.rail-tickets .ticket-sm {
+  min-height: 150px;
+}
+
+/* ------------------------------------------------------- Ticket types */
+
+.way-tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.way-ticket .ticket-body {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 18px;
+}
+
+.way-ticket h3 {
+  margin: 0 0 6px;
+  font-family: var(--print);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.way-ticket p {
+  margin: 0 0 18px;
+  color: var(--card-muted);
+}
+
+.way-ticket .ticket-fields {
+  grid-template-columns: 1fr 1fr;
+  margin-top: auto;
+}
+
+/* ---------------------------------------------------------------- Steps */
+
+.step-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.step-row li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px 0 0;
+  counter-increment: step;
+}
+
+.step-row li + li {
+  padding-left: 20px;
+  border-left: 1px dashed var(--rule-strong);
+}
+
+.step-word {
+  font-family: var(--print);
+  font-size: 1.625rem;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.step-word::before {
+  content: counter(step) ". ";
+  color: var(--wood);
+}
+
+/* ----------------------------------------------------------- Fine print */
+
+.fine-print {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px 64px;
+  align-items: start;
+}
+
+.fine-print h2 {
+  margin-bottom: 8px;
+}
+
+.terms {
+  border-top: 1px solid var(--rule-strong);
+}
+
+.terms details {
+  border-bottom: 1px solid var(--rule);
+}
+
+.terms summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.terms summary::-webkit-details-marker {
+  display: none;
+}
+
+.terms summary::after {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background:
+    linear-gradient(var(--wood), var(--wood)) center / 11px 1.5px no-repeat,
+    linear-gradient(var(--wood), var(--wood)) center / 1.5px 11px no-repeat;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.terms details[open] summary::after {
+  background: linear-gradient(var(--wood), var(--wood)) center / 11px 1.5px no-repeat;
+}
+
+.terms summary:hover {
+  color: var(--wood-light);
+}
+
+.terms details p {
+  max-width: 62ch;
+  margin: -4px 0 18px;
+}
+
+/* --------------------------------------------------------------- Checks */
+
+.check-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  border-top: 1px solid var(--rule-strong);
+  padding-top: 16px;
+}
+
+.check-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--wood-light);
+}
+
+.check-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-list li {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.check-list li > a,
+.clip-games a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.check-list li > a:hover,
+.clip-games a:hover {
+  color: var(--wood-light);
+}
+
+.check-group > p {
+  margin: 0 0 10px;
+}
+
+.clip-games {
+  line-height: 1.8;
+}
+
+/* ------------------------------------------------------------ Colophon */
+
+.colophon {
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.colophon .label {
+  margin-bottom: 10px;
+}
+
+.colophon ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 32px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--stone-muted);
+  font-size: 0.875rem;
+}
+
+.colophon strong {
+  color: var(--stone);
+}
+
+.closing {
+  padding: 40px 0 8px;
+  border-top: 1px solid var(--rule-strong);
+  text-align: center;
+}
+
+.closing h2 {
+  font-family: var(--print);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.closing p {
+  margin: 10px 0 20px;
+}
+
+.closing .row {
+  justify-content: center;
+}
+
+/* -------------------------------------------------------------- Phones */
+
+@media (max-width: 960px) {
+  .hero-ticket {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .hero-ticket > .ticket-body {
+    padding: 28px;
+  }
+  .way-tickets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .step-row li:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .step-row li:nth-child(n + 3) {
+    padding-top: 20px;
+  }
+  .fine-print {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .landing > section + section {
+    margin-top: 56px;
+  }
+  .hero-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-ticket > .ticket-body {
+    gap: 18px;
+    padding: 24px 20px;
+  }
+  .hero-ticket > .ticket-stub {
+    padding: 22px 20px;
+  }
+  .hero-ticket .ticket-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-ticket .ticket-fields > div + div {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--card-rule);
+    margin-top: 10px;
+  }
+  .step-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-row li + li {
+    padding-left: 0;
+    border-left: 0;
+    padding-top: 14px;
+  }
+  .check-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .check-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .closing h2 {
+    font-size: 2rem;
+  }
+}

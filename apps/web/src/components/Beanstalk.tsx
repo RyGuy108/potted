@@ -3,9 +3,9 @@
  * climbs through five stages as the pot fills, until it reaches the clouds.
  */
 
-const STALK = "#2fa36b";
-const STALK_DARK = "#1c7a4d";
-const LEAF = "#46c487";
+const STALK = "#4f9550";
+const STALK_DARK = "#2f6a35";
+const LEAF = "#79b56f";
 const GROUND_Y = 128;
 /** How high the stalk reaches at each stage (smaller is taller). */
 const TOPS = [GROUND_Y, 104, 80, 54, 24];
@@ -83,12 +83,12 @@ export function Beanstalk({ stage, size = 96, label }: { stage: number; size?: n
       )}
       {s === 4 && (
         <g>
-          <g fill="#e9eef7">
+          <g fill="#ece5da">
             <ellipse cx="46" cy="18" rx="17" ry="9" />
             <ellipse cx="68" cy="14" rx="20" ry="11" />
             <ellipse cx="84" cy="21" rx="13" ry="7" />
           </g>
-          <g fill="#e9bb4d" stroke="#b98a1e" strokeWidth="0.8">
+          <g fill="#dcb562" stroke="#9a7220" strokeWidth="0.8">
             <ellipse cx="36" cy="64" rx="4" ry="3" transform="rotate(-25 36 64)" />
             <ellipse cx="86" cy="86" rx="4" ry="3" transform="rotate(20 86 86)" />
             <ellipse cx="84" cy="44" rx="4" ry="3" transform="rotate(-15 84 44)" />
@@ -99,8 +99,8 @@ export function Beanstalk({ stage, size = 96, label }: { stage: number; size?: n
       <path d={`M36 ${GROUND_Y + 1} Q 60 ${GROUND_Y - 9} 84 ${GROUND_Y + 1}`} stroke="#6a523b" strokeWidth="1.5" fill="none" strokeLinecap="round" />
       {s === 0 && (
         <g>
-          <ellipse cx="60" cy={GROUND_Y - 8} rx="7" ry="4.6" fill="#e9bb4d" stroke="#b98a1e" strokeWidth="1" transform={`rotate(-20 60 ${GROUND_Y - 8})`} />
-          <path d={`M72 ${GROUND_Y - 22} v6 M69 ${GROUND_Y - 19} h6`} stroke="#e9bb4d" strokeWidth="1.4" strokeLinecap="round" />
+          <ellipse cx="60" cy={GROUND_Y - 8} rx="7" ry="4.6" fill="#dcb562" stroke="#9a7220" strokeWidth="1" transform={`rotate(-20 60 ${GROUND_Y - 8})`} />
+          <path d={`M72 ${GROUND_Y - 22} v6 M69 ${GROUND_Y - 19} h6`} stroke="#dcb562" strokeWidth="1.4" strokeLinecap="round" />
         </g>
       )}
     </svg>
