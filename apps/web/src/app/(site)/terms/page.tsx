@@ -8,12 +8,12 @@ export default function Terms() {
   return (
     <article className="legal">
       <h1>Terms of service</h1>
-      <p className="muted small">Last updated November 19, 2026</p>
+      <p className="muted small">Last updated December 6, 2026</p>
       <p>By using Potted you agree to these terms. If you don&rsquo;t agree, please don&rsquo;t use it.</p>
 
-      <h2>A prototype on devnet</h2>
+      <h2>A pilot on test money</h2>
       <p>
-        Potted is a hackathon prototype. It runs on the Solana devnet with test tokens that have no value. Don&rsquo;t send real money or
+        Potted is a pilot. It runs on the Solana devnet with test tokens that have no value. Don&rsquo;t send real money or
         real assets to any address you see here. Features may change, break or be reset, and accounts and data may be wiped without notice.
       </p>
 

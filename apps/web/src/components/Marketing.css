@@ -1,0 +1,355 @@
+/* The landing: the pitch beside one live pot, the other live pots, and
+   how the money works. Three sections, separated by space and rules. */
+
+.landing > section:first-child {
+  margin-top: 0;
+}
+
+.landing > section + section {
+  margin-top: 96px;
+}
+
+.landing .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.landing h2 {
+  margin: 0;
+}
+
+.more-link,
+.pot-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.more-link {
+  color: var(--wood-light);
+}
+
+.more-link:hover {
+  color: var(--stone);
+}
+
+/* ----------------------------------------------------------------- Hero */
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: 48px 72px;
+  align-items: center;
+  padding: 40px 0 8px;
+}
+
+.hero-copy h1 {
+  max-width: 13ch;
+  margin: 0;
+  font-size: clamp(3rem, 6.4vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+}
+
+.hero-lede {
+  max-width: 44ch;
+  margin: 24px 0 0;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--stone-muted);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 32px;
+}
+
+.quiet-link {
+  color: var(--stone-muted);
+  font-size: 0.9375rem;
+  text-decoration-color: var(--rule-strong);
+}
+
+.quiet-link:hover {
+  color: var(--stone);
+}
+
+/* The live pot, printed as a ticket: its stub holds the latest pledges. */
+.pot-preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pot-preview > .ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 24px 20px;
+}
+
+.pot-preview .ticket-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: normal;
+}
+
+.pot-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.pot-amount {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.pot-amount .stalk {
+  min-height: 52px;
+}
+
+.pot-amount p {
+  align-self: flex-end;
+  margin: 0;
+  color: var(--card-muted);
+}
+
+.pot-amount .amt {
+  font-size: 2.75rem;
+  line-height: 0.9;
+  color: var(--card-ink);
+}
+
+.pot-terms {
+  margin: 0;
+  border-top: 1px solid var(--card-rule);
+}
+
+.pot-terms > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--card-rule);
+  font-size: 0.875rem;
+}
+
+.pot-terms > div:last-child {
+  border-bottom: 0;
+}
+
+.pot-terms dt {
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+.pot-terms dd {
+  margin: 0;
+}
+
+.pot-preview > .ticket-stub {
+  gap: 12px;
+  padding: 16px 24px 20px;
+  border-left: 0;
+  border-top: 2px dashed rgba(29, 23, 18, 0.24);
+}
+
+.beans {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beans li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 0.875rem;
+}
+
+.beans .mono {
+  color: var(--leaf-ink);
+  font-weight: 600;
+}
+
+.pot-open {
+  color: var(--card-ink);
+}
+
+.pot-open:hover {
+  text-decoration: underline;
+}
+
+/* ----------------------------------------------------------------- Rail */
+
+.rail-tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* ------------------------------------------------------ Money and safety */
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--rule-strong);
+}
+
+.way {
+  padding: 20px 28px 24px 0;
+}
+
+.way + .way {
+  padding-left: 28px;
+  border-left: 1px solid var(--rule);
+}
+
+.way h3 {
+  margin: 0 0 6px;
+  font-family: var(--print);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.way > p {
+  margin: 0 0 16px;
+}
+
+.way dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.way dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 12px;
+  font-size: 0.875rem;
+}
+
+.way dt {
+  font-weight: 600;
+  color: var(--wood-light);
+}
+
+.way dd {
+  margin: 0;
+}
+
+.guarantees {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 28px;
+  margin: 8px 0 0;
+  padding: 20px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.guarantees strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--stone);
+}
+
+.checked-by {
+  margin: 24px 0 0;
+}
+
+.colophon {
+  margin: 72px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+
+/* -------------------------------------------------------------- Phones */
+
+@media (max-width: 960px) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding-top: 0;
+  }
+  .pot-preview {
+    max-width: 480px;
+  }
+  .rail-tickets {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+  .ways,
+  .guarantees {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .way,
+  .way + .way {
+    padding: 18px 0 20px;
+    border-left: 0;
+  }
+  .way + .way {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 640px) {
+  .landing > section + section {
+    margin-top: 64px;
+  }
+  .hero-copy h1 {
+    font-size: 2.875rem;
+  }
+  .hero-lede {
+    margin-top: 18px;
+    font-size: 1.0625rem;
+  }
+  .hero-actions {
+    margin-top: 24px;
+  }
+  .pot-preview > .ticket-body,
+  .pot-preview > .ticket-stub {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  /* On phones the other live pots slide sideways instead of stacking. */
+  .rail-tickets {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    gap: 12px;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 4px var(--gutter) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--gutter);
+    scrollbar-width: none;
+  }
+  .rail-tickets > * {
+    scroll-snap-align: start;
+  }
+  .colophon {
+    margin-top: 64px;
+  }
+}

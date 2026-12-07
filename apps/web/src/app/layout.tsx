@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import "@fontsource-variable/big-shoulders/opsz.css";
+import "./legacy.css";
 import "./globals.css";
 import { publicBase } from "@/lib/url";
 

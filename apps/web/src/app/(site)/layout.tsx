@@ -4,7 +4,8 @@ import { NavLink } from "@/components/NavLink";
 import { NotificationBell } from "@/components/NotificationBell";
 import { unreadCount } from "@/lib/notifications";
 import { ActionButton } from "@/components/ActionButton";
-import { Beanstalk } from "@/components/Beanstalk";
+import { Icon } from "@/components/Icon";
+import { PotMark } from "@/components/PotMark";
 import { ledger } from "@/lib/ledger";
 import { currentUser } from "@/lib/session";
 
@@ -12,55 +13,65 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const user = await currentUser();
   return (
     <>
-      <header className="site-header">
-        <Link href="/about" className="brand" title="How Potted works">
-          <span className="brand-mark">
-            <Beanstalk stage={3} size={36} label="Potted" />
-          </span>
-          <span>Potted</span>
-        </Link>
-        <nav>
-          <Link href="/browse">Browse</Link>
-          {user?.role === "streamer" && <NavLink href="/dashboard" exact>Challenges</NavLink>}
-          {user?.role === "streamer" && <NavLink href="/dashboard/channel">Channel</NavLink>}
-          {user?.role === "streamer" && <Link href="/analytics">Analytics</Link>}
-          {user?.role === "fan" && <Link href="/garden">My garden</Link>}
-          {user?.role === "mod" && <Link href="/reviews">Reviews</Link>}
-          <NavLink href="/leaderboard">Leaderboard</NavLink>
-        </nav>
-        <form className="search" action="/search" role="search">
-          <input type="search" name="q" placeholder="Search streams or climbers" aria-label="Search streams or climbers" maxLength={60} />
-        </form>
-        <div className="session">
-          {user ? (
-            <>
-              <NotificationBell initialUnread={unreadCount(user)} />
-              <Link href="/settings" className="muted small">Settings</Link>
-              <Link href="/me" className="who" title="Your account">
-                {user.name}
-              </Link>
-              <ActionButton action={signOutAction} variant="ghost">
-                Sign out
-              </ActionButton>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="btn btn-ghost">
-                Log in
-              </Link>
-              <Link href="/signup" className="btn btn-primary">
-                Sign up
-              </Link>
-            </>
-          )}
+      <header className="masthead">
+        <div className="masthead-row">
+          <Link href="/about" className="brand" title="How Potted works">
+            <PotMark size={26} />
+            <span className="brand-name">Potted</span>
+          </Link>
+          <nav className="stubs" aria-label="Main">
+            <NavLink href="/browse">Browse</NavLink>
+            {user?.role === "streamer" && <NavLink href="/dashboard" exact>Challenges</NavLink>}
+            {user?.role === "streamer" && <NavLink href="/dashboard/channel">Channel</NavLink>}
+            {user?.role === "streamer" && <NavLink href="/analytics">Analytics</NavLink>}
+            {user?.role === "fan" && <NavLink href="/garden">My garden</NavLink>}
+            {user?.role === "mod" && <NavLink href="/reviews">Reviews</NavLink>}
+            <NavLink href="/leaderboard">Leaderboard</NavLink>
+          </nav>
+          <form className="search" action="/search" role="search">
+            <Icon name="search" size={15} />
+            <input type="search" name="q" placeholder="Search" aria-label="Search streams or climbers" maxLength={60} />
+          </form>
+          <div className="session">
+            {user ? (
+              <>
+                <NotificationBell initialUnread={unreadCount(user)} />
+                <Link href="/settings" className="session-link">Settings</Link>
+                <Link href="/me" className="who" title="Your account">
+                  {user.name}
+                </Link>
+                <ActionButton action={signOutAction} variant="ghost">
+                  Sign out
+                </ActionButton>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="btn btn-ghost">
+                  Log in
+                </Link>
+                <Link href="/signup" className="btn btn-primary">
+                  Sign up
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </header>
       {ledger().kind === "sim" && (
-        <div className="banner">Simulated ledger: balances are test numbers stored locally, not on-chain tokens.</div>
+        <p className="test-strip">Test money: balances here are practice numbers kept by Potted, not real money.</p>
       )}
       <main>{children}</main>
-      <footer className="site-footer muted small">
-        Potted · UBC 2026 hackathon prototype · devnet only · <Link href="/activity">On-chain record</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+      <footer className="site-footer">
+        <div className="site-footer-row">
+          <span className="brand-name">Potted</span>
+          <span>A pilot that runs on test money</span>
+          <nav aria-label="Footer">
+            <Link href="/about">How it works</Link>
+            <Link href="/activity">Public record</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </nav>
+        </div>
       </footer>
     </>
   );
