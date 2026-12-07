@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <article className="legal">
       <h1>Privacy policy</h1>
-      <p className="muted small">Last updated November 19, 2026</p>
+      <p className="muted small">Last updated December 6, 2026</p>
       <p>
         Potted is a pilot. It runs on the Solana devnet, so no real money
         moves through it. This page says what we keep about you and why.

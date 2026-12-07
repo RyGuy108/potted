@@ -8,7 +8,7 @@ export default function Terms() {
   return (
     <article className="legal">
       <h1>Terms of service</h1>
-      <p className="muted small">Last updated November 19, 2026</p>
+      <p className="muted small">Last updated December 6, 2026</p>
       <p>By using Potted you agree to these terms. If you don&rsquo;t agree, please don&rsquo;t use it.</p>
 
       <h2>A pilot on test money</h2>
