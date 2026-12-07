@@ -6,8 +6,8 @@ import { signInAction, signUpClimberAction } from "@/app/actions";
 
 const BUTTON = { fan: "Join as a planter", streamer: "Create my stream", mod: "Join as a keeper" } as const;
 const NOTE = {
-  fan: "Planters back challenges. You start with $25 of test USDC.",
-  streamer: "Your stream gets its own page and overlay. Fans pledge test USDC.",
+  fan: "Planters back challenges. You start with $25 of test money.",
+  streamer: "Your stream gets its own page and overlay. Fans pledge test money.",
   mod: "Keepers review clips that funders dispute and make the call.",
 } as const;
 

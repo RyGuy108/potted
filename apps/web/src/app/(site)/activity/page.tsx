@@ -42,11 +42,10 @@ export default function Activity() {
   return (
     <>
       <AutoRefresh everyMs={4000} />
-      <p className="eyebrow">On-chain activity</p>
-      <h1>What the escrow program actually did</h1>
+      <h1>Public record</h1>
       <p className="lede">
-        This page is not written by the app. Each row is an event the escrow program emitted on Solana, delivered by a QuickNode Stream
-        and decoded here. If the app ever claimed a payout that did not happen, it would be missing from this list.
+        Potted doesn&apos;t write this list. Each line is something the payment program recorded on Solana, read here as it happens. If Potted
+        ever claimed a payout that didn&apos;t happen, it would be missing from this list.
       </p>
 
       {events.length === 0 ? (
@@ -58,7 +57,7 @@ export default function Activity() {
               : "The stream is not connected. Set QUICKNODE_WEBHOOK_SECRET and POTTED_PROGRAM_ID."}
         </p>
       ) : (
-        <div className="card activity">
+        <div className="activity">
           {events.map((event) => {
             const challenge = challengeByLedgerRef(event.challenge);
             return (
@@ -89,7 +88,7 @@ export default function Activity() {
             When the Stream shows a pot reaching half way, its goal, or a result, Grok writes a post with the link to back it.{" "}
             {autoPosting() ? "Posts go out from Potted's account." : "They are drafts until auto-posting is on (POTTED_X_POSTS=auto)."}
           </p>
-          <div className="card activity">
+          <div className="activity">
             {posts.map((post) => (
               <div key={post.key} className="activity-row">
                 <span className={`tag tag-x-${post.status}`}>{post.status === "posted" ? "Posted" : post.status === "failed" ? "Failed" : "Draft"}</span>

@@ -33,8 +33,7 @@ export default async function PlantedPage({ params }: Props) {
   const mine = me?.id === pledge.userId;
   const open = challenge.status === "open";
   return (
-    <section className="card planted">
-      <p className="eyebrow">{mine ? "Your pledge" : `${planter?.name ?? "A planter"}'s pledge`}</p>
+    <section className="planted">
       <h1>
         {mine ? "You" : planter?.name ?? "A planter"} planted {formatUsd(pledge.amountMicro)} on {streamer?.name ?? "a streamer"}&apos;s challenge
       </h1>

@@ -37,7 +37,6 @@ export function StreamHeader({
         {live && <span className="live-pill">LIVE</span>}
       </div>
       <div>
-        <p className="eyebrow">Stream</p>
         <h1>{name}&apos;s challenges</h1>
         <p className="muted small">
           potted/s/{handle}

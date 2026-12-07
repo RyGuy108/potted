@@ -12,11 +12,11 @@ import * as service from "./service";
 
 export const CARD_SIZE = { width: 1200, height: 630 };
 
-const BG = "#0a1628";
-const INK = "#eef3fb";
-const MUTED = "#9db0cc";
-const FAINT = "#6f819c";
-const GREEN = "#35c98b";
+const BG = "#17120e";
+const INK = "#ece5da";
+const MUTED = "#a69c8f";
+const FAINT = "#8c8276";
+const GREEN = "#8fc488";
 
 function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -24,7 +24,7 @@ function clip(text: string, max: number): string {
 
 function Bar({ ratio, color }: { ratio: number; color: string }) {
   return (
-    <div style={{ display: "flex", width: 620, height: 14, borderRadius: 7, background: "#1c2c45", marginTop: 18 }}>
+    <div style={{ display: "flex", width: 620, height: 14, borderRadius: 7, background: "#2a221b", marginTop: 18 }}>
       <div style={{ display: "flex", width: `${Math.max(3, Math.min(100, ratio * 100))}%`, height: 14, borderRadius: 7, background: color }} />
     </div>
   );
@@ -50,10 +50,10 @@ export function pledgeCardFacts(pledgeId: string) {
 }
 
 const RESULT: Record<string, { line: string; color: string }> = {
-  open: { line: "It pays out only if they pull it off.", color: "#6f9bff" },
-  locked: { line: "The attempt is on. It pays out only if they pull it off.", color: "#e9bb4d" },
+  open: { line: "It pays out only if they pull it off.", color: "#c39466" },
+  locked: { line: "The attempt is on. It pays out only if they pull it off.", color: "#dcb562" },
   paid: { line: "They did it. The pot was paid out on Solana.", color: GREEN },
-  failed: { line: "Missed this time. Every planter was refunded in full.", color: "#9aa7ba" },
+  failed: { line: "Missed this time. Every planter was refunded in full.", color: "#a69c8f" },
 };
 
 export function pledgeCard(pledgeId: string): ImageResponse | undefined {
@@ -118,7 +118,7 @@ export function streamerCard(handle: string): ImageResponse | undefined {
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1, paddingRight: 30 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", alignItems: "center" }}>
-              <div style={{ display: "flex", width: 84, height: 84, borderRadius: 42, background: "#1c2c45", border: `3px solid ${GREEN}`, alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 700 }}>
+              <div style={{ display: "flex", width: 84, height: 84, borderRadius: 42, background: "#2a221b", border: `3px solid ${GREEN}`, alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 700 }}>
                 {streamer.name.charAt(0).toUpperCase()}
               </div>
               <div style={{ display: "flex", flexDirection: "column", marginLeft: 22 }}>
@@ -128,7 +128,7 @@ export function streamerCard(handle: string): ImageResponse | undefined {
             </div>
             {live ? (
               <div style={{ display: "flex", flexDirection: "column", marginTop: 36 }}>
-                <div style={{ display: "flex", fontSize: 26, color: live.status === "locked" ? "#e9bb4d" : "#6f9bff" }}>
+                <div style={{ display: "flex", fontSize: 26, color: live.status === "locked" ? "#dcb562" : "#c39466" }}>
                   {live.status === "locked" ? "ATTEMPT IN PROGRESS" : "OPEN FOR PLEDGES"}
                 </div>
                 <div style={{ display: "flex", fontSize: 40, fontWeight: 700, lineHeight: 1.15, marginTop: 6 }}>{clip(live.title, 70)}</div>

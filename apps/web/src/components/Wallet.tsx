@@ -7,7 +7,7 @@ import type { User } from "@/lib/store";
 export async function Wallet({ user }: { user: User }) {
   const balance = await balanceOf(user);
   return (
-    <span className="wallet" title={ledger().kind === "sim" ? "Test USDC on the simulated ledger" : "USDC"}>
+    <span className="wallet" title={ledger().kind === "sim" ? "Test money: practice dollars, not real money" : "Your balance in dollars"}>
       <span className="muted small">{ledger().kind === "sim" ? "Test balance" : "Balance"}</span>
       <span className="mono balance">{formatUsd(balance)}</span>
     </span>

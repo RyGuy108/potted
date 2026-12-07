@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { GAMES, formatUsd, growthOf } from "@potted/core";
 import { Icon } from "@/components/Icon";
@@ -6,43 +7,35 @@ import { fundersOf, liveStreams, pledgesFor } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import "./Marketing.css";
 
-/** The three kinds of money, and exactly when each one pays. */
-const WAYS = [
-  {
-    title: "Request",
-    what: "Ask for something specific and put money on it.",
-    pays: "When the streamer takes it on and starts",
-    otherwise: "Refunded if they pass or never start",
-  },
-  {
-    title: "Back",
-    what: "Add to the pot for a challenge that's open.",
-    pays: "Only if they complete it",
-    otherwise: "Refunded if they miss",
-  },
-  {
-    title: "Tip",
-    what: "Support the streamer directly, no challenge attached.",
-    pays: "Straight away",
-    otherwise: "Not refundable",
-  },
-] as const;
-
-/** What keeps a pledge safe, in plain words. */
-const GUARANTEES = [
-  [
-    "Held until the result is in",
-    "A normal donation is gone the moment you send it. A pledge waits in escrow, and neither the streamer nor Potted can touch it early.",
-  ],
-  [
-    "Only the result releases it",
-    "It pays out once, when the game's own data or an undisputed clip shows they did it, and only to the people set when the challenge opened.",
-  ],
-  [
-    "Refunds happen on their own",
-    "A miss, or no result by the deadline, refunds every backer. Anyone can trigger the refund, so it still happens if Potted is offline.",
-  ],
-] as const;
+/**
+ * How a challenge runs, in the order a fan meets it. Each step says what
+ * happens to the money at that point, so the rules sit where they apply.
+ */
+function steps(checked: ReactNode) {
+  return [
+    {
+      title: "Ask for a challenge",
+      text: "Tell a streamer what you want to see them try, like winning the next ranked game without taking a hit. You can put money on the request to show you mean it.",
+      money: "Request money goes to the streamer only once they take the challenge on and start. If they pass, or never start, it comes back to you.",
+    },
+    {
+      title: "The streamer takes it on, or passes",
+      text: "If they take it on, a pot opens for the challenge on their page, with its terms and deadline posted for everyone to read.",
+      money: "Nothing has been paid out yet. A pass sends every request back.",
+    },
+    {
+      title: "Back the pot",
+      text: "Anyone watching can add to the pot while it is open, and every pledge shows on the pot as it comes in.",
+      money: "Your pledge is held in escrow until the result is in. Neither the streamer nor Potted can touch it early.",
+    },
+    {
+      title: "Watch them go for it",
+      text: checked,
+      money:
+        "If they do it, the pot pays out to the streamer. If they miss, or no result arrives by the deadline, every planter is refunded automatically. Anyone can trigger the refund, so it happens even if Potted is offline.",
+    },
+  ];
+}
 
 /** The worked example, shown only when nothing is live. Labelled as an example on the page. */
 const EXAMPLE = {
@@ -117,7 +110,7 @@ export async function Marketing() {
             <h2 id="pot-title" className="pot-title">
               {pot.title}
             </h2>
-            <div className="pot-amount">
+            <div className="pot-figure">
               <StalkGauge ratio={growth.ratio} />
               <p>
                 <span className="amt">{formatUsd(pot.totalMicro)}</span>
@@ -171,51 +164,49 @@ export async function Marketing() {
           </div>
           <div className="rail-tickets">
             {rail.map((listing) => (
-              <PotTicket key={listing.headline.id} challenge={listing.headline} climber={listing.streamer.name} planters={fundersOf(listing.headline.id).length} />
+              <PotTicket
+                key={listing.headline.id}
+                challenge={listing.headline}
+                climber={listing.streamer.name}
+                planters={fundersOf(listing.headline.id).length}
+              />
             ))}
           </div>
         </section>
       )}
 
-      <section aria-labelledby="money-title">
+      <section aria-labelledby="how-title">
         <div className="section-head">
-          <h2 id="money-title">Every kind of support says when it pays</h2>
+          <h2 id="how-title">How it works</h2>
         </div>
-        <div className="ways">
-          {WAYS.map((way) => (
-            <div key={way.title} className="way">
-              <h3>{way.title}</h3>
-              <p className="muted">{way.what}</p>
-              <dl>
-                <div>
-                  <dt>Pays</dt>
-                  <dd>{way.pays}</dd>
-                </div>
-                <div>
-                  <dt>Otherwise</dt>
-                  <dd>{way.otherwise}</dd>
-                </div>
-              </dl>
-            </div>
-          ))}
-        </div>
-        <ul className="guarantees">
-          {GUARANTEES.map(([title, text]) => (
-            <li key={title}>
-              <strong>{title}.</strong> <span className="muted">{text}</span>
+        <ol className="flow">
+          {steps(
+            <>
+              The result is checked against the game&rsquo;s own data for{" "}
+              {dataGames.map((game, i) => (
+                <span key={game.id}>
+                  <Link href={`/g/${game.id}`}>{game.name}</Link>
+                  {i < dataGames.length - 2 ? ", " : i === dataGames.length - 2 ? " and " : ""}
+                </span>
+              ))}
+              . Anything else is settled by a clip that planters can dispute.
+            </>,
+          ).map((step, i) => (
+            <li key={step.title} className="flow-step">
+              <span className="flow-no" aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3>{step.title}</h3>
+              <div className="flow-copy">
+                <p>{step.text}</p>
+                <p className="flow-money">
+                  <strong>Your money.</strong> {step.money}
+                </p>
+              </div>
             </li>
           ))}
-        </ul>
-        <p className="checked-by small muted">
-          Results are checked against the game&rsquo;s own data for{" "}
-          {dataGames.map((game, i) => (
-            <span key={game.id}>
-              <Link href={`/g/${game.id}`}>{game.name}</Link>
-              {i < dataGames.length - 2 ? ", " : i === dataGames.length - 2 ? " and " : ""}
-            </span>
-          ))}
-          . Anything else is settled by a clip that planters can dispute.
-        </p>
+        </ol>
+        <p className="flow-after">Just want to support someone? Send a tip from their page. A tip goes straight to the streamer and is not refundable.</p>
       </section>
 
       <p className="colophon small muted">

@@ -114,55 +114,6 @@
   text-transform: none;
 }
 
-.pot-amount {
-  display: flex;
-  align-items: stretch;
-  gap: 14px;
-}
-
-.pot-amount .stalk {
-  min-height: 52px;
-}
-
-.pot-amount p {
-  align-self: flex-end;
-  margin: 0;
-  color: var(--card-muted);
-}
-
-.pot-amount .amt {
-  font-size: 2.75rem;
-  line-height: 0.9;
-  color: var(--card-ink);
-}
-
-.pot-terms {
-  margin: 0;
-  border-top: 1px solid var(--card-rule);
-}
-
-.pot-terms > div {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--card-rule);
-  font-size: 0.875rem;
-}
-
-.pot-terms > div:last-child {
-  border-bottom: 0;
-}
-
-.pot-terms dt {
-  font-weight: 600;
-  color: var(--card-muted);
-}
-
-.pot-terms dd {
-  margin: 0;
-}
-
 .pot-preview > .ticket-stub {
   gap: 12px;
   padding: 16px 24px 20px;
@@ -205,79 +156,67 @@
   gap: 20px;
 }
 
-/* ------------------------------------------------------ Money and safety */
+/* --------------------------------------------------------- How it works */
 
-.ways {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+/* One step per row: the number, the step, then what it means and what
+   happens to the money. Read top to bottom, on any width. */
+.flow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border-top: 1px solid var(--rule-strong);
 }
 
-.way {
-  padding: 20px 28px 24px 0;
+.flow-step {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 17rem) minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: baseline;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.way + .way {
-  padding-left: 28px;
-  border-left: 1px solid var(--rule);
-}
-
-.way h3 {
-  margin: 0 0 6px;
+.flow-no {
   font-family: var(--print);
-  font-size: 1.75rem;
+  font-size: 2.25rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  color: var(--wood);
 }
 
-.way > p {
-  margin: 0 0 16px;
-}
-
-.way dl {
-  display: grid;
-  gap: 8px;
+.flow-step h3 {
   margin: 0;
+  font-size: 1.1875rem;
+  line-height: 1.3;
 }
 
-.way dl > div {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  gap: 12px;
-  font-size: 0.875rem;
+.flow-copy {
+  max-width: 62ch;
 }
 
-.way dt {
-  font-weight: 600;
+.flow-copy p {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--stone-muted);
+}
+
+.flow-copy p + p {
+  margin-top: 10px;
+}
+
+.flow-money {
+  color: var(--stone) !important;
+}
+
+.flow-money strong {
   color: var(--wood-light);
 }
 
-.way dd {
-  margin: 0;
-}
-
-.guarantees {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 28px;
-  margin: 8px 0 0;
-  padding: 20px 0 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-
-.guarantees strong {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--stone);
-}
-
-.checked-by {
+.flow-after {
+  max-width: 62ch;
   margin: 24px 0 0;
+  color: var(--stone-muted);
 }
 
 .colophon {
@@ -300,17 +239,12 @@
   .rail-tickets {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   }
-  .ways,
-  .guarantees {
-    grid-template-columns: minmax(0, 1fr);
+  .flow-step {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 10px 16px;
   }
-  .way,
-  .way + .way {
-    padding: 18px 0 20px;
-    border-left: 0;
-  }
-  .way + .way {
-    border-top: 1px solid var(--rule);
+  .flow-copy {
+    grid-column: 2;
   }
 }
 
@@ -351,5 +285,14 @@
   }
   .colophon {
     margin-top: 64px;
+  }
+  .flow-step {
+    padding: 24px 0;
+  }
+  .flow-no {
+    font-size: 1.875rem;
+  }
+  .flow-copy p {
+    font-size: 1rem;
   }
 }

@@ -1,5 +1,4 @@
 import type { PointsConfig } from "@/lib/store";
-import { CountUp } from "./Motion";
 import { RedeemButton } from "./RedeemButton";
 
 /** A climber's channel points: how planters earn them, and the rewards they buy. */
@@ -19,40 +18,37 @@ export function ChannelPoints({
 }) {
   const rewards = config.rewards.filter((r) => r.enabled);
   return (
-    <section className="card points" id="points">
-      <div className="row between wrap">
-        <div>
-          <p className="eyebrow">Channel points</p>
-          <h3>
-            Earn {config.perUsd.toLocaleString()} points for every $1 you put into {streamerName}&apos;s pots
-          </h3>
-        </div>
+    <section className="points" id="points" aria-labelledby="points-title">
+      <div className="section-head">
+        <h2 id="points-title">Channel points</h2>
         {mine && (
-          <div className="points-balance">
-            <span className="mono">
-              <CountUp value={mine.balance} />
-            </span>
-            <span className="muted small">your points</span>
-          </div>
+          <p className="points-balance">
+            <span className="amt">{mine.balance.toLocaleString()}</span> <span className="muted small">your points</span>
+          </p>
         )}
       </div>
+      <p className="muted">
+        Earn {config.perUsd.toLocaleString()} points for every $1 you put into {streamerName}&apos;s pots, then spend them on the rewards below.
+      </p>
       {rewards.length === 0 ? (
         <p className="muted">{streamerName} hasn&apos;t added any rewards yet.</p>
       ) : (
-        <div className="rewards">
+        <ul className="rewards">
           {rewards.map((r) => (
-            <article key={r.id} className="reward">
-              <div className="row between">
+            <li key={r.id} className="reward">
+              <div className="reward-what">
                 <strong>{r.title}</strong>
-                <span className="cost mono">{r.cost.toLocaleString()}</span>
+                {r.note && <span className="muted small">{r.note}</span>}
               </div>
-              {r.note && <p className="muted small">{r.note}</p>}
+              <span className="reward-cost">
+                <span className="amt">{r.cost.toLocaleString()}</span> <span className="muted small">points</span>
+              </span>
               {canRedeem ? (
                 <RedeemButton handle={handle} rewardId={r.id} title={r.title} needsInput={r.needsInput} short={mine ? Math.max(0, r.cost - mine.balance) : r.cost} />
               ) : null}
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       {!canRedeem && <p className="muted small">Sign in as a planter to collect and spend points.</p>}
     </section>

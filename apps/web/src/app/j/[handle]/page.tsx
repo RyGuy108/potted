@@ -46,9 +46,8 @@ export default async function Join({ params }: { params: Promise<{ handle: strin
           me={user ? { name: user.name, role: user.role, balanceMicro: await balanceOf(user), backed: fundersOf(challenge.id).some((f) => f.userId === user.id) } : null}
         />
       ) : (
-        <section className="join-card">
-          <p className="eyebrow">{streamer.name}</p>
-          <h1>No challenge is open right now</h1>
+        <section className="join-card ticket">
+          <h1>{streamer.name} has no challenge open right now</h1>
           <p className="muted">Suggest one, or tip {streamer.name} directly.</p>
           <Link className="btn btn-primary" href={`/s/${streamer.handle}`}>
             Go to {streamer.name}&apos;s page

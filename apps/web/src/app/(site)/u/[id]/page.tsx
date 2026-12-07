@@ -5,7 +5,6 @@ import { currentUser } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
 import { AccountProfile } from "@/components/AccountProfile";
 import { BadgeGrid } from "@/components/BadgeGrid";
-import { Beanstalk } from "@/components/Beanstalk";
 
 export const metadata = { title: "Community profile · Potted", robots: { index: false } };
 
@@ -26,8 +25,11 @@ export default async function Profile({ params }: { params: Promise<{ id: string
         <div className="account-profile-heading">
           <Avatar name={user.name} handle={user.id} src={user.profile?.avatarUrl} />
           <div>
-            <p className="eyebrow">{user.role === "mod" ? "Keeper" : "Planter"}</p>
             <h1>{user.name}</h1>
+            <p className="muted">
+              {user.role === "mod" ? "Keeper" : "Planter"}
+              {garden ? ` · Level ${garden.level.index + 1}, ${garden.level.name}` : ""}
+            </p>
           </div>
         </div>
         {own && <Link href="/settings" className="btn btn-ghost">Edit profile</Link>}
@@ -38,15 +40,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
       <AccountProfile user={user} />
       {garden && (
         <section className="public-garden">
-          <h2>Garden</h2>
-          <div className="card row">
-            <Beanstalk stage={Math.min(4, garden.level.index)} size={64} />
-            <div>
-              <p className="eyebrow">Level {garden.level.index + 1}</p>
-              <strong>{garden.level.name}</strong>
-            </div>
-          </div>
-          <h3>Earned badges</h3>
+          <h2>Earned badges</h2>
           {achievements.length ? <BadgeGrid badges={achievements} /> : <p className="muted">No achievement badges yet.</p>}
         </section>
       )}

@@ -1,0 +1,127 @@
+/* The leaderboard: how ranking works, where you stand, then one ruled
+   table. No podium; the top three are marked only by the wood numeral. */
+
+.lb-how {
+  max-width: 70ch;
+}
+
+.lb-me {
+  display: grid;
+  gap: 4px;
+  max-width: 520px;
+  margin: 40px 0 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule);
+}
+
+.lb-me p {
+  margin: 0;
+}
+
+.lb-me .ink {
+  color: var(--stone);
+}
+
+.lb-me-xp {
+  font-family: var(--print);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.lb-me-bar {
+  height: 6px;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--counter-hi);
+}
+
+.lb-me-bar span {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+}
+
+.lb-table {
+  width: 100%;
+  margin-top: 40px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-table th {
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--rule-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  color: var(--stone-muted);
+}
+
+.lb-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+.lb-table th:first-child,
+.lb-table td:first-child {
+  width: 4rem;
+  padding-left: 8px;
+}
+
+.lb-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lb-table tr.me td {
+  background: var(--wood-soft);
+}
+
+.lb-rank {
+  font-family: var(--print);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--stone-muted);
+}
+
+.lb-table tbody tr:nth-child(-n + 3) .lb-rank {
+  color: var(--wood);
+}
+
+.lb-who {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-who a {
+  text-decoration: none;
+}
+
+.lb-who a:hover {
+  text-decoration: underline;
+}
+
+.lb-score {
+  font-family: var(--print);
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+@media (max-width: 640px) {
+  .lb-table th:nth-child(3),
+  .lb-table td:nth-child(3),
+  .lb-table th:nth-child(4),
+  .lb-table td:nth-child(4) {
+    display: none;
+  }
+  .lb-table td,
+  .lb-table th {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}

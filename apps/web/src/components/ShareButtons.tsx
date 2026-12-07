@@ -14,7 +14,7 @@ export function ShareButtons({ path, text, card, cardName = "potted-card.png" }:
   const post = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
   return (
     <div className="share-buttons row">
-      <a className="btn btn-primary" href={post} target="_blank" rel="noreferrer">
+      <a className="btn btn-ghost" href={post} target="_blank" rel="noreferrer">
         Post on X
       </a>
       <button

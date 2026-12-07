@@ -26,12 +26,12 @@ export function RedeemButton({ handle, rewardId, title, needsInput, short }: { h
       {needsInput && open ? (
         <div className="row">
           <input aria-label={`Your note for ${title}`} placeholder="Your pick or message" maxLength={140} value={text} onChange={(e) => setText(e.target.value)} />
-          <button className="btn btn-primary" disabled={pending} onClick={go}>
+          <button className="btn btn-ghost" disabled={pending} onClick={go}>
             {pending ? "Redeeming…" : "Send"}
           </button>
         </div>
       ) : (
-        <button className="btn btn-primary" disabled={pending} onClick={() => (needsInput ? setOpen(true) : go())}>
+        <button className="btn btn-ghost" disabled={pending} onClick={() => (needsInput ? setOpen(true) : go())}>
           {pending ? "Redeeming…" : "Redeem"}
         </button>
       )}

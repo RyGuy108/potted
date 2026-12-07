@@ -1,11 +1,11 @@
 import { GAMES } from "@potted/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChallengeCard } from "@/components/ChallengeCard";
-import { GameArt } from "@/components/GameArt";
+import { SettledRow } from "@/components/ChallengeCard";
 import { AutoRefresh } from "@/components/Live";
 import { StreamGrid } from "@/components/StreamCard";
-import { type SettledSort, liveStreams, settledIn } from "@/lib/service";
+import { type SettledSort, getUser, liveStreams, settledIn } from "@/lib/service";
+import "../../browse/browse.css";
 
 /** Everyone running Potted challenges in one game or stream type. */
 const SORTS: [SettledSort, string][] = [
@@ -25,48 +25,52 @@ export default async function GamePage({ params, searchParams }: { params: Promi
   const recent = settledIn(game.id, sort);
   return (
     <>
-      {/* Opened from Browse, which already animated in; this page just appears. */}
-      <span className="no-enter" hidden />
       <AutoRefresh everyMs={5000} />
-      <div className="game-head">
-        <div className="game-cover">
-          <GameArt id={game.id} name={game.name} />
-        </div>
+      <p className="crumbs small">
+        <Link href="/browse">← Browse</Link>
+      </p>
+      <header className="directory-head">
         <div>
-          <p className="eyebrow">
-            <Link href="/browse">Browse</Link> / {game.verifier === "optimistic" ? "Settled by clip" : "Checked against game data"}
-          </p>
           <h1>{game.name}</h1>
           <p className="lede">{game.how}</p>
-          <p className="muted">
-            <strong className="mono">{live.length}</strong> {live.length === 1 ? "stream" : "streams"} live with Potted
+          <p className="directory-stats">
+            {live.length > 0 && <span className="live-dot" aria-hidden="true" />}
+            {live.length} {live.length === 1 ? "stream" : "streams"} live with Potted
           </p>
         </div>
-      </div>
+      </header>
 
-      <h2 className="directory-title">
-        Live in <span>{game.name}</span>
-      </h2>
-      <StreamGrid listings={live} empty={`No one is running a ${game.name} challenge right now. Streams appear here the moment a climber opens one.`} />
+      <section className="directory-row" aria-labelledby="live-in">
+        <div className="section-head">
+          <h2 id="live-in">Live in {game.name}</h2>
+        </div>
+        <StreamGrid listings={live} empty={`No one is running a ${game.name} challenge right now. Streams appear here the moment a climber opens one.`} />
+      </section>
 
       {recent.length > 0 && (
-        <>
-          <div className="row between wrap settled-head">
-            <h2>Recently settled</h2>
-            <nav className="segmented" aria-label="Sort settled challenges">
+        <section className="directory-row" aria-labelledby="settled-title">
+          <div className="section-head">
+            <h2 id="settled-title">Recently settled</h2>
+            <nav className="ledger-filter" aria-label="Sort settled challenges">
               {SORTS.map(([key, label]) => (
-                <Link key={key} href={`/g/${game.id}?sort=${key}#settled`} className={key === sort ? "on" : undefined} aria-current={key === sort ? "true" : undefined} scroll={false}>
+                <Link
+                  key={key}
+                  href={`/g/${game.id}?sort=${key}#settled`}
+                  className={`tab${key === sort ? " tab-on" : ""}`}
+                  aria-current={key === sort ? "true" : undefined}
+                  scroll={false}
+                >
                   {label}
                 </Link>
               ))}
             </nav>
           </div>
-          <div className="list" id="settled">
+          <div className="ledger" id="settled">
             {recent.map((c) => (
-              <ChallengeCard key={c.id} challenge={c} showStreamer />
+              <SettledRow key={c.id} challenge={c} climber={getUser(c.streamerId)?.name} />
             ))}
           </div>
-        </>
+        </section>
       )}
     </>
   );
