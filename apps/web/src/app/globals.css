@@ -547,8 +547,7 @@ hr {
 }
 
 @media (max-width: 560px) {
-  .who,
-  .session-link {
+  .who {
     display: none;
   }
   .site-footer-row nav {
@@ -1198,26 +1197,6 @@ a.card:hover {
   outline-color: var(--card-ink);
 }
 
-.ticket .btn-primary {
-  background: var(--card-ink);
-  color: var(--card);
-  box-shadow: none;
-}
-
-.ticket .btn-primary:hover:not(:disabled) {
-  background: #3a2e24;
-}
-
-.ticket .btn-ghost {
-  border-color: rgba(29, 23, 18, 0.35);
-  color: var(--card-ink);
-}
-
-.ticket .btn-ghost:hover:not(:disabled) {
-  background: rgba(29, 23, 18, 0.07);
-  border-color: var(--card-ink);
-}
-
 .ticket-body {
   min-width: 0;
   padding: 24px;
@@ -1229,37 +1208,6 @@ a.card:hover {
   gap: 14px;
   padding: 24px;
   border-left: 2px dashed rgba(29, 23, 18, 0.24);
-}
-
-/* Printed fields: label over value, divided by printed rules. */
-.ticket-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  margin: 0;
-  border-top: 1px solid var(--card-rule);
-}
-
-.ticket-fields > div {
-  padding: 10px 14px 0 0;
-}
-
-.ticket-fields > div + div {
-  padding-left: 14px;
-  border-left: 1px solid var(--card-rule);
-}
-
-.ticket-fields dt {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--wood-ink);
-}
-
-.ticket-fields dd {
-  margin: 2px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
 }
 
 /* The stalk: a vertical gauge with a ruler's ticks, filled from the soil up. */
@@ -1306,33 +1254,6 @@ a.card:hover {
   font-weight: 750;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: 0.01em;
-}
-
-/* A rubber stamp pressed on a settled ticket. */
-.stamp {
-  display: inline-block;
-  padding: 2px 10px 1px;
-  border: 2px solid currentColor;
-  border-radius: var(--r-xs);
-  font-family: var(--print);
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  transform: rotate(-4deg);
-}
-
-.stamp-paid {
-  color: var(--leaf-ink);
-}
-
-.stamp-refunded {
-  color: var(--brick-ink);
-}
-
-.stamp-held {
-  color: var(--wood-ink);
 }
 
 /* The small ticket: a live pot on a rail of tickets. */
