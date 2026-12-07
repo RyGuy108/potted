@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GAMES, formatUsd, growthOf } from "@potted/core";
 import { Icon } from "@/components/Icon";
 import { PotTicket, StalkGauge } from "@/components/PotTicket";
-import { liveStreams, pledgesFor } from "@/lib/service";
+import { fundersOf, liveStreams, pledgesFor } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import "./Marketing.css";
 
@@ -64,11 +64,12 @@ export async function Marketing() {
   const top = live[0];
   const rail = live.slice(1, 4);
 
+  const topPlanters = top ? fundersOf(top.headline.id).length : 0;
   const pot = top
     ? {
         id: top.headline.id,
         title: top.headline.title,
-        by: `${top.streamer.name} · ${top.planters} ${top.planters === 1 ? "planter" : "planters"}`,
+        by: `${top.streamer.name} · ${topPlanters} ${topPlanters === 1 ? "planter" : "planters"}`,
         totalMicro: top.headline.totalMicro,
         goalMicro: top.headline.goalMicro,
         locked: top.headline.status === "locked",
@@ -170,7 +171,7 @@ export async function Marketing() {
           </div>
           <div className="rail-tickets">
             {rail.map((listing) => (
-              <PotTicket key={listing.headline.id} challenge={listing.headline} climber={listing.streamer.name} planters={listing.planters} />
+              <PotTicket key={listing.headline.id} challenge={listing.headline} climber={listing.streamer.name} planters={fundersOf(listing.headline.id).length} />
             ))}
           </div>
         </section>

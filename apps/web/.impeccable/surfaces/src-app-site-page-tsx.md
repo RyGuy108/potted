@@ -19,17 +19,19 @@ Visual redesign only: no change to money, escrow, auth, verifier, ledger, API co
 
 ## Direction contract
 
-THESIS: Every pot is held against a numbered ticket. The site is a walnut counter where tickets are issued, torn and stamped: backing tears a stub off the pot's ticket, a result stamps it Paid or Refunded. It refuses the category default of neon stream cards, 3D carousels, bento grids and crypto money-flow diagrams.
+THESIS: Every pot is held against a ticket. The site is a walnut counter where tickets are issued and, once a result is in, stamped Paid or Refunded (planned with the challenge page receipts; not built yet). It refuses the category default of neon stream cards, 3D carousels, bento grids and crypto money-flow diagrams.
 
-OWN-WORLD: Walnut-black counter ground. Stone-grey card stock printed in walnut ink, used only for pots, beans and receipts (the Ticket Rule); perforated stub edges and a punched serial. Wood for serials, printed rules and the current state; leaf green and brick only as stamp inks for paid and refunded. Big Shoulders condensed for serials, amounts and headlines, Geist for reading, Geist Mono for ledgers. Navigation is one perforated strip of numbered stubs, the current stub inked.
+OWN-WORLD: Walnut-black counter ground. Stone-grey card stock printed in walnut ink, used only for pots, beans and receipts (the Ticket Rule); a perforated stub edge. Wood for printed rules and the current state; leaf green and brick for paid and refunded state, and later as stamp inks. Big Shoulders condensed for amounts and headlines, Geist for reading, Geist Mono for ledgers. Navigation is one perforated strip of plain stubs, the current stub inked.
 
 STORY: A fan sees a live pot as a ticket, reads in its printed fields who gets paid, when, and what a miss does, then backs it or walks the rail of live tickets. Climbers run a rail of their own tickets; keepers stamp disputed ones.
 
-FIRST VIEWPORT: Landing at 1440 wide: one full-width pot ticket on the counter, about 60% of the viewport tall. Its body carries the headline printed as the ticket title in condensed caps, the live pot's climber and challenge, the amount against the goal on a stalk gauge, and three printed fields: Held until, Pays when, If it misses. Its perforated right stub carries the serial and the primary action (Sign up free, or Back this pot when signed in) with Browse live streams beneath. The rail of live tickets starts at the fold.
+FIRST VIEWPORT: Landing at 1440 wide: one full-width pot ticket on the counter, about 60% of the viewport tall. Its body carries the headline printed as the ticket title in condensed caps, the live pot's climber and challenge, the amount against the goal on a stalk gauge, and three printed fields: Held until, Pays when, If it misses. Its perforated right stub carries the latest beans and the pot's link; the primary action (Sign up free, or Browse live streams when signed in) sits beside the ticket. The rail of live tickets starts at the fold.
 
-FORM: Grounded candidate 5 of 7 (claim tickets: cloakroom and left-luggage stubs with rubber stamps), seed:d5b8bfe943354a0e. Raises: from the Crouwel grid specimen, ticket fields sit on a printed field grid and reflow by whole fields; from the nixie counter, every amount keeps fixed tabular positions; from the jacquard brocade, every pot total traces to the beans that make it; from the mesophotic dive, one vertical growth gauge, the stalk, that every pot is read against. Signature interaction: the stub tears off along its perforation when a pledge lands; motion grammar is marks being made (a stub torn, a stamp pressed), once per state change, resting in place under reduced motion.
+FORM: Grounded candidate 5 of 7 (claim tickets: cloakroom and left-luggage stubs with rubber stamps), seed:d5b8bfe943354a0e. Raises: from the Crouwel grid specimen, ticket fields sit on a printed field grid and reflow by whole fields; from the nixie counter, every amount keeps fixed tabular positions; from the jacquard brocade, every pot total traces to the beans that make it; from the mesophotic dive, one vertical growth gauge, the stalk, that every pot is read against. Motion grammar is marks being made (a stamp pressed, planned), once per state change, resting in place under reduced motion.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: unreviewed and undocumented is unfinished. Planned as the final increment, after the remaining surfaces: the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+
+OWNER DIRECTION (later, supersedes the above where they conflict): fewer sections, one primary action per screen, no decorative ticket details that do not help a fan act.
 
 ## Roll record
 
