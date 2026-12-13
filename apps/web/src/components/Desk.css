@@ -1,0 +1,797 @@
+/* The desk: the pages that are yours rather than a fan's view of a pot.
+   The climber's Challenges and Channel pages, analytics, the planter's
+   garden, the keeper's reviews, your account, and the sign-up and welcome
+   pages. Same counter as the fan pages: sections sit between rules, only
+   pots, beans and receipts are printed as tickets, and amounts are
+   printed figures that don't count up. */
+
+/* ------------------------------------------------------------------ Head */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.page-head-text {
+  min-width: 0;
+  max-width: 64ch;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+.page-head .lede {
+  margin: 12px 0 0;
+}
+
+.page-head-aside {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+/* The balance: a printed figure under its field label. */
+.wallet {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.wallet .muted.small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wallet .balance {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--print);
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--stone);
+}
+
+/* -------------------------------------------------------------- Figures */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 20px 20px 20px 0;
+}
+
+.figure + .figure {
+  padding-left: 20px;
+  border-left: 1px solid var(--rule);
+}
+
+.figure dd {
+  margin: 0;
+}
+
+.figure-value {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.figure-note {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+/* ------------------------------------------------------------- Sections */
+
+/* A section of a desk page: a heading on the rule, then its content. */
+.desk-section {
+  margin-top: 56px;
+}
+
+main > .desk-section {
+  margin-top: 56px;
+}
+
+.desk-section > h2,
+.desk-section > .section-head h2 {
+  margin: 0;
+}
+
+.desk-section > h2 {
+  margin-bottom: 16px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+.section-note {
+  max-width: 64ch;
+  margin: -6px 0 16px;
+  font-size: 0.875rem;
+  color: var(--stone-muted);
+}
+
+.count {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--stone-muted);
+}
+
+/* ----------------------------------------------------------- Queue rows */
+
+/* Things waiting on you, one ruled row each: what it is, then its buttons. */
+.queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.queue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.queue-what {
+  min-width: 0;
+}
+
+.queue-what p {
+  margin: 0;
+}
+
+.queue-title {
+  font-weight: 550;
+}
+
+.queue-meta {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.queue-row .row {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .queue-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .queue-row .row {
+    justify-content: flex-start;
+  }
+}
+
+/* -------------------------------------------------------------- Tables */
+
+/* A ruled table on the counter: no box, a strong rule under the head. */
+.desk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-table th {
+  padding: 0 12px 10px 0;
+  border-bottom: 1px solid var(--rule-strong);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--stone-muted);
+}
+
+.desk-table td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+.desk-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.desk-table th.num {
+  padding-right: 0;
+}
+
+.desk-table td.num {
+  padding-right: 0;
+}
+
+.desk-table .amt {
+  font-size: 1.125rem;
+}
+
+.desk-table a {
+  text-decoration: none;
+}
+
+.desk-table a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .desk-table .wide {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ Dashboard */
+
+/* Going live and what waits on you sit side by side above the work. */
+.desk-top {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-top: 32px;
+}
+
+@media (max-width: 860px) {
+  .desk-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.go-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.go-live-main {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 320px;
+}
+
+.go-live-main h3,
+.go-live-main p {
+  margin: 0;
+}
+
+.go-live-form {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 min(340px, 100%);
+  min-width: 0;
+  max-width: 520px;
+}
+
+.go-live-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.go-live-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.go-live .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* Waiting on you: a count, then a ruled list of links. */
+.approvals {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 0 0;
+  border-top: 2px solid var(--rule-strong);
+}
+
+.approvals .label,
+.approvals p {
+  margin: 0;
+}
+
+.approvals-clear {
+  font-size: 0.875rem;
+  color: var(--stone-muted);
+}
+
+.approvals-total .amt {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--stone);
+}
+
+.approvals-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.approvals-list li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.approvals-list a {
+  display: block;
+  padding: 8px 0;
+  text-decoration: none;
+}
+
+.approvals-list a:hover {
+  text-decoration: underline;
+}
+
+/* Your challenges: live pots as tickets, one under another. */
+.run-list {
+  display: grid;
+  gap: 16px;
+}
+
+.run-ticket {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+}
+
+.run-body {
+  display: flex;
+  gap: 18px;
+}
+
+.run-title {
+  margin: 4px 0 10px;
+  font-size: 1.25rem;
+}
+
+.run-stub .btn {
+  width: 100%;
+}
+
+.run-rehearse {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.run-stub .row {
+  flex-wrap: wrap;
+}
+
+/* Previous challenges: a ledger row with a Run again button at the end. */
+.past-row {
+  grid-template-columns: minmax(0, 1fr) auto 5rem auto;
+}
+
+.past-again {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .past-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .past-row .ledger-amt {
+    text-align: left;
+  }
+  .past-again {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* The scout's pitches: ruled rows, the hook quoted under each. */
+.scout-when {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+  color: var(--stone-muted);
+}
+
+.pitches {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 24px;
+  align-items: start;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.pitch-opened {
+  opacity: 0.6;
+}
+
+.pitch-what > * {
+  margin: 0;
+}
+
+.pitch-title {
+  margin: 2px 0 6px;
+  font-size: 1.0625rem;
+}
+
+.pitch .hook {
+  margin: 8px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule-strong);
+  font-style: italic;
+  color: var(--stone-muted);
+}
+
+.pitch-actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .pitch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pitch-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* -------------------------------------------------------------- Channel */
+
+.link-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.campaign .figures {
+  margin-bottom: 14px;
+}
+
+.campaign-bar {
+  max-width: 520px;
+}
+
+.campaign-past {
+  margin-top: 24px;
+}
+
+.redeem-input {
+  margin-top: 4px !important;
+  font-style: italic;
+  color: var(--stone-muted);
+}
+
+.points-setup-head {
+  margin: 32px 0 12px;
+}
+
+/* Forms and setup stay in raised panels, one under another. */
+.desk-panels {
+  display: grid;
+  gap: 16px;
+}
+
+/* ------------------------------------------------------------ Analytics */
+
+/* One bar per settled pot, oldest first: leaf when paid, brick when refunded. */
+.pot-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 160px;
+  padding-bottom: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.pot-chart-col {
+  display: flex;
+  flex: 0 0 44px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pot-chart-col .amt {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.pot-chart-bar {
+  width: 100%;
+  border-radius: 1px;
+}
+
+.pot-chart-bar.paid {
+  background: var(--leaf);
+}
+
+.pot-chart-bar.refunded {
+  background: var(--brick);
+}
+
+.pot-chart-col:hover .pot-chart-bar {
+  opacity: 0.8;
+}
+
+/* --------------------------------------------------------------- Garden */
+
+/* Your level beside the next badge, between two rules. */
+.level {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px 40px;
+  margin: 8px 0 32px;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule);
+}
+
+.level p,
+.level h2 {
+  margin: 0;
+}
+
+.level h2 {
+  margin: 2px 0 12px;
+  font-size: 1.5rem;
+}
+
+.level .bar {
+  max-width: 420px;
+}
+
+.level-points {
+  margin-top: 10px !important;
+  font-size: 0.875rem;
+  color: var(--stone-muted);
+}
+
+.level-points .amt {
+  font-size: 1.125rem;
+  color: var(--stone);
+}
+
+.level-next {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.level-next-name {
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .level {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* -------------------------------------------------------------- Account */
+
+.me-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.me-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Everything that's yours, one ruled line each: where, what now, a figure. */
+.account-index {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.account-index li {
+  border-bottom: 1px solid var(--rule);
+}
+
+.index-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 16px 8px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--fast) var(--ease-out);
+}
+
+.index-row:hover {
+  background: var(--counter-raise);
+}
+
+.index-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.index-title {
+  font-weight: 550;
+}
+
+.index-note {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.index-value {
+  font-size: 1.25rem;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .index-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .index-label {
+    grid-column: 1 / -1;
+  }
+  .me-aside {
+    align-items: flex-start;
+  }
+}
+
+/* -------------------------------------------------------------- Sign-up */
+
+/* Account types as ruled choices: the name, then what it is for. */
+.choice-list {
+  display: grid;
+  margin: 8px 0 24px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.choice-list > li {
+  display: contents;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 4px 24px;
+  align-items: baseline;
+  width: 100%;
+  padding: 18px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease-out);
+}
+
+.choice:hover {
+  background: var(--counter-raise);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--wood);
+  outline-offset: -2px;
+}
+
+.choice-on {
+  background: var(--counter-raise);
+  box-shadow: inset 3px 0 0 var(--wood);
+}
+
+.choice-name {
+  font-family: var(--print);
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  color: var(--stone);
+}
+
+.choice-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice-note {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.choice-foot {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .choice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------- Settings */
+
+.settings-nav nav a[aria-current] .mono {
+  color: var(--wood);
+}
+
+.settings-section h2 {
+  margin-top: 0;
+}
+
+/* How your profile reads to others: a raised walnut panel, not a ticket. */
+.profile-preview {
+  padding: 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm, 6px);
+  background: var(--counter-raise);
+}
+
+.profile-preview h3 {
+  margin: 0;
+}
+
+.profile-preview .profile-preview-role {
+  margin: 2px 0 8px;
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.settings-section :is(input, textarea, select):focus-visible {
+  outline-color: var(--wood);
+}
+
+.settings-section input[type="checkbox"] {
+  accent-color: var(--leaf);
+}
+
+.settings-notice {
+  border-left-color: var(--wood);
+}

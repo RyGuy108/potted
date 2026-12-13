@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { chooseRoleAction } from "@/app/actions";
-import { Beanstalk } from "./Beanstalk";
 
 interface RoleText {
   label: string;
@@ -32,12 +31,13 @@ export function RoleChoice({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const option = (value: Choice, text: RoleText, stage: number, detail: string) => (
-    <button type="button" role="radio" aria-checked={role === value} className={role === value ? "card role role-on" : "card role"} onClick={() => setRole(value)}>
-      <Beanstalk stage={stage} size={64} />
-      <strong>{text.label}</strong>
-      <span>{text.blurb}</span>
-      <span className="muted small">{detail}</span>
+  const option = (value: Choice, text: RoleText, detail: string) => (
+    <button type="button" role="radio" aria-checked={role === value} className={role === value ? "choice choice-on" : "choice"} onClick={() => setRole(value)}>
+      <span className="choice-name">{text.label}</span>
+      <span className="choice-what">
+        <span>{text.blurb}</span>
+        <span className="choice-note">{detail}</span>
+      </span>
     </button>
   );
 
@@ -54,10 +54,10 @@ export function RoleChoice({
         });
       }}
     >
-      {!only && <div className={keeper ? "roles roles-3" : "roles"} role="radiogroup" aria-label="Account type">
-        {option("fan", planter, 1, "Pledge to challenges, earn levels and badges, get refunded on a miss.")}
-        {option("streamer", climber, 4, "Open challenges, share your page and overlay, get paid when you deliver.")}
-        {keeper && option("mod", keeper, 2, "Settle disputed clips. Needs an invite code from the Potted team.")}
+      {!only && <div className="choice-list" role="radiogroup" aria-label="Account type">
+        {option("fan", planter, "Pledge to challenges, earn levels and badges, get refunded on a miss.")}
+        {option("streamer", climber, "Open challenges, share your page and overlay, get paid when you deliver.")}
+        {keeper && option("mod", keeper, "Settle disputed clips. Needs an invite code from the Potted team.")}
       </div>}
       {role === "mod" && (
         <label className="field">

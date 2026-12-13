@@ -99,7 +99,7 @@ function BadgeLightbox({ badge, explorer, onClose }: { badge: Badge; explorer?: 
     <div className="lightbox" onClick={onClose}>
       <div className={`lightbox-card${badge.earned ? " earned" : ""}`} role="dialog" aria-modal="true" aria-labelledby="badge-title" onClick={(e) => e.stopPropagation()}>
         <span className="lightbox-medal" aria-hidden="true" />
-        <p className="eyebrow">{badge.earned ? "Earned" : "Not yet"}</p>
+        <p className="label">{badge.earned ? "Earned" : "Not yet"}</p>
         <h3 id="badge-title">{badge.name}</h3>
         <p className="muted">{badge.how}</p>
         {explorer && (

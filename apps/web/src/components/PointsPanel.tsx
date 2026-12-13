@@ -17,19 +17,23 @@ export function PointsPanel({ config, redemptions }: { config: PointsConfig; red
   const pending = redemptions.filter((r) => r.status === "pending");
   const done = redemptions.filter((r) => r.status !== "pending").slice(0, 5);
   return (
-    <section className="card" id="points">
-      <p className="eyebrow">Channel points</p>
-      <h3>{pending.length ? `${pending.length} ${pending.length === 1 ? "redemption" : "redemptions"} waiting` : "Redemptions"}</h3>
+    <section className="desk-section" id="points" aria-labelledby="points-title">
+      <h2 id="points-title">{pending.length ? `${pending.length} channel point ${pending.length === 1 ? "redemption" : "redemptions"} waiting` : "Channel point redemptions"}</h2>
       {pending.length === 0 ? (
-        <p className="muted small">Nothing waiting. When a planter redeems a reward it shows up here and on your overlay.</p>
+        <p className="section-note">Nothing waiting. When a planter redeems a reward it shows up here and on your overlay.</p>
       ) : (
         <ul className="queue">
           {pending.map((r) => (
-            <li key={r.id}>
-              <span>
-                <strong>{r.fanName}</strong> redeemed <strong>{r.title}</strong> <span className="muted small">· {r.cost.toLocaleString()} points · {ago(r.at)}</span>
-                {r.input && <span className="redeem-input">&ldquo;{r.input}&rdquo;</span>}
-              </span>
+            <li key={r.id} className="queue-row">
+              <div className="queue-what">
+                <p className="queue-title">
+                  {r.fanName} redeemed {r.title}
+                </p>
+                <p className="queue-meta">
+                  {r.cost.toLocaleString()} points · {ago(r.at)}
+                </p>
+                {r.input && <p className="redeem-input">&ldquo;{r.input}&rdquo;</p>}
+              </div>
               <span className="row">
                 <ActionButton action={resolveRedemptionAction.bind(null, r.id, "fulfilled")}>Done</ActionButton>
                 <ActionButton action={resolveRedemptionAction.bind(null, r.id, "refunded")} variant="ghost">
@@ -41,7 +45,7 @@ export function PointsPanel({ config, redemptions }: { config: PointsConfig; red
         </ul>
       )}
       {done.length > 0 && (
-        <p className="muted small">
+        <p className="section-note">
           Earlier: {done.map((r) => `${r.fanName} · ${r.title} (${r.status === "fulfilled" ? "done" : "refunded"})`).join(" · ")}
         </p>
       )}

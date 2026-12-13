@@ -23,35 +23,32 @@ export default async function Channel({ searchParams }: { searchParams: Promise<
   const now = Date.now();
   return (
     <>
-      <DashHead user={user} label="Channel" title="Your channel" lede="Your links, campaign, payouts, channel point redemptions and rewards, and stream settings." />
+      <DashHead user={user} title="Your channel" lede="Your links, campaign, payouts, channel point redemptions and rewards, and stream settings." />
 
-      <div className="dash-stack">
-        <section className="card links">
+      <section className="desk-section links" aria-labelledby="links-title">
+        <h2 id="links-title">Links</h2>
+        <div className="link-fields">
           <CopyField label="Fan page (put this in chat)" value={`/s/${user.handle}`} />
           <CopyField label="Overlay (OBS browser source)" value={`/overlay/${user.handle}`} />
-          <p className="muted small">
-            Add <code>?bg=1</code> to preview the overlay on a dark background, or <code>?muted=1</code> to silence the announcer.
-          </p>
-        </section>
-
-        <div className="dash-pair">
-          <CampaignPanel user={user} />
-          <PayoutsPanel user={user} />
         </div>
+        <p className="section-note">
+          Add <code>?bg=1</code> to preview the overlay on a dark background, or <code>?muted=1</code> to silence the announcer.
+        </p>
+      </section>
 
-        <PointsPanel config={pointsConfig(user.id)} redemptions={redemptionsFor(user.id)} />
+      <CampaignPanel user={user} />
+      <PayoutsPanel user={user} />
+      <PointsPanel config={pointsConfig(user.id)} redemptions={redemptionsFor(user.id)} />
 
-        <div id="settings">
+      <section className="desk-section" id="settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Settings and connections</h2>
+        <div className="desk-panels">
           <SettingsForm initial={settingsOf(user)} bounties={bountiesSupported()} />
+          <ChatBotCard status={botStatus(user)} />
+          <KickCard status={kickStatus(user, now)} flash={bot} now={now} />
+          <VoiceCard own={Boolean(settingsOf(user).ownVoice)} consentAt={settingsOf(user).ownVoice?.consentAt ?? null} ready={Boolean(elevenLabsKey())} />
         </div>
-
-        <ChatBotCard status={botStatus(user)} />
-
-        <KickCard status={kickStatus(user, now)} flash={bot} now={now} />
-
-        <VoiceCard own={Boolean(settingsOf(user).ownVoice)} consentAt={settingsOf(user).ownVoice?.consentAt ?? null} ready={Boolean(elevenLabsKey())} />
-
-      </div>
+      </section>
     </>
   );
 }

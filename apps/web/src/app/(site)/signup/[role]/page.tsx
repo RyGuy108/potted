@@ -21,9 +21,6 @@ export default async function SignUpAs({ params }: { params: Promise<{ role: str
     <div className="login-page">
       <section className="card signin-panel">
         <div className="signin-pitch">
-          <p className="eyebrow">
-            <Link href="/signup">Sign up</Link> · {page.label}
-          </p>
           <h2>{page.title}</h2>
           <ul className="signin-points">
             {page.points.map((point) => (
