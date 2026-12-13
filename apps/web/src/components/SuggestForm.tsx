@@ -57,7 +57,7 @@ export function SuggestForm({
     >
       <h3>Ask {streamerName} for a challenge</h3>
       {bounties && ideas && (
-        <div className="choice" role="radiogroup" aria-label="Free idea or funded request">
+        <div className="suggest-mode" role="radiogroup" aria-label="Free idea or funded request">
           <button type="button" role="radio" aria-checked={!withMoney} className={!withMoney ? "on" : undefined} onClick={() => setWithMoney(false)}>
             <strong>Just suggest</strong>
             <span>Free. Anyone can back it if it opens.</span>
