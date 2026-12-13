@@ -464,14 +464,6 @@ textarea:focus-visible {
   }
 }
 
-.split-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin: 6px 0 10px;
-}
-
 .tag-guest {
   color: var(--stone-muted);
   border-color: rgba(255, 255, 255, 0.225);
@@ -896,14 +888,6 @@ textarea:focus-visible {
 .bounty-pot .mono {
   color: var(--gold);
   font-size: 1.4rem;
-}
-
-.upfront-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: baseline;
-  margin: 4px 0 10px;
 }
 
 .tag-upfront {

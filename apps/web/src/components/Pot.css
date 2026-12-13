@@ -130,6 +130,14 @@
   color: var(--card-muted);
 }
 
+/* Terms that change what a fan gets back: an up-front share or a split. */
+.ticket-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--card-muted);
+}
+
 /* A rail of live pots. */
 .pot-grid {
   display: grid;
@@ -443,6 +451,12 @@
 }
 
 .ledger-meta {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+/* Why a settled challenge was paid or refunded. */
+.ledger-reason {
   font-size: 0.8125rem;
   color: var(--stone-muted);
 }

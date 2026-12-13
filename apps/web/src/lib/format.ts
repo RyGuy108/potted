@@ -1,4 +1,4 @@
-import { type Challenge, GAMES, tierOf } from "@potted/core";
+import { type Challenge, GAMES, formatUsd, tierOf } from "@potted/core";
 
 export const STATUS_LABEL: Record<Challenge["status"], string> = {
   open: "Open for pledges",
@@ -17,6 +17,32 @@ export function gameNameOf(challenge: Pick<Challenge, "gameId" | "condition">): 
   if (c.kind === "steam" && c.gameName) return c.gameName;
   if (c.kind === "optimistic" && c.game && challenge.gameId !== "gta6") return c.game;
   return gameOf(challenge).name;
+}
+
+/** The split in words: who shares a successful pot, and what the host keeps. */
+export function splitText(challenge: Challenge): string {
+  const splits = challenge.splits ?? [];
+  const host = 100 - splits.reduce((sum, s) => sum + s.pct, 0);
+  return [...splits.map((s) => `${s.kind === "guest" ? `Collab with ${s.name}` : `For ${s.name}`} ${s.pct}%`), `host keeps ${host}%`].join(" · ");
+}
+
+/** The up-front share in words, or nothing when there is none. */
+export function upfrontText(challenge: Challenge, name?: string): string | null {
+  const pct = challenge.upfrontPct ?? 0;
+  if (pct === 0) return null;
+  const who = name ?? "the climber";
+  return challenge.upfrontPaidMicro !== undefined
+    ? `${formatUsd(challenge.upfrontPaidMicro)} went to ${who} when the attempt started. The rest pays out only on completion; a miss returns it to fans.`
+    : `${pct}% of the pot goes to ${who} when the attempt starts. The other ${100 - pct}% pays out only if it is completed; on a miss you get that part back.`;
+}
+
+/** The up-front share as a short note for a ticket, or nothing when there is none. */
+export function upfrontNote(challenge: Challenge): string | null {
+  const pct = challenge.upfrontPct ?? 0;
+  if (pct === 0) return null;
+  return challenge.upfrontPaidMicro !== undefined
+    ? `${formatUsd(challenge.upfrontPaidMicro)} paid up front · only the rest comes back on a miss`
+    : `${pct}% paid up front · only ${100 - pct}% comes back on a miss`;
 }
 
 export function tierLabel(challenge: Challenge): string {

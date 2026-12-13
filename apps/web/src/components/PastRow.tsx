@@ -1,14 +1,15 @@
 import { type Challenge, formatUsd } from "@potted/core";
 import Link from "next/link";
 import { runAgainAction } from "@/app/actions";
-import { gameOf } from "@/lib/format";
+import { gameOf, splitText } from "@/lib/format";
 import { challengeStats } from "@/lib/service";
 import { ActionButton } from "./ActionButton";
-import { StatusPill, splitText } from "./ChallengeCard";
+import { StatusPill } from "./ChallengeCard";
 
 /**
  * One of the climber's settled challenges as a line of the ledger: its
- * stamp, what it raised, what they took home, and a button to run it again.
+ * stamp, what it raised, what they took home, why it settled the way it
+ * did, and a button to run it again.
  */
 export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId: string }) {
   const stats = challengeStats(c, userId);
@@ -29,6 +30,7 @@ export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId
           {c.title}
         </Link>
         <span className="ledger-meta">{meta.filter(Boolean).join(" · ")}</span>
+        {c.verdict?.reason && <span className="ledger-reason">{c.verdict.reason}</span>}
       </span>
       <StatusPill challenge={c} />
       <span className="amt ledger-amt">{formatUsd(c.totalMicro)}</span>
