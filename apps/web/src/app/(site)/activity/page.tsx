@@ -1,6 +1,7 @@
 import type { ChainEvent } from "@potted/chain";
 import { formatUsd } from "@potted/core";
 import Link from "next/link";
+import { PageHead } from "@/components/DashHead";
 import { AutoRefresh } from "@/components/Live";
 import { chainEvents, explorerUrl } from "@/lib/chain";
 import { ledger } from "@/lib/ledger";
@@ -42,11 +43,11 @@ export default function Activity() {
   return (
     <>
       <AutoRefresh everyMs={4000} />
-      <h1>Public record</h1>
-      <p className="lede">
-        Potted doesn&apos;t write this list. Each line is something the payment program recorded on Solana, read here as it happens. If Potted
-        ever claimed a payout that didn&apos;t happen, it would be missing from this list.
-      </p>
+      <PageHead
+        art="receipt"
+        title="Public record"
+        lede="Potted doesn't write this list. Each line is something the payment program recorded on Solana, read here as it happens. If Potted ever claimed a payout that didn't happen, it would be missing from this list."
+      />
 
       {events.length === 0 ? (
         <p className="empty">

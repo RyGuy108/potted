@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead } from "@/components/DashHead";
+import { Spot } from "@/components/Spot";
 import { currentUser } from "@/lib/session";
 import { SIGNUP } from "./roles";
 
@@ -13,7 +14,8 @@ export default async function SignUp() {
       <ul className="choice-list">
         {SIGNUP.map((r) => (
           <li key={r.path}>
-            <Link href={`/signup/${r.path}`} className="choice">
+            <Link href={`/signup/${r.path}`} className="choice choice-art">
+              <Spot name={r.art} size={64} />
               <span className="choice-name">{r.label}</span>
               <span className="choice-what">
                 <span>{r.blurb}</span>

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { DemoSignUp } from "@/components/DemoSignUp";
 import { EmailSignIn } from "@/components/EmailSignIn";
 import { ProviderButtons } from "@/components/ProviderButtons";
+import { Spot } from "@/components/Spot";
 import { demoAccountsOn } from "@/lib/demo-mode";
 import { currentUser } from "@/lib/session";
 import { SIGNUP } from "../roles";
@@ -21,6 +22,7 @@ export default async function SignUpAs({ params }: { params: Promise<{ role: str
     <div className="login-page">
       <section className="card signin-panel">
         <div className="signin-pitch">
+          <Spot name={page.art} size={88} />
           <h2>{page.title}</h2>
           <ul className="signin-points">
             {page.points.map((point) => (

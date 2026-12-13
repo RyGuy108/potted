@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GAMES, formatUsd, growthOf } from "@potted/core";
 import { Icon } from "@/components/Icon";
 import { PotTicket, StalkGauge } from "@/components/PotTicket";
+import { Spot, type SpotName } from "@/components/Spot";
 import { fundersOf, liveStreams, pledgesFor } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import "./Marketing.css";
@@ -11,25 +12,29 @@ import "./Marketing.css";
  * How a challenge runs, in the order a fan meets it. Each step says what
  * happens to the money at that point, so the rules sit where they apply.
  */
-function steps(checked: ReactNode) {
+function steps(checked: ReactNode): { title: string; art: SpotName; text: ReactNode; money: string }[] {
   return [
     {
       title: "Ask for a challenge",
+      art: "ask",
       text: "Tell a streamer what you want to see them try, like winning the next ranked game without taking a hit. You can put money on the request to show you mean it.",
       money: "Request money goes to the streamer only once they take the challenge on and start. If they pass, or never start, it comes back to you.",
     },
     {
       title: "The streamer takes it on, or passes",
+      art: "flag",
       text: "If they take it on, a pot opens for the challenge on their page, with its terms and deadline posted for everyone to read.",
       money: "Nothing has been paid out yet. A pass sends every request back.",
     },
     {
       title: "Back the pot",
+      art: "jar",
       text: "Anyone watching can add to the pot while it is open, and every pledge shows on the pot as it comes in.",
       money: "Your pledge is held in escrow until the result is in. Neither the streamer nor Potted can touch it early.",
     },
     {
       title: "Watch them go for it",
+      art: "trophy",
       text: checked,
       money:
         "If they do it, the pot pays out to the streamer. If they miss, or no result arrives by the deadline, every planter is refunded automatically. Anyone can trigger the refund, so it happens even if Potted is offline.",
@@ -79,7 +84,7 @@ export async function Marketing() {
     <div className="landing">
       <section className="landing-hero" aria-labelledby="hero-title">
         <div className="hero-copy">
-          <h1 id="hero-title">Donations give fans nothing to do. Potted gives them a say.</h1>
+          <h1 id="hero-title">Donations give fans nothing to do. Potted gives them <span className="hero-mark">a say.</span></h1>
           <p className="hero-lede">
             Fans ask for the challenge they want to see and back it. The streamer takes it on or passes, and a pass sends the money back.
           </p>
@@ -194,7 +199,8 @@ export async function Marketing() {
           ).map((step, i) => (
             <li key={step.title} className="flow-step">
               <span className="flow-no" aria-hidden="true">
-                {i + 1}
+                <Spot name={step.art} size={80} />
+                <span className="flow-num">{i + 1}</span>
               </span>
               <h3>{step.title}</h3>
               <div className="flow-copy">

@@ -20,6 +20,7 @@ import { GroupedByGame } from "@/components/GroupedByGame";
 import { followersOf, isFollowing } from "@/lib/notifications";
 import { CategoryPreview, StreamHeader, StreamPreview } from "@/components/StreamHeader";
 import { ShareButtons } from "@/components/ShareButtons";
+import { EmptySpot, Spot } from "@/components/Spot";
 import type { Metadata } from "next";
 import "./stream.css";
 
@@ -109,7 +110,7 @@ export default async function StreamerPage({ params, searchParams }: { params: P
           <h2 id="live-title">Live now</h2>
         </div>
         {live.length === 0 ? (
-          <p className="empty">No open challenges right now. New ones show up here the moment {streamer.name} posts them.</p>
+          <EmptySpot art="flag">No open challenges right now. New ones show up here the moment {streamer.name} posts them.</EmptySpot>
         ) : (
           <div className="pot-grid">
             {live.map((c) => (
@@ -171,13 +172,19 @@ export default async function StreamerPage({ params, searchParams }: { params: P
       <section className={`support${canSuggest || bounties.length > 0 ? "" : " support-solo"}`} aria-label={`Ways to support ${streamer.name}`}>
         {(bounties.length > 0 || canSuggest) && (
           <div className="support-ask">
-            <h2>{bounties.length > 0 ? "Requests from fans" : "Got an idea?"}</h2>
+            <h2 className="with-spot">
+              <Spot name="ask" size={52} />
+              {bounties.length > 0 ? "Requests from fans" : "Got an idea?"}
+            </h2>
             {bounties.length > 0 && <BountyBoard bounties={bounties} canBack={user?.role === "fan"} minUsd={cause.minPledgeUsd} />}
             {canSuggest && <SuggestForm handle={streamer.handle!} streamerName={streamer.name} bounties={takesBounties} ideas={cause.acceptingSuggestions} games={cause.acceptedGames} />}
           </div>
         )}
         <div className="support-tip" id="give">
-          <h2>Tip {streamer.name}</h2>
+          <h2 className="with-spot">
+            <Spot name="coins" size={52} />
+            Tip {streamer.name}
+          </h2>
           <p className="muted">A tip goes straight to {streamer.name}, with no challenge attached. It is not refundable.</p>
           {user?.role === "fan" ? <GiveForm handle={streamer.handle!} name={streamer.name} minUsd={cause.minPledgeUsd} /> : <p className="muted small">Sign in as a planter to tip.</p>}
         </div>

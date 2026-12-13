@@ -1,6 +1,7 @@
 import { GAMES, formatUsd } from "@potted/core";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/Live";
+import { EmptySpot, Spot } from "@/components/Spot";
 import { StreamRow } from "@/components/StreamCard";
 import { forYou, trending } from "@/lib/discover";
 import { liveCountsByGame, liveStreams } from "@/lib/service";
@@ -25,17 +26,20 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
     <>
       <AutoRefresh everyMs={5000} />
       <header className="directory-head">
-        <div>
-          <h1>Live now</h1>
-          {live.length > 0 ? (
-            <p className="directory-stats">
-              <span className="live-dot" aria-hidden="true" />
-              {live.length} {live.length === 1 ? "stream" : "streams"} · {challenges} live {challenges === 1 ? "challenge" : "challenges"} · {planters}{" "}
-              {planters === 1 ? "planter" : "planters"} backing · {formatUsd(potMicro)} in live pots
-            </p>
-          ) : (
-            <p className="directory-stats">Nobody is live right now.</p>
-          )}
+        <div className="page-head-art">
+          <Spot name="screen" size={96} />
+          <div>
+            <h1>Live now</h1>
+            {live.length > 0 ? (
+              <p className="directory-stats">
+                <span className="live-dot" aria-hidden="true" />
+                {live.length} {live.length === 1 ? "stream" : "streams"} · {challenges} live {challenges === 1 ? "challenge" : "challenges"} · {planters}{" "}
+                {planters === 1 ? "planter" : "planters"} backing · {formatUsd(potMicro)} in live pots
+              </p>
+            ) : (
+              <p className="directory-stats">Nobody is live right now.</p>
+            )}
+          </div>
         </div>
         <a href="/browse/random" className="btn btn-ghost" data-testid="surprise">
           <Dice /> Surprise me
@@ -68,7 +72,11 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
           <h2 id="all-live">Every live stream</h2>
           <span className="muted small">{live.length} with a live challenge</span>
         </div>
-        <StreamRow listings={live} label="All live streams" empty="No challenges are live right now. Streams appear here the moment a climber opens one." />
+        {live.length === 0 ? (
+          <EmptySpot art="can">No challenges are live right now. Streams appear here the moment a climber opens one.</EmptySpot>
+        ) : (
+          <StreamRow listings={live} label="All live streams" empty="" />
+        )}
       </section>
 
       <section className="directory-row" aria-labelledby="games">

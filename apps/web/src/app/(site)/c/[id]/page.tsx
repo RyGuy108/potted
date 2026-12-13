@@ -18,6 +18,7 @@ import * as service from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import { actionUrl, solanaLedger } from "@/lib/blinks";
 import { publicBase } from "@/lib/url";
+import { Spot } from "@/components/Spot";
 
 function rulesFor(challenge: Challenge): string[] {
   const c = challenge.condition;
@@ -363,7 +364,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           )}
 
           <section className="pot-section" aria-labelledby="rules-title">
-            <h2 id="rules-title">How the result is decided</h2>
+            <h2 id="rules-title" className="with-spot">
+              <Spot name="lens" size={52} />
+              How the result is decided
+            </h2>
             <p className="muted">{game.how}</p>
             <ul className="rules">
               {rulesFor(challenge).map((rule) => (
@@ -391,7 +395,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           </section>
 
           <section className="pot-section" aria-labelledby="planters-title">
-            <h2 id="planters-title">
+            <h2 id="planters-title" className="with-spot">
+              <Spot name="seeds" size={52} />
               Planters <span className="muted">{funders.length}</span>
             </h2>
             {funders.length === 0 ? (

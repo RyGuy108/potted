@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { type DemoAccount, DemoAccounts } from "@/components/DemoAccounts";
 import { EmailSignIn } from "@/components/EmailSignIn";
 import { ProviderButtons } from "@/components/ProviderButtons";
+import { Spot } from "@/components/Spot";
 import { SAMPLE_SIGN_INS } from "@/lib/sample-data";
 import { ledger } from "@/lib/ledger";
 import { getUser } from "@/lib/service";
@@ -43,6 +44,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       )}
       <section className="card signin-panel">
         <div className="signin-pitch">
+          <Spot name="sprout" size={88} />
           <h2>Log in to Potted</h2>
           <p className="muted">Use the account you signed up with. You'll be asked which account to use.</p>
           <p className="muted small signin-links">

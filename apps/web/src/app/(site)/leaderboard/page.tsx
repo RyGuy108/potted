@@ -2,6 +2,7 @@ import { formatUsd } from "@potted/core";
 import Link from "next/link";
 import { type ClimberRow, type PlanterRow, climberBoard, planterBoard } from "@/lib/leaderboard";
 import { currentUser } from "@/lib/session";
+import { Spot } from "@/components/Spot";
 import "../browse/browse.css";
 import "./leaderboard.css";
 
@@ -22,13 +23,16 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
   return (
     <>
       <header className="directory-head">
-        <div>
-          <h1>Leaderboard</h1>
-          <p className="directory-stats lb-how">
-            {board === "planters"
-              ? "Planters climb by taking part: XP for every challenge backed, more when it's completed, and extra for being first in or the pledge that fills a pot. Pledge size alone doesn't buy rank."
-              : "Climbers rank by how many different planters have backed their challenges. Earnings stay private."}
-          </p>
+        <div className="page-head-art">
+          <Spot name="trophy" size={96} />
+          <div>
+            <h1>Leaderboard</h1>
+            <p className="directory-stats lb-how">
+              {board === "planters"
+                ? "Planters climb by taking part: XP for every challenge backed, more when it's completed, and extra for being first in or the pledge that fills a pot. Pledge size alone doesn't buy rank."
+                : "Climbers rank by how many different planters have backed their challenges. Earnings stay private."}
+            </p>
+          </div>
         </div>
         <nav className="ledger-filter" aria-label="Which leaderboard">
           <Link href="/leaderboard?board=planters" className={`tab${board === "planters" ? " tab-on" : ""}`} aria-current={board === "planters" ? "page" : undefined}>

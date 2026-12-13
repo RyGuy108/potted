@@ -22,6 +22,7 @@ export default async function Analytics() {
   return (
     <>
       <PageHead
+        art="coins"
         title={stats.total === 0 ? "No challenges yet" : `${formatUsd(stats.earnedMicro)} earned from ${stats.completed} completed`}
         lede="What you earned, how often you deliver, and who backs you."
         aside={<Wallet user={user} />}

@@ -23,7 +23,7 @@ export default async function Channel({ searchParams }: { searchParams: Promise<
   const now = Date.now();
   return (
     <>
-      <DashHead user={user} title="Your channel" lede="Your links, campaign, payouts, channel point redemptions and rewards, and stream settings." />
+      <DashHead art="screen" user={user} title="Your channel" lede="Your links, campaign, payouts, channel point redemptions and rewards, and stream settings." />
 
       <section className="desk-section links" aria-labelledby="links-title">
         <h2 id="links-title">Links</h2>

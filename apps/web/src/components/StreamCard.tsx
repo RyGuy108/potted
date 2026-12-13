@@ -1,4 +1,7 @@
+import { formatUsd } from "@potted/core";
+import { gameOf } from "@/lib/format";
 import { fundersOf, type StreamListing } from "@/lib/service";
+import { type CarouselStream, LiveCarousel } from "./LiveCarousel";
 import { PotTicket } from "./PotTicket";
 
 const PLATFORM = { youtube: "YouTube", kick: "Kick", twitch: "Twitch" } as const;
@@ -38,7 +41,23 @@ export function StreamGrid({ listings, empty, ranked = false }: { listings: List
   );
 }
 
-/** A browse row: the same grid, named for screen readers by its heading. */
-export function StreamRow({ listings, empty, ranked = false }: { listings: Listing[]; empty: string; label: string; ranked?: boolean }) {
-  return <StreamGrid listings={listings} empty={empty} ranked={ranked} />;
+/**
+ * A browse row: streams on the turning ring when there are enough to make
+ * one (three or more), otherwise the tickets.
+ */
+export function StreamRow({ listings, empty, label, ranked = false }: { listings: Listing[]; empty: string; label: string; ranked?: boolean }) {
+  if (listings.length < 3) return <StreamGrid listings={listings} empty={empty} ranked={ranked} />;
+  const streams: CarouselStream[] = listings.map((l) => ({
+    handle: l.streamer.handle!,
+    src: `/api/stream-card/${l.streamer.handle}?v=${l.potMicro}-${l.planters}-${l.headline.id}-${l.headline.status}`,
+    title: l.headline.title,
+    streamer: l.streamer.name,
+    game: gameOf(l.headline).name,
+    pot: formatUsd(l.potMicro),
+    planters: l.planters,
+    status: l.headline.status === "locked" ? "locked" : "open",
+    ...(l.reason ? { reason: l.reason } : {}),
+    ...(l.session ? { platform: PLATFORM[l.session.platform] } : {}),
+  }));
+  return <LiveCarousel streams={streams} label={label} ranked={ranked} />;
 }
