@@ -1,4 +1,4 @@
-import { DEFAULT_BASE, getSettings, saveBase, startConnect, streamFromUrl, tokenFromSiteSession } from "./shared.js";
+import { DEFAULT_BASE, callServer, getSettings, oneAtATime, saveBase, startConnect, streamFromUrl, tokenFromSiteSession } from "./shared.js";
 
 /**
  * The side panel. Planters browse, back challenges and see their garden;
@@ -57,27 +57,19 @@ const state = {
 // Tests open the panel as a normal tab and name the tab to watch in the address.
 const WATCH_OVERRIDE = new URLSearchParams(location.search).get("watch");
 
-async function api(path, { method = "GET", body } = {}) {
-  let response;
-  try {
-    response = await fetch(`${state.base}/api/ext/${path}`, {
-      method,
-      headers: { ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new Error(`Cannot reach Potted at ${state.base}. Is the server running?`);
-  }
-  const json = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(json.error || `Potted answered ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  return json;
+function api(path, { method = "GET", body } = {}) {
+  return callServer(`${state.base}/api/ext/${path}`, {
+    method,
+    headers: { ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 }
 
-function notify(text, good = false) {
+/** True while the notice says the server is restarting, so the next good poll clears it. */
+let busyNotice = false;
+
+function notify(text, good = false, busy = false) {
+  busyNotice = Boolean(text) && busy;
   const el = $("notice");
   el.textContent = text;
   el.hidden = !text;
@@ -553,7 +545,11 @@ function viewFor(role) {
   return keys.includes(state.view) ? state.view : keys[0];
 }
 
+/** Counts draws, so a slow one that finishes after a newer one is dropped. */
+let drawSeq = 0;
+
 async function draw(force = false) {
+  const seq = ++drawSeq;
   const main = $("main");
   if (!state.token || !state.me) {
     const html = disconnectedView();
@@ -568,7 +564,14 @@ async function draw(force = false) {
   state.view = viewFor(state.me.role);
   const VIEWS = { stream: streamView, browse: browseView, garden: gardenView, challenges: climberChallengesView, channel: climberChannelView, reviews: keeperView };
   const html = tabs() + (await VIEWS[state.view]());
+  if (seq !== drawSeq) return;
   redraw(main, `${state.view}:${html}`, html, force);
+}
+
+/** Marks the chosen tab at once, while its data loads. */
+function showLoading() {
+  $("main").innerHTML = `${tabs()}<p class="muted loading" role="status">Loading…</p>`;
+  state.drawn = "loading";
 }
 
 /** Replaces the content only when it changed and nobody is typing in it. */
@@ -582,7 +585,10 @@ function redraw(main, key, html, force) {
 
 // --- Loading and actions ---------------------------------------------------
 
-async function refresh(force = false) {
+/** Polls and redraws. Runs one at a time, so a slow server never stacks up requests. */
+const refresh = oneAtATime(load);
+
+async function load(force) {
   try {
     if (!state.config) state.config = await api("config");
     if (state.token) {
@@ -609,8 +615,9 @@ async function refresh(force = false) {
     }
     state.tab = tab;
     await draw(force);
+    if (busyNotice) notify("");
   } catch (error) {
-    notify(error.message);
+    notify(error.message, false, error.busy);
     if (!state.me) await draw(force);
   }
 }
@@ -698,6 +705,7 @@ async function act(action, target) {
     case "view-challenges":
     case "view-channel":
       state.view = action.slice(5);
+      showLoading();
       return draw(true);
     case "go-live": {
       const r = await post("golive", { link: $("golive").value });

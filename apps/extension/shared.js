@@ -117,3 +117,74 @@ export async function tokenFromSiteSession(base) {
   }
   return null;
 }
+
+/** How long the panel waits for the server before giving up on a request. */
+export const REQUEST_TIMEOUT_MS = 8000;
+
+/** What the panel says when the server is restarting or not answering. */
+export const BUSY_MESSAGE = "Potted is restarting. Trying again in a few seconds.";
+
+/**
+ * Calls the server and returns its JSON. Gives up after REQUEST_TIMEOUT_MS,
+ * so a button is never stuck waiting on a server that is restarting. A
+ * timeout or a 502, 503 or 504 (the host's answer while a new version
+ * starts) is marked `busy`, so the panel can retry quietly.
+ */
+export async function callServer(url, init = {}, { timeoutMs = REQUEST_TIMEOUT_MS, fetchImpl = fetch } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
+  try {
+    response = await fetchImpl(url, { ...init, signal: controller.signal });
+  } catch (cause) {
+    const error = new Error(controller.signal.aborted ? BUSY_MESSAGE : `Cannot reach Potted at ${new URL(url).origin}. Is the server running?`);
+    error.busy = controller.signal.aborted;
+    error.cause = cause;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const busy = [502, 503, 504].includes(response.status);
+    const error = new Error(busy ? BUSY_MESSAGE : json.error || `Potted answered ${response.status}`);
+    error.status = response.status;
+    error.busy = busy;
+    throw error;
+  }
+  return json;
+}
+
+/**
+ * Wraps an async job so only one run happens at a time. A call made while
+ * one is running does not start a second; it asks for one more run after
+ * the current one, and calls made meanwhile share that run. `force` is kept
+ * if any of those calls asked for it.
+ */
+export function oneAtATime(job) {
+  let running = null;
+  let again = false;
+  let againForce = false;
+  async function run(force) {
+    if (running) {
+      again = true;
+      againForce ||= force;
+      return;
+    }
+    running = (async () => {
+      try {
+        await job(force);
+      } finally {
+        running = null;
+      }
+    })();
+    await running;
+    if (again) {
+      const nextForce = againForce;
+      again = false;
+      againForce = false;
+      await run(nextForce);
+    }
+  }
+  return (force = false) => run(force);
+}
