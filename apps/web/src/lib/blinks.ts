@@ -138,23 +138,18 @@ export function actionIcon(challenge: Challenge): string {
   const leaves = Array.from({ length: Math.max(1, Math.round(growth.ratio * 6)) }, (_, i) => {
     const y = 560 - (i + 1) * (height / 7);
     const side = i % 2 === 0 ? 1 : -1;
-    return `<path d="M 520 ${y} q ${side * 46} -10 ${side * 62} -44 q ${side * -40} 0 ${side * -62} 44 z" fill="#3ecf8e" opacity="0.9"/>`;
+    return `<path d="M 520 ${y} q ${side * 46} -10 ${side * 62} -44 q ${side * -40} 0 ${side * -62} 44 z" fill="#8fc488" opacity="0.9"/>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1813"/><stop offset="1" stop-color="#0c0a08"/></linearGradient>
-    <radialGradient id="glow" cx="0.85" cy="0.7" r="0.6"><stop offset="0" stop-color="#3ecf8e" stop-opacity="0.22"/><stop offset="1" stop-color="#3ecf8e" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="600" height="600" fill="url(#bg)"/>
-  <rect width="600" height="600" fill="url(#glow)"/>
-  <text x="44" y="70" font-family="ui-monospace, Menlo, monospace" font-size="20" letter-spacing="4" fill="#e6c9a3">POTTED · ${escapeXml((streamer?.name ?? "").toUpperCase())}</text>
-  ${lines.map((l, i) => `<text x="44" y="${140 + i * 46}" font-family="Inter, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#faf7f2">${escapeXml(l)}</text>`).join("")}
-  <path d="M 520 560 C 490 ${560 - height * 0.33}, 550 ${560 - height * 0.66}, 520 ${560 - height}" stroke="#2f9e6c" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <rect width="600" height="600" fill="#17120e"/>
+  <text x="44" y="70" font-family="ui-monospace, Menlo, monospace" font-size="20" letter-spacing="4" fill="#c39466">POTTED · ${escapeXml((streamer?.name ?? "").toUpperCase())}</text>
+  ${lines.map((l, i) => `<text x="44" y="${140 + i * 46}" font-family="Inter, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" fill="#ece5da">${escapeXml(l)}</text>`).join("")}
+  <path d="M 520 560 C 490 ${560 - height * 0.33}, 550 ${560 - height * 0.66}, 520 ${560 - height}" stroke="#8fc488" stroke-width="10" fill="none" stroke-linecap="round"/>
   ${leaves}
-  <path d="M 470 560 h 100 l -12 40 h -76 z" fill="#5a3d26"/>
-  <text x="44" y="470" font-family="ui-monospace, Menlo, monospace" font-size="64" fill="#faf7f2">${escapeXml(formatUsd(challenge.totalMicro))}</text>
-  <text x="44" y="510" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" fill="#a89f94">${challenge.goalMicro > 0 ? `of ${escapeXml(formatUsd(challenge.goalMicro))} · ` : ""}held in escrow on Solana</text>
-  <rect x="44" y="540" width="360" height="12" rx="6" fill="#faf7f2" fill-opacity="0.1"/>
-  <rect x="44" y="540" width="${Math.round(360 * growth.ratio)}" height="12" rx="6" fill="#3ecf8e"/>
+  <path d="M 470 560 h 100 l -12 40 h -76 z" fill="#c39466"/>
+  <text x="44" y="470" font-family="ui-monospace, Menlo, monospace" font-size="64" fill="#ece5da">${escapeXml(formatUsd(challenge.totalMicro))}</text>
+  <text x="44" y="510" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" fill="#a69c8f">${challenge.goalMicro > 0 ? `of ${escapeXml(formatUsd(challenge.goalMicro))} · ` : ""}held in escrow on Solana</text>
+  <rect x="44" y="540" width="360" height="12" rx="6" fill="#ece5da" fill-opacity="0.1"/>
+  <rect x="44" y="540" width="${Math.round(360 * growth.ratio)}" height="12" rx="6" fill="#8fc488"/>
 </svg>`;
 }

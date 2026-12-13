@@ -16,11 +16,11 @@ function customMedia(id: string): { kind: "video" | "image"; src: string } | und
   return undefined;
 }
 
-const G = "#35c98b";
-const B = "#3a3a3a";
-const L = "#d4d4d4";
-const Y = "#e9bb4d";
-const W = "#eef3fb";
+const G = "#8fc488";
+const B = "#5a5047";
+const L = "#a69c8f";
+const Y = "#dcb562";
+const W = "#ece5da";
 const line = { fill: "none", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 /**
@@ -43,7 +43,7 @@ const ART: Record<string, ReactNode> = {
       <rect x="70" y="40" width="280" height="110" rx="14" {...line} stroke={L} opacity="0.45" />
       <path d="M210 40 v110" {...line} stroke={L} opacity="0.3" strokeDasharray="6 8" />
       {[70, 95, 120].map((y, i) => <circle key={y} cx={120 + (i % 2) * 28} cy={y} r="11" fill={B} />)}
-      {[70, 95, 120].map((y, i) => <circle key={y} cx={300 - (i % 2) * 28} cy={y} r="11" fill="#ef6b6b" />)}
+      {[70, 95, 120].map((y, i) => <circle key={y} cx={300 - (i % 2) * 28} cy={y} r="11" fill="#e08d72" />)}
       <path d="M210 72 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2 z" fill={Y} />
     </g>
   ),
@@ -70,8 +70,8 @@ const ART: Record<string, ReactNode> = {
   gta6: (
     <g>
       <circle cx="210" cy="118" r="46" fill={Y} opacity="0.85" />
-      <path d="M40 150 v-34 h26 v-22 h22 v40 h18 v-58 h26 v74 z M300 150 v-66 h24 v30 h20 v-44 h22 v80 z" fill="#0f0f0f" stroke={L} strokeWidth="1.5" opacity="0.95" />
-      <path d="M170 150 l28 -32 h24 l28 32 z" fill="#202020" />
+      <path d="M40 150 v-34 h26 v-22 h22 v40 h18 v-58 h26 v74 z M300 150 v-66 h24 v30 h20 v-44 h22 v80 z" fill="#110d0a" stroke={L} strokeWidth="1.5" opacity="0.95" />
+      <path d="M170 150 l28 -32 h24 l28 32 z" fill="#2a221b" />
       <path d="M210 150 v-8 M210 134 v-6 M210 124 v-4" {...line} stroke={W} strokeWidth="2" />
       <path d="M262 150 v-52 M262 98 q-18 -10 -26 2 M262 98 q18 -10 26 2 M262 98 q-6 -18 -20 -14 M262 98 q6 -18 20 -14" {...line} stroke={G} />
     </g>
@@ -91,7 +91,7 @@ const ART: Record<string, ReactNode> = {
         <g key={`${x}-${y}`}>
           <path d={`M${x} ${y} l25 -13 25 13 -25 13 z`} fill={L} />
           <path d={`M${x} ${y} v26 l25 13 v-26 z`} fill={B} />
-          <path d={`M${x! + 50} ${y} v26 l-25 13 v-26 z`} fill="#2c2c2c" />
+          <path d={`M${x! + 50} ${y} v26 l-25 13 v-26 z`} fill="#2a221b" />
         </g>
       ))}
     </g>
@@ -106,10 +106,10 @@ const ART: Record<string, ReactNode> = {
   ),
   cooking: (
     <g>
-      <ellipse cx="200" cy="112" rx="62" ry="16" fill="#202020" stroke={W} strokeWidth="3" />
+      <ellipse cx="200" cy="112" rx="62" ry="16" fill="#2a221b" stroke={W} strokeWidth="3" />
       <path d="M262 112 h70" {...line} stroke={W} strokeWidth="6" />
       <circle cx="186" cy="110" r="9" fill={Y} />
-      <circle cx="214" cy="114" r="7" fill="#ef6b6b" />
+      <circle cx="214" cy="114" r="7" fill="#e08d72" />
       <path d="M170 86 q-10 -14 0 -26 q10 -12 0 -24 M200 84 q-10 -14 0 -26 q10 -12 0 -24 M230 86 q-10 -14 0 -26 q10 -12 0 -24" {...line} stroke={L} opacity="0.55" />
       <path d="M176 150 q8 -14 0 -20 q14 4 12 20 z M214 150 q8 -14 0 -20 q14 4 12 20 z" fill={Y} />
     </g>
@@ -125,7 +125,7 @@ const ART: Record<string, ReactNode> = {
   ),
   art: (
     <g>
-      <rect x="130" y="42" width="150" height="104" rx="6" fill="#202020" stroke={W} strokeWidth="3" />
+      <rect x="130" y="42" width="150" height="104" rx="6" fill="#2a221b" stroke={W} strokeWidth="3" />
       <path d="M146 122 q30 -50 56 -20 q22 26 60 -34" {...line} stroke={G} strokeWidth="7" />
       <path d="M150 70 q26 14 50 -4" {...line} stroke={Y} strokeWidth="6" />
       <path d="M300 136 l42 -64" {...line} stroke={W} strokeWidth="5" />
@@ -134,7 +134,7 @@ const ART: Record<string, ReactNode> = {
   ),
   study: (
     <g>
-      <rect x="130" y="44" width="160" height="96" rx="8" fill="#202020" stroke={W} strokeWidth="3" />
+      <rect x="130" y="44" width="160" height="96" rx="8" fill="#2a221b" stroke={W} strokeWidth="3" />
       <path d="M110 150 h200" {...line} stroke={W} strokeWidth="5" />
       <path d="M150 68 h44 M150 86 h78 M166 104 h54 M150 122 h36" {...line} stroke={L} />
       <path d="M204 68 h30 M228 104 h24" {...line} stroke={G} />
@@ -143,11 +143,11 @@ const ART: Record<string, ReactNode> = {
   ),
   other: (
     <g>
-      <rect x="120" y="44" width="180" height="104" rx="12" fill="#202020" stroke={W} strokeWidth="3" />
+      <rect x="120" y="44" width="180" height="104" rx="12" fill="#2a221b" stroke={W} strokeWidth="3" />
       <path d="M196 76 v40 l34 -20 z" fill={G} />
       <rect x="136" y="132" width="148" height="5" rx="2.5" fill={B} opacity="0.5" />
       <rect x="136" y="132" width="60" height="5" rx="2.5" fill={G} />
-      <circle cx="324" cy="60" r="7" fill="#ef6b6b" />
+      <circle cx="324" cy="60" r="7" fill="#e08d72" />
     </g>
   ),
 };
@@ -173,7 +173,7 @@ export function GameArt({ id, name }: { id: string; name: string }) {
 export function ArtLayers({ id }: { id: string }) {
   return (
     <>
-      <rect width="420" height="180" fill="#151515" />
+      <rect width="420" height="180" fill="#1f1914" />
       <circle cx="340" cy="20" r="120" fill={B} opacity="0.16" />
       <circle cx="60" cy="180" r="100" fill={G} opacity="0.1" />
       {ART[id] ?? ART.other}

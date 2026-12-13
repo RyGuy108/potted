@@ -37,6 +37,10 @@ OWNER DIRECTION (later, supersedes the above where they conflict): fewer section
 
 Challengers, fused and weighed on audience identification and product clarity: menhera pastel (declined; kept: state markers drawn as clearly as the subject), Crouwel grid specimen (declined; kept: visible field grid), nixie counter (declined: near-black neon rut; kept: fixed digit positions), hand-drawn zine (competitive on clarity, declined on audience; cream-and-marker rut), jacquard brocade (declined; kept: traceability to each bean), mesophotic dive (declined; kept: one vertical axis). Impeccable's pick, not built: a door-frame growth chart, names and dates pencilled up a painted wooden ruler (familiar: the literal growth reading). Decided unattended; the owner can ask for a re-roll.
 
+## Finish verdict
+
+Reviewed 2026-12-13 against the thesis and the owner direction. Landing, fan pages, account pages, overlay, link previews, share cards, badge and Blink pictures and the app icons are on the counter palette, with no eyebrows, gradients, glows or count-ups left. Older surface styles in legacy.css are recoloured and squared but not rewritten. Still open: the extension side panel (its redesign is not in the repo yet) and the stamp-press motion when a pot settles. The system is written up in DESIGN.md at the repo root.
+
 ## Unresolved
 
 Owner confirmation of PRODUCT.md facts; whether "Built on" sponsor credits should stay on the landing once the hackathon framing is gone (kept as fine print for now).
