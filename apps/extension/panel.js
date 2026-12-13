@@ -1,4 +1,4 @@
-import { DEFAULT_BASE, getSettings, streamFromUrl, tokenFromSiteSession } from "./shared.js";
+import { DEFAULT_BASE, getSettings, saveBase, startConnect, streamFromUrl, tokenFromSiteSession } from "./shared.js";
 
 /**
  * The side panel. Planters browse, back challenges and see their garden;
@@ -518,7 +518,7 @@ async function gardenView() {
         g.activity.length === 0
           ? `<p class="muted small">Back a challenge and it shows up here.</p>`
           : `<ul class="activity">${g.activity
-              .map((a) => `<li><span class="icon ${a.kind}" role="img" aria-label="${KIND[a.kind] ?? ""}">${ICON[a.kind]}</span><span><button class="link" data-open="/c/${esc(a.id)}">${esc(a.title)}</button><span class="muted small">${esc(a.text)} · ${ago(a.at)}</span></span></li>`)
+              .map((a) => `<li><span class="icon ${esc(a.kind)}" role="img" aria-label="${KIND[a.kind] ?? ""}">${ICON[a.kind] ?? ""}</span><span><button class="link" data-open="/c/${esc(a.id)}">${esc(a.title)}</button><span class="muted small">${esc(a.text)} · ${ago(a.at)}</span></span></li>`)
               .join("")}</ul>`
       }
     </section>
@@ -653,7 +653,7 @@ async function act(action, target) {
       // Already signed in on the site: no need to open it.
       await chrome.storage.local.set({ autoLogin: true });
       if (await trySiteSession({ force: true })) return notify(`Signed in as ${state.me?.name ?? "you"} from the website`, true);
-      return chrome.tabs.create({ url: `${state.base}/ext/connect` });
+      return chrome.tabs.create({ url: await startConnect(state.base) });
     case "use-code":
       return signInWith($("code").value.trim());
     case "demo-planter":
@@ -664,12 +664,21 @@ async function act(action, target) {
       const base = $("base").value.trim().replace(/\/+$/, "") || DEFAULT_BASE;
       // Permission for a server other than the built-in ones, so the panel
       // can call it and follow its sign-in. Asked while the click still counts.
+      let origin;
       try {
-        await chrome.permissions.request({ origins: [`${new URL(base).origin}/*`] });
+        origin = new URL(base).origin;
       } catch {
-        // A bad address; the request below reports it.
+        throw new Error("Enter a full address, like https://example.com");
       }
-      await chrome.storage.local.set({ base });
+      if (!(await chrome.permissions.request({ origins: [`${origin}/*`] }))) {
+        throw new Error(`Potted needs permission to reach ${origin}. The server was not changed.`);
+      }
+      if (await saveBase(base)) {
+        // The saved token was for the old server; saveBase dropped it.
+        state.token = null;
+        state.me = null;
+        state.picked = null;
+      }
       state.base = base;
       state.config = null;
       notify(`Using ${base}`, true);
