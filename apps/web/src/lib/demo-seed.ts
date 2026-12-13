@@ -87,6 +87,15 @@ export function rebuildSample(state: Db, now = Date.now()): { balances: Record<s
 }
 
 let busy = false;
+let lastFailure: { message: string; at: number } | undefined;
+
+/** The same failure is logged once an hour, not every five minutes. */
+export function reportFailure(message: string, now = Date.now(), print: (line: string) => void = (line) => console.error(line)): boolean {
+  if (lastFailure && lastFailure.message === message && now - lastFailure.at < 60 * 60_000) return false;
+  lastFailure = { message, at: now };
+  print(`[demo-seed] failed: ${message}`);
+  return true;
+}
 
 /** Brings the server in line with POTTED_DEMO_SEED. Safe to call often; does nothing when there is nothing to do. */
 export async function ensureDemoSeed(log: (line: string) => void = (line) => console.log(`[demo-seed] ${line}`)): Promise<void> {
@@ -102,7 +111,8 @@ export async function ensureDemoSeed(log: (line: string) => void = (line) => con
       log(`removed the demo sample (${removed} accounts, challenges and pledges)`);
       return;
     }
-    ledger();
+    // On devnet the server key pays rent for every account the seed makes; top it up first.
+    await ledger().ensureFeeFunds?.();
     const resets = state.sample ? pendingResets(state) : [];
     if (resets.length > 0) {
       const backup = writeBackup(state, `demo-reset-${resets.at(-1)}`);
@@ -132,7 +142,7 @@ export async function ensureDemoSeed(log: (line: string) => void = (line) => con
       log("opened a fresh set of live sample pots");
     }
   } catch (err) {
-    console.error("[demo-seed] failed:", err instanceof Error ? err.message : err);
+    reportFailure(err instanceof Error ? err.message : String(err));
   } finally {
     busy = false;
   }
