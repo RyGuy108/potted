@@ -15,7 +15,7 @@ import { gameNameOf } from "@/lib/format";
 import { ChannelPoints } from "@/components/ChannelPoints";
 import { FollowButton } from "@/components/FollowButton";
 import { GiveForm } from "@/components/GiveForm";
-import { RankList } from "@/components/Podium";
+import { RankList } from "@/components/RankList";
 import { GroupedByGame } from "@/components/GroupedByGame";
 import { followersOf, isFollowing } from "@/lib/notifications";
 import { CategoryPreview, StreamHeader, StreamPreview } from "@/components/StreamHeader";
