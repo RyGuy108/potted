@@ -169,19 +169,42 @@
 
 .flow-step {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 17rem) minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 17rem) minmax(0, 1fr);
   gap: 8px 32px;
-  align-items: baseline;
+  align-items: center;
   padding: 28px 0;
   border-bottom: 1px solid var(--rule);
 }
 
 .flow-no {
+  position: relative;
+  display: block;
+  width: 80px;
+  height: 80px;
+}
+
+/* The step number, pinned to the drawing like a ticket number. */
+.flow-num {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--counter);
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--counter-sunk);
   font-family: var(--print);
-  font-size: 2.25rem;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--wood);
+}
+
+/* The words the headline turns on. */
+.hero-mark {
+  color: var(--teal);
 }
 
 .flow-step h3 {
@@ -240,8 +263,13 @@
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   }
   .flow-step {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-columns: 64px minmax(0, 1fr);
     gap: 10px 16px;
+  }
+  .flow-no,
+  .flow-no .spot {
+    width: 64px;
+    height: 64px;
   }
   .flow-copy {
     grid-column: 2;

@@ -722,6 +722,21 @@ main > .desk-section {
   outline-offset: -2px;
 }
 
+.choice-art {
+  grid-template-columns: 64px 9.5rem minmax(0, 1fr);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .choice.choice-art {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .choice-art .choice-what {
+    grid-column: 1 / -1;
+  }
+}
+
 .choice-on {
   background: var(--counter-raise);
   box-shadow: inset 3px 0 0 var(--wood);

@@ -1,0 +1,77 @@
+/* Spot illustrations: flat drawings inked like stickers on a disc of the
+   raised counter. Fills come from the palette; every outline is the
+   darkest counter colour, so the shapes read on any ground. */
+
+.spot {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.spot :is(path, rect, circle, ellipse) {
+  stroke: var(--counter-sunk);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.spot .spot-bg {
+  fill: var(--counter-hi);
+  stroke: none;
+}
+
+.spot .w { fill: var(--wood); }
+.spot .wl { fill: var(--wood-light); }
+.spot .l { fill: var(--leaf); }
+.spot .li { stroke: var(--leaf-ink); stroke-width: 5; }
+.spot .a { fill: var(--amber); }
+.spot .b { fill: var(--brick); }
+.spot .t { fill: var(--teal); }
+.spot path.t[fill="none"] { stroke: var(--teal); stroke-width: 5; }
+.spot .c { fill: var(--card); }
+.spot .glass { fill: var(--teal-soft); stroke: var(--stone); }
+.spot .live { fill: var(--live); }
+.spot .ink { stroke: var(--counter-sunk); stroke-width: 4; }
+.spot .line { stroke: var(--wood-light); stroke-width: 4; }
+
+/* A small spot sits beside a page title. */
+.page-head-art {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .page-head-art .spot {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* An empty state: the drawing over one line of what to do next. */
+.empty-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  text-align: center;
+}
+
+.empty-spot p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--stone-muted);
+}
+
+/* Over a sign-in or sign-up pitch. */
+.signin-pitch > .spot {
+  margin-bottom: 16px;
+}
+
+/* A small drawing leading a section heading. */
+.with-spot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

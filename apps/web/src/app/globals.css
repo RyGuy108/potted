@@ -53,6 +53,12 @@
   --amber-ink: #6e4c0b;
   --live: #e5484d;
 
+  /* Teal: the third accent. Highlights, what is new or featured, and the
+     drawings. Never a state colour. */
+  --teal: #6cc4bd;
+  --teal-ink: #1d5c57;
+  --teal-soft: rgba(108, 196, 189, 0.15);
+
   /* Type. Big Shoulders is the printed face: amounts and page titles. */
   --print: "Big Shoulders Variable", "Arial Narrow", sans-serif;
   --sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

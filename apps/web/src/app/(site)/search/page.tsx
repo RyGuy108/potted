@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChallengeCard } from "@/components/ChallengeCard";
+import { EmptySpot } from "@/components/Spot";
 import { search } from "@/lib/service";
 import "../browse/browse.css";
 
@@ -14,9 +15,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
       <h1>{q.trim().length < 2 ? "Search streams and climbers" : total === 0 ? `Nothing found for “${q}”` : `Results for “${q}”`}</h1>
       {q.trim().length < 2 && <p className="lede">Type a climber&apos;s name, a game, or part of a challenge.</p>}
       {q.trim().length >= 2 && total === 0 && (
-        <p className="empty">
+        <EmptySpot art="lens">
           Only climbers who have set up a challenge show up here. <Link href="/browse">Browse what is live</Link>.
-        </p>
+        </EmptySpot>
       )}
 
       {results.streamers.length > 0 && (

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { chooseRoleAction } from "@/app/actions";
+import { Spot } from "./Spot";
 
 interface RoleText {
   label: string;
@@ -32,7 +33,8 @@ export function RoleChoice({
   const [pending, start] = useTransition();
 
   const option = (value: Choice, text: RoleText, detail: string) => (
-    <button type="button" role="radio" aria-checked={role === value} className={role === value ? "choice choice-on" : "choice"} onClick={() => setRole(value)}>
+    <button type="button" role="radio" aria-checked={role === value} className={role === value ? "choice choice-art choice-on" : "choice choice-art"} onClick={() => setRole(value)}>
+      <Spot name={value === "fan" ? "seeds" : value === "streamer" ? "mic" : "lens"} size={64} />
       <span className="choice-name">{text.label}</span>
       <span className="choice-what">
         <span>{text.blurb}</span>

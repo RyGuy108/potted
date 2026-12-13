@@ -89,7 +89,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <>
       <AutoRefresh pollIds={challenges.filter((c) => c.status === "locked").map((c) => c.id)} />
-      <DashHead user={user} title="Run your challenges" lede="What's running, what's waiting on you, a new challenge, and past ones to run again." />
+      <DashHead art="mic" user={user} title="Run your challenges" lede="What's running, what's waiting on you, a new challenge, and past ones to run again." />
 
       <div className="desk-top">
         <GoLiveCard session={session} gameName={session ? (session.customGame ?? sessionGame?.name ?? null) : null} />

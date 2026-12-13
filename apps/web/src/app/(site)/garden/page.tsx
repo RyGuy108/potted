@@ -22,7 +22,7 @@ export default async function Garden() {
   if (!user) {
     return (
       <>
-        <PageHead title="Sign in to see what you have grown" />
+        <PageHead title="Sign in to see what you have grown" art="can" />
         <SignInPanel />
       </>
     );
@@ -44,6 +44,7 @@ export default async function Garden() {
         title={garden.plots.length === 0 ? "Nothing planted yet" : `${garden.plots.length} planted, ${garden.grown} grown`}
         lede="Every pot you have backed, across every climber."
         aside={<Wallet user={user} />}
+        art={garden.plots.length === 0 ? "can" : "sprout"}
       />
 
       <Level stats={stats} next={nextBadge} />

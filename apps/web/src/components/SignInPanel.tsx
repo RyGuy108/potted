@@ -2,6 +2,7 @@ import Link from "next/link";
 import { demoAccountsOn } from "@/lib/demo-mode";
 import { DemoSignUp } from "./DemoSignUp";
 import { ProviderButtons } from "./ProviderButtons";
+import { Spot } from "./Spot";
 
 /**
  * The join prompt shown on pages a signed-out visitor lands on. It signs
@@ -11,6 +12,7 @@ export function SignInPanel({ title = "Sign up to start planting", redirectTo }:
   return (
     <section className="signin-panel" id="signin" aria-labelledby="signin-title">
       <div className="signin-pitch">
+        <Spot name="seeds" size={88} />
         <h2 id="signin-title">{title}</h2>
         <ul className="signin-points">
           <li>No wallet, seed phrase or new password</li>

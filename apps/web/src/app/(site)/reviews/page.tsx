@@ -18,6 +18,7 @@ export default async function Reviews() {
     <>
       <AutoRefresh everyMs={5000} />
       <PageHead
+        art="lens"
         title={stats.waiting.length === 0 ? "No disputes waiting" : `${stats.waiting.length} waiting for a ruling`}
         lede="Clips that planters disputed come here. Watch the clip, then uphold it or reject it."
       />
