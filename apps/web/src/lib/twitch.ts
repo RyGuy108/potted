@@ -24,13 +24,13 @@ export interface TwitchChannel {
   live: TwitchLive | null;
 }
 
-interface Deps {
+export interface Deps {
   fetch: typeof fetch;
   env: Record<string, string | undefined>;
   now: () => number;
 }
 
-const defaults = (): Deps => ({ fetch: globalThis.fetch, env: process.env, now: Date.now });
+export const defaults = (): Deps => ({ fetch: globalThis.fetch, env: process.env, now: Date.now });
 
 const CACHE_MS = 60_000;
 let appToken: { token: string; expires: number; clientId: string } | null = null;
@@ -51,7 +51,7 @@ async function token(deps: Deps): Promise<string> {
   return appToken.token;
 }
 
-async function helix<T>(path: string, deps: Deps): Promise<T[]> {
+export async function helix<T>(path: string, deps: Deps = defaults()): Promise<T[]> {
   const res = await deps.fetch(`${deps.env.TWITCH_API_BASE || "https://api.twitch.tv"}/helix/${path}`, {
     headers: { "Client-Id": deps.env.TWITCH_CLIENT_ID!, Authorization: `Bearer ${await token(deps)}` },
     signal: AbortSignal.timeout(5000),
