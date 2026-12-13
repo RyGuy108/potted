@@ -145,6 +145,63 @@ main:has(> .stream-top) .section-head h2 {
   font-size: 1.0625rem;
 }
 
+/* Free idea or funded request: two tiles, the name over what it means. */
+.suggest-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 20px;
+}
+
+.suggest-mode button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--stone-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease-out), border-color var(--fast) var(--ease-out);
+}
+
+.suggest-mode button:hover {
+  border-color: var(--wood-line);
+}
+
+.suggest-mode button:focus-visible {
+  outline: 2px solid var(--wood);
+  outline-offset: 2px;
+}
+
+.suggest-mode strong {
+  color: var(--stone);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.suggest-mode span {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.suggest-mode .on,
+.suggest-mode .on:hover {
+  border-color: var(--wood);
+  background: var(--wood-soft);
+  box-shadow: inset 3px 0 0 var(--wood);
+}
+
+@media (max-width: 520px) {
+  .suggest-mode {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* -------------------------------------------------------- Channel points */
 
 .points {
