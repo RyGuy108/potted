@@ -53,7 +53,7 @@ const RESULT: Record<string, { line: string; color: string }> = {
   open: { line: "It pays out only if they pull it off.", color: "#c39466" },
   locked: { line: "The attempt is on. It pays out only if they pull it off.", color: "#dcb562" },
   paid: { line: "They did it. The pot was paid out on Solana.", color: GREEN },
-  failed: { line: "Missed this time. Every planter was refunded in full.", color: "#a69c8f" },
+  failed: { line: "Missed this time. Every planter was refunded in full.", color: "#e08d72" },
 };
 
 export function pledgeCard(pledgeId: string): ImageResponse | undefined {

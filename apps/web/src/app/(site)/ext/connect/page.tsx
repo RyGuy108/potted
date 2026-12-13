@@ -1,4 +1,5 @@
 import { ConnectCode } from "@/components/ConnectCode";
+import { PageHead } from "@/components/DashHead";
 import { SignInPanel } from "@/components/SignInPanel";
 import { currentUser, extToken } from "@/lib/session";
 
@@ -8,17 +9,17 @@ export default async function Connect() {
   if (!user) {
     return (
       <>
-        <p className="eyebrow">Browser extension</p>
-        <h1>Sign in to connect the extension</h1>
+        <PageHead title="Sign in to connect the extension" />
         <SignInPanel title="Sign in, then come back to this tab" />
       </>
     );
   }
   return (
     <>
-      <p className="eyebrow">Browser extension</p>
-      <h1>Connected as {user.name}</h1>
-      <p className="lede">The Potted extension picks this up on its own. You can close this tab.</p>
+      <PageHead
+        title={`Connected as ${user.name}`}
+        lede="The Potted extension picks this up on its own. You can close this tab."
+      />
       <ConnectCode token={extToken(user.id)} />
     </>
   );
