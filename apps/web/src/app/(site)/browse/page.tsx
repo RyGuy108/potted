@@ -81,17 +81,34 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
-      {onTwitch.length > 0 && (
+      {(onTwitch.top.length > 0 || onTwitch.rows.length > 0) && (
         <section className="directory-row" aria-labelledby="on-twitch">
           <div className="section-head">
             <h2 id="on-twitch">Live on Twitch</h2>
             <span className="muted small">Not on Potted yet, so there&apos;s nothing to back. Each one opens on Twitch.</span>
           </div>
-          <ul className="twitch-live">
-            {onTwitch.map((stream) => (
-              <TwitchTile key={stream.login} stream={stream} />
-            ))}
-          </ul>
+          {onTwitch.top.length > 0 && (
+            <div className="twitch-group">
+              <h3 className="twitch-group-head">Most watched on Twitch</h3>
+              <ul className="twitch-live">
+                {onTwitch.top.map((stream) => (
+                  <TwitchTile key={stream.login} stream={stream} />
+                ))}
+              </ul>
+            </div>
+          )}
+          {onTwitch.rows.map((row) => (
+            <div className="twitch-group" key={row.gameId}>
+              <h3 className="twitch-group-head">
+                <Link href={`/g/${row.gameId}`}>{row.name}</Link>
+              </h3>
+              <ul className="twitch-live twitch-strip" aria-label={`${row.name} live on Twitch`}>
+                {row.streams.map((stream) => (
+                  <TwitchTile key={stream.login} stream={stream} />
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
 
