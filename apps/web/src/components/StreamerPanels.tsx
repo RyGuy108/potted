@@ -116,36 +116,38 @@ export function PayoutsPanel({ user }: { user: User }) {
       {rows.length === 0 ? (
         <p className="section-note">Nothing paid yet. Completed pots, up-front shares, collab shares and gifts land here with their receipts.</p>
       ) : (
-        <table className="desk-table">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>What</th>
-              <th className="wide">Type</th>
-              <th className="num">Amount</th>
-              <th className="num wide">Receipt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={`${r.kind}-${r.at}-${i}`}>
-                <td className="muted">{new Date(r.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
-                <td>{r.href ? <Link href={r.href}>{r.label}</Link> : r.label}</td>
-                <td className="wide muted">{KIND[r.kind]}</td>
-                <td className="num amt">{formatUsd(r.amountMicro)}</td>
-                <td className="num wide">
-                  {r.tx && !isSimTx(r.tx) ? (
-                    <a href={explorerTxUrl(r.tx)} target="_blank" rel="noreferrer">
-                      Explorer
-                    </a>
-                  ) : (
-                    <span className="muted small">{r.tx ? "Rehearsal" : "None"}</span>
-                  )}
-                </td>
+        <div className="desk-table-wrap" role="region" aria-labelledby="payouts-title" tabIndex={0}>
+          <table className="desk-table desk-table-roomy">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>What</th>
+                <th>Type</th>
+                <th className="num">Amount</th>
+                <th className="num">Receipt</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={`${r.kind}-${r.at}-${i}`}>
+                  <td className="muted">{new Date(r.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+                  <td>{r.href ? <Link href={r.href}>{r.label}</Link> : r.label}</td>
+                  <td className="muted">{KIND[r.kind]}</td>
+                  <td className="num amt">{formatUsd(r.amountMicro)}</td>
+                  <td className="num">
+                    {r.tx && !isSimTx(r.tx) ? (
+                      <a href={explorerTxUrl(r.tx)} target="_blank" rel="noreferrer">
+                        Explorer
+                      </a>
+                    ) : (
+                      <span className="muted small">{r.tx ? "Rehearsal" : "None"}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

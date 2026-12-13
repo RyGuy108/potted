@@ -67,7 +67,7 @@ export function SettledRow({ challenge, climber }: { challenge: Challenge; climb
   return (
     <Link href={`/c/${challenge.id}`} className="ledger-row">
       <span className="ledger-what">
-        <span className="ledger-title">{challenge.title}</span>
+        <span className="ledger-title" title={challenge.title}>{challenge.title}</span>
         <span className="ledger-meta">{[climber, gameOf(challenge).name, when].filter(Boolean).join(" · ")}</span>
       </span>
       <StatusPill challenge={challenge} />
