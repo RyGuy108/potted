@@ -26,7 +26,7 @@ export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId
   return (
     <div className="ledger-row past-row">
       <span className="ledger-what">
-        <Link href={`/c/${c.id}`} className="ledger-title">
+        <Link href={`/c/${c.id}`} className="ledger-title" title={c.title}>
           {c.title}
         </Link>
         <span className="ledger-meta">{meta.filter(Boolean).join(" · ")}</span>

@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
 import { AccountProfile } from "@/components/AccountProfile";
 import { BadgeGrid } from "@/components/BadgeGrid";
+import "@/components/Desk.css";
 
 export const metadata = { title: "Community profile · Potted", robots: { index: false } };
 

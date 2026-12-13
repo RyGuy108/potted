@@ -230,7 +230,7 @@ function Settled({ plots, showGame = false }: { plots: Plot[]; showGame?: boolea
       {plots.map(({ challenge, streamerName, amountMicro, refunded }) => (
         <Link key={challenge.id} href={`/c/${challenge.id}`} className="ledger-row">
           <span className="ledger-what">
-            <span className="ledger-title">{challenge.title}</span>
+            <span className="ledger-title" title={challenge.title}>{challenge.title}</span>
             <span className="ledger-meta">{[streamerName, showGame ? gameOf(challenge).name : null, refunded ? "yours came back" : "your pledge"].filter(Boolean).join(" · ")}</span>
           </span>
           <StatusPill challenge={challenge} />

@@ -46,33 +46,35 @@ export default async function Reviews() {
       {stats.ruled.length > 0 && (
         <section className="desk-section" aria-labelledby="rulings-title">
           <h2 id="rulings-title">Your rulings</h2>
-          <table className="desk-table">
-            <thead>
-              <tr>
-                <th>Challenge</th>
-                <th className="num wide">Disputes</th>
-                <th>Ruling</th>
-                <th className="num">Pot</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.ruled.map((c) => {
-                const upheld = c.claim?.ruling === "upheld";
-                return (
-                  <tr key={c.id}>
-                    <td>
-                      <Link href={`/c/${c.id}`}>{c.title}</Link>
-                    </td>
-                    <td className="num wide">{c.claim?.disputedBy.length}</td>
-                    <td>
-                      <span className={`pill ${upheld ? "pill-paid" : "pill-failed"}`}>{upheld ? "Upheld" : "Rejected"}</span>
-                    </td>
-                    <td className="num amt">{formatUsd(c.totalMicro)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="desk-table-wrap" role="region" aria-labelledby="rulings-title" tabIndex={0}>
+            <table className="desk-table">
+              <thead>
+                <tr>
+                  <th>Challenge</th>
+                  <th className="num">Disputes</th>
+                  <th>Ruling</th>
+                  <th className="num">Pot</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.ruled.map((c) => {
+                  const upheld = c.claim?.ruling === "upheld";
+                  return (
+                    <tr key={c.id}>
+                      <td>
+                        <Link href={`/c/${c.id}`}>{c.title}</Link>
+                      </td>
+                      <td className="num">{c.claim?.disputedBy.length}</td>
+                      <td>
+                        <span className={`pill ${upheld ? "pill-paid" : "pill-failed"}`}>{upheld ? "Upheld" : "Rejected"}</span>
+                      </td>
+                      <td className="num amt">{formatUsd(c.totalMicro)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </>
