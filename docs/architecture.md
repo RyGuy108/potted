@@ -19,6 +19,12 @@ Streamer dashboard ──┘              ▲
   overlay, which is a plain web page added to OBS as a browser source.
 - **Core** (`packages/core`): shared types and rules used by all of the above.
 
+The web routes call `apps/web/src/lib/service.ts` for use cases. It checks the
+actor before mutations and coordinates the store, ledger, and verifier. Planter
+levels and badges are read-only calculations in `planter-stats.ts`: they are
+derived from pledges, challenges, and suggestions, then exposed through the
+existing service interface. A badge's on-chain mint is a separate operation.
+
 ## Trust boundary
 
 The program cannot see a chess game. It enforces rules about money; the
