@@ -2,7 +2,8 @@
 
 import { formatUsd, growthOf } from "@potted/core";
 import { useEffect, useRef, useState } from "react";
-import { Beanstalk } from "./Beanstalk";
+import { StalkGauge } from "./PotTicket";
+import "./Overlay.css";
 
 interface OverlayChallenge {
   id: string;
@@ -212,12 +213,12 @@ export function Overlay({ handle, muted, qrSvg }: { handle: string; muted: boole
     <div className={`overlay overlay-at-${settings.position}`}>
       {toast && (
         <div key={toast.seq} className={`overlay-toast overlay-${toast.type}${toast.sfx ? ` overlay-sfx-${toast.sfx}` : ""}`}>
-          {toast.message}
+          <span className="overlay-toast-line">{toast.message}</span>
           {(toast.speed !== undefined || toast.by === "grok" || toast.voiced) && (
             <span className="overlay-credit">
               {toast.speed !== undefined && (
                 <span className="overlay-speed" data-testid="pledge-speed">
-                  ⚡ {toast.speed.toFixed(1)}s from confirmation · via QuickNode Streams
+                  {toast.speed.toFixed(1)}s from confirmation · via QuickNode Streams
                 </span>
               )}
               {toast.by === "grok" ? (
@@ -239,15 +240,17 @@ export function Overlay({ handle, muted, qrSvg }: { handle: string; muted: boole
       )}
       <div className="overlay-stack">
         {cause && (
-          <div className="overlay-cause">
-            <span>For {cause.name}</span>
-            <strong className="mono">{formatUsd(cause.raisedMicro)}</strong>
-            <span className="muted">raised{cause.inPlayMicro > 0 ? ` · ${formatUsd(cause.inPlayMicro)} more if the live pots are won` : ""}</span>
-            {(cause.confirmedMicro ?? 0) > 0 && <span className="overlay-confirmed">✓ {formatUsd(cause.confirmedMicro!)} confirmed on Solana</span>}
+          <div className="overlay-slip overlay-cause">
+            <span className="overlay-cause-for">For {cause.name}</span>
+            <span className="overlay-cause-amount">
+              <strong className="amt">{formatUsd(cause.raisedMicro)}</strong> raised
+            </span>
+            {cause.inPlayMicro > 0 && <span className="overlay-note">{formatUsd(cause.inPlayMicro)} more if the live pots are won</span>}
+            {(cause.confirmedMicro ?? 0) > 0 && <span className="overlay-confirmed">{formatUsd(cause.confirmedMicro!)} confirmed on Solana</span>}
           </div>
         )}
         {settings.qr && challenges.some((c) => c.status === "open") && (
-          <div className="overlay-qr">
+          <div className="overlay-slip overlay-qr">
             <div className="overlay-qr-code" dangerouslySetInnerHTML={{ __html: qrSvg }} />
             <span>Scan to add a bean</span>
           </div>
@@ -255,17 +258,15 @@ export function Overlay({ handle, muted, qrSvg }: { handle: string; muted: boole
         {challenges.slice(0, settings.cards).map((c) => {
           const growth = growthOf(c.totalMicro, c.goalMicro);
           return (
-            <div key={c.id} className="overlay-card">
-              <Beanstalk stage={growth.index} size={64} />
-              <div>
+            <div key={c.id} className="overlay-pot">
+              <StalkGauge ratio={growth.ratio} />
+              <div className="overlay-pot-main">
                 <div className="overlay-title">{c.title}</div>
-                <div className="overlay-bar">
-                  <span style={{ width: `${growth.ratio * 100}%` }} />
+                <div className="overlay-amount">
+                  <strong className="amt">{formatUsd(c.totalMicro)}</strong>
+                  {c.goalMicro > 0 ? ` of ${formatUsd(c.goalMicro)}` : " in the pot"}
                 </div>
-                <div className="overlay-meta">
-                  <strong>{formatUsd(c.totalMicro)}</strong> in the pot
-                  {c.status === "locked" ? " · attempt in progress" : " · pledge from the link in chat"}
-                </div>
+                <div className="overlay-note">{c.status === "locked" ? "Attempt in progress" : "Pledge from the link in chat"}</div>
               </div>
             </div>
           );

@@ -368,128 +368,6 @@ textarea:focus-visible {
   max-width: 580px;
 }
 
-/* Stream overlay: transparent page for an OBS browser source */
-
-body:has(.overlay-page) {
-  background: transparent;
-}
-
-.overlay-page {
-  position: fixed;
-  inset: 0;
-  background: transparent;
-}
-
-.overlay-preview {
-  background: #12161c linear-gradient(135deg, #1b222b, #0d1014);
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.overlay-at-bottom-right,
-.overlay-at-top-right {
-  align-items: flex-end;
-}
-
-.overlay-at-top-left,
-.overlay-at-top-right {
-  /* Reversed so toasts sit under the cards; in a reversed column, flex-end is the top. */
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-
-.overlay-stack {
-  display: grid;
-  gap: 10px;
-  width: min(440px, 90vw);
-}
-
-/* Opaque enough to read over any gameplay; no blur, which OBS renders poorly. */
-.overlay-card {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  background: rgba(10, 22, 40, 0.92);
-  color: var(--ink);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  padding: 12px 16px 12px 10px;
-}
-
-.overlay-card > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.overlay-title {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1rem;
-  line-height: 1.25;
-}
-
-.overlay-bar {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-  margin: 8px 0 6px;
-}
-
-.overlay-bar span {
-  display: block;
-  height: 100%;
-  background: var(--green);
-  border-radius: 999px;
-  transition: width 0.8s ease;
-}
-
-.overlay-meta {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.overlay-meta strong {
-  font-family: var(--mono);
-  color: #fff;
-  font-size: 0.95rem;
-}
-
-.overlay-toast {
-  width: fit-content;
-  max-width: min(520px, 90vw);
-  background: #f3f6fb;
-  color: #0a1628;
-  border-left: 5px solid var(--blue);
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-weight: 600;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-  animation: toast-in 0.3s ease-out;
-}
-
-.overlay-pledged {
-  border-left-color: var(--green);
-}
-
-.overlay-paid {
-  border-left-color: var(--gold);
-}
-
-.overlay-failed,
-.overlay-refunded,
-.overlay-disputed {
-  border-left-color: #8a97aa;
-}
-
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -530,51 +408,11 @@ body:has(.overlay-page) {
   align-items: baseline;
 }
 
-.overlay-milestone {
-  border-left-color: var(--green);
-}
-
-.overlay-recap {
-  max-width: 440px;
-  line-height: 1.4;
-}
-
 .share {
   margin: 14px 0;
 }
 
-.overlay-qr {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-self: start;
-  background: rgba(10, 22, 40, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
-  padding: 10px 14px 10px 10px;
-  font-family: var(--display);
-  font-weight: 600;
-}
-
 /* White quiet zone so phone cameras read it over any gameplay. */
-.overlay-qr-code {
-  width: 84px;
-  height: 84px;
-  background: #fff;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.overlay-qr-code svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.overlay-at-bottom-right .overlay-qr,
-.overlay-at-top-right .overlay-qr {
-  justify-self: end;
-}
 
 .draft-note {
   display: block;
@@ -646,30 +484,6 @@ body:has(.overlay-page) {
 
 .settings-sub {
   margin-top: 22px;
-}
-
-.overlay-cause {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-self: start;
-  max-width: 440px;
-  background: rgba(10, 22, 40, 0.92);
-  border: 1px solid rgba(53, 201, 139, 0.5);
-  border-radius: 14px;
-  padding: 10px 14px;
-  font-family: var(--display);
-}
-
-.overlay-cause strong {
-  color: var(--green);
-  font-size: 1.15rem;
-}
-
-.overlay-at-bottom-right .overlay-cause,
-.overlay-at-top-right .overlay-cause {
-  justify-self: end;
 }
 
 .show-more {
@@ -1084,10 +898,6 @@ body:has(.overlay-page) {
   font-size: 1.4rem;
 }
 
-.overlay-bounty {
-  border-left-color: var(--gold);
-}
-
 .upfront-line {
   display: flex;
   flex-wrap: wrap;
@@ -1165,11 +975,6 @@ body:has(.overlay-page) {
 
 .autopilot .field.inline input {
   width: 80px;
-}
-
-.overlay-redeemed {
-  border-color: rgba(167, 139, 250, 0.8);
-  background: linear-gradient(135deg, rgba(76, 29, 149, 0.92), rgba(30, 27, 75, 0.92));
 }
 
 /* Stream page header: picture, name, live preview */
@@ -1737,11 +1542,6 @@ body:has(.overlay-page) {
   width: 100px;
 }
 
-.overlay-gift {
-  border-color: rgba(53, 201, 139, 0.85);
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.92), rgba(15, 40, 50, 0.92));
-}
-
 .bell-icon.kind-gift {
   background: rgba(53, 201, 139, 0.2);
   color: #5fe0a8;
@@ -1808,11 +1608,6 @@ body:has(.overlay-page) {
 .bell-icon.kind-follow {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink);
-}
-
-.overlay-redeemed {
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(20, 20, 20, 0.94);
 }
 
 /* Avatars without a picture: initials on a quiet tint. */
@@ -2213,29 +2008,6 @@ button.badge-tile:focus-visible {
 }
 
 /* Overlay toast: credits under the line, and a bigger entrance for milestones with a sound */
-.overlay-credit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 6px;
-  font: 600 0.72rem/1.3 var(--mono, ui-monospace, monospace);
-  letter-spacing: 0.02em;
-  color: #5b6474;
-}
-
-.overlay-speed {
-  color: #0f7a4f;
-}
-
-.overlay-sfx-half,
-.overlay-sfx-goal {
-  animation: toast-pop 0.5s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-
-.overlay-sfx-goal {
-  border-left-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(227, 178, 92, 0.55), 0 10px 28px rgba(0, 0, 0, 0.35);
-}
 
 @keyframes toast-pop {
   from {
@@ -2327,20 +2099,11 @@ button.badge-tile:focus-visible {
 }
 
 /* Charity: what the QuickNode Stream saw reach the cause's wallet */
-.cause-confirmed,
-.overlay-confirmed {
+.cause-confirmed {
   display: block;
   margin-top: 4px;
   font-size: 0.8rem;
   color: var(--green, #3ecf8e);
-}
-
-.overlay-confirmed {
-  color: #0f7a4f;
-}
-
-.overlay-charity {
-  border-left-color: #3ecf8e;
 }
 
 /* Garden: badges on Solana */
@@ -2523,32 +2286,6 @@ button.badge-tile:focus-visible {
 /* Account page: what's growing in the garden tile */
 
 /* Grok's aside on a pledge: a smaller, darker line under the alert. */
-.overlay-aside {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
-  max-width: min(480px, 88vw);
-  margin-top: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(10, 22, 40, 0.88);
-  color: #eef3fb;
-  font-weight: 500;
-  font-size: 0.95rem;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
-  animation: toast-in 0.3s ease-out;
-}
-.overlay-aside-mark {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #eef3fb;
-  color: #0a1628;
-  font: 700 0.68rem/1.4 var(--mono, ui-monospace, monospace);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
 
 /* A pledge's share page */
 .planted { max-width: 860px; margin: 0 auto; }
