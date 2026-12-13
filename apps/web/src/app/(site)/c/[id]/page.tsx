@@ -1,14 +1,12 @@
-import { Fragment } from "react";
 import { type Brief, disputeBrief } from "@potted/coordinator";
 import { type Challenge, formatUsd, growthOf, isOpenPot, splitPot, toUsd } from "@potted/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { checkAction, disputeAction, ruleAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
-import { FundingBar, SplitLine, StatusPill, UpfrontLine } from "@/components/ChallengeCard";
-import { CountUp, Ring } from "@/components/Motion";
+import { StatusPill, splitText, upfrontText } from "@/components/ChallengeCard";
+import { StalkGauge } from "@/components/PotTicket";
 import { AutoRefresh, CopyField, Countdown } from "@/components/Live";
-import { Beanstalk } from "@/components/Beanstalk";
 import { PledgeForm } from "@/components/PledgeForm";
 import { Wallet } from "@/components/Wallet";
 import { SignInPanel } from "@/components/SignInPanel";
@@ -84,79 +82,96 @@ function briefFor(challenge: Challenge, funders: number): Promise<Brief> | undef
   return brief;
 }
 
+/** A settled pot's receipt, printed on ticket stock with its stamp. */
 function Receipt({ challenge, hostName }: { challenge: Challenge; hostName: string }) {
   const verdict = challenge.verdict;
   if (!verdict || verdict.outcome === "pending") return null;
   const evidence = verdict.evidence;
   const paid = challenge.status === "paid";
+  const split = splitPot(challenge.totalMicro, challenge.splits);
+  const onChain = challenge.txs.settle && !isSimTx(challenge.txs.settle);
   return (
-    <section className={`card receipt ${paid ? "receipt-paid" : "receipt-failed"}`}>
-      <p className="eyebrow">Receipt</p>
-      <h3>
-        {paid
-          ? `${formatUsd(challenge.totalMicro)} paid out`
-          : challenge.upfrontPaidMicro
-            ? `${formatUsd(challenge.upfrontPaidMicro)} was paid up front; the rest went back to fans`
-            : "Every pledge was refunded"}
-      </h3>
-      {paid && (
-        <dl>
-          <dt>{hostName}</dt>
-          <dd className="mono">{formatUsd(splitPot(challenge.totalMicro, challenge.splits).hostMicro)}</dd>
-          {(challenge.splits ?? []).map((s, i) => (
-            <Fragment key={`${s.kind}:${s.name}`}>
-              <dt>{s.name}</dt>
-              <dd className="mono">{formatUsd(splitPot(challenge.totalMicro, challenge.splits).parts[i]!)}</dd>
-            </Fragment>
-          ))}
-        </dl>
-      )}
-      {evidence?.simulated && <p className="warn">Rehearsal result. No game data was checked for this settlement.</p>}
-      {evidence?.sample && (
-        <p className="receipt-note muted small">
-          <span className="tag tag-quiet">sample history</span>
-          <span>Added for the demo. No game data was checked.</span>
-        </p>
-      )}
-      <p>{verdict.reason}.</p>
-      {evidence && (
-        <dl>
-          <dt>Evidence</dt>
-          <dd>{evidence.summary}</dd>
-          <dt>Reference</dt>
-          <dd className="mono">
-            {evidence.url ? (
-              <a href={evidence.url} target="_blank" rel="noreferrer">
-                {evidence.source}:{evidence.source === "clip" ? "open clip" : evidence.ref}
-              </a>
-            ) : (
-              `${evidence.source}:${evidence.ref}`
-            )}
-          </dd>
-        </dl>
-      )}
-      <dl>
-        <dt>Settled</dt>
-        <dd>{challenge.settledAt ? clock(challenge.settledAt) : "–"}</dd>
-        <dt>Transaction</dt>
-        <dd className="mono">
-          {challenge.txs.settle && !isSimTx(challenge.txs.settle) ? (
-            <a href={explorerTxUrl(challenge.txs.settle)} target="_blank" rel="noreferrer">
-              {challenge.txs.settle.slice(0, 8)}…{challenge.txs.settle.slice(-8)} on Solana Explorer
-            </a>
-          ) : (
-            (challenge.txs.settle ?? "–")
+    <article className="ticket pot-ticket receipt-ticket" aria-labelledby="receipt-title">
+      <div className="ticket-body">
+        <p className={`stamp ${paid ? "stamp-paid" : "stamp-refunded"}`}>{paid ? "Paid out" : "Refunded"}</p>
+        <div className="pot-figure">
+          <StalkGauge ratio={growthOf(challenge.totalMicro, challenge.goalMicro).ratio} />
+          <p>
+            <span className="amt">{formatUsd(challenge.totalMicro)}</span>
+            <span>{isOpenPot(challenge) ? " in an open pot" : ` of ${formatUsd(challenge.goalMicro)}`}</span>
+          </p>
+        </div>
+        <h2 id="receipt-title" className="receipt-head">
+          {paid
+            ? `${formatUsd(challenge.totalMicro)} paid out`
+            : challenge.upfrontPaidMicro
+              ? `${formatUsd(challenge.upfrontPaidMicro)} was paid up front; the rest went back to fans`
+              : "Every pledge was refunded"}
+        </h2>
+        <p className="receipt-reason">{verdict.reason}.</p>
+        {evidence?.simulated && <p className="warn">Rehearsal result. No game data was checked for this settlement.</p>}
+        {evidence?.sample && <p className="small muted">Sample history, added for the demo. No game data was checked.</p>}
+        <dl className="pot-terms">
+          {paid && (
+            <>
+              <div>
+                <dt>{hostName}</dt>
+                <dd className="amt-sm">{formatUsd(split.hostMicro)}</dd>
+              </div>
+              {(challenge.splits ?? []).map((s, i) => (
+                <div key={`${s.kind}:${s.name}`}>
+                  <dt>{s.name}</dt>
+                  <dd className="amt-sm">{formatUsd(split.parts[i]!)}</dd>
+                </div>
+              ))}
+            </>
           )}
-          {isSimTx(challenge.txs.settle) && <span className="tag tag-quiet">simulated ledger</span>}
-        </dd>
-      </dl>
-      {challenge.txs.settle && !isSimTx(challenge.txs.settle) && (
-        <p className="receipt-tech">
-          <TechTag tech="solana">Settled by the escrow program on Solana</TechTag>
-          {db().chain.some((e) => e.signature === challenge.txs.settle) && <TechTag tech="quicknode">Seen on chain by QuickNode Streams</TechTag>}
-        </p>
-      )}
-    </section>
+          {evidence && (
+            <>
+              <div>
+                <dt>Evidence</dt>
+                <dd>{evidence.summary}</dd>
+              </div>
+              <div>
+                <dt>Reference</dt>
+                <dd className="mono">
+                  {evidence.url ? (
+                    <a href={evidence.url} target="_blank" rel="noreferrer">
+                      {evidence.source}:{evidence.source === "clip" ? "open clip" : evidence.ref}
+                    </a>
+                  ) : (
+                    `${evidence.source}:${evidence.ref}`
+                  )}
+                </dd>
+              </div>
+            </>
+          )}
+          <div>
+            <dt>Settled</dt>
+            <dd>{challenge.settledAt ? clock(challenge.settledAt) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Record</dt>
+            <dd className="mono">
+              {onChain ? (
+                <a href={explorerTxUrl(challenge.txs.settle!)} target="_blank" rel="noreferrer">
+                  {challenge.txs.settle!.slice(0, 8)}…{challenge.txs.settle!.slice(-8)} on Solana Explorer
+                </a>
+              ) : (
+                (challenge.txs.settle ?? "–")
+              )}
+              {isSimTx(challenge.txs.settle) && <span className="muted"> · test ledger</span>}
+            </dd>
+          </div>
+        </dl>
+        {onChain && (
+          <p className="receipt-tech">
+            <TechTag tech="solana">Settled by the escrow program on Solana</TechTag>
+            {db().chain.some((e) => e.signature === challenge.txs.settle) && <TechTag tech="quicknode">Seen on chain by QuickNode Streams</TechTag>}
+          </p>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -173,7 +188,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const funders = service.fundersOf(challenge.id);
   const mine = funders.find((f) => f.userId === user?.id)?.amountMicro ?? 0;
   const growth = growthOf(challenge.totalMicro, challenge.goalMicro);
-  const live = challenge.status === "open" || challenge.status === "locked";
+  const open = challenge.status === "open";
+  const live = open || challenge.status === "locked";
   const claim = challenge.claim;
   const disputed = (claim?.disputedBy.length ?? 0) > 0;
   const ruling = user?.role === "mod" && disputed && !claim?.ruling;
@@ -182,6 +198,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const proofOf = new Map<string, string>();
   for (const p of db().pledges) if (p.challengeId === challenge.id && p.tx && !isSimTx(p.tx)) proofOf.set(p.userId, p.tx);
   const streamed = new Set(db().chain.map((e) => e.signature));
+  const game = gameOf(challenge);
+  const upfront = upfrontText(challenge, streamer?.name);
+  const owner = user?.id === challenge.streamerId;
+  const canBack = open && user?.role === "fan";
 
   return (
     <>
@@ -190,185 +210,227 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
         <Link href={`/s/${streamer?.handle ?? ""}`}>← {streamer?.name}&apos;s challenges</Link>
       </p>
 
-      <section className="card detail">
-        <div className="detail-side">
-          <div className="stalk-tile">
-            <Beanstalk stage={growth.index} size={112} />
-          </div>
-          {isOpenPot(challenge) ? (
-            <Ring pct={growth.ratio * 100} size={112} stroke={9} tone="violet" label={`Open pot at ${formatUsd(challenge.totalMicro)}`}>
-              <CountUp value={challenge.totalMicro} micro format="usd" className="ring-value" />
-              <span className="ring-caption">open pot</span>
-            </Ring>
-          ) : (
-            <Ring pct={growth.ratio * 100} size={112} stroke={9} tone={challenge.status === "failed" ? "gold" : "green"} label={`${Math.round(growth.ratio * 100)}% of the goal`}>
-              <CountUp value={Math.round(growth.ratio * 100)} format="pct" className="ring-value" />
-              <span className="ring-caption">of goal</span>
-            </Ring>
-          )}
-        </div>
-        <div className="detail-body">
-          <div className="meta">
-            <span className="tag">{gameOf(challenge).name}</span>
-            <span className="tag tag-quiet">{tierLabel(challenge)}</span>
-            <StatusPill challenge={challenge} />
-            {challenge.draftedBy === "grok" && (
-              <TechTag tech="grok" title="Grok turned the idea into exact terms the checker can verify. The climber reviewed and opened them.">
-                Terms drafted by Grok
-              </TechTag>
-            )}
-            {challenge.txs.create && !isSimTx(challenge.txs.create) && (
-              <a href={explorerTxUrl(challenge.txs.create)} target="_blank" rel="noreferrer" title="The escrow account for this pot, opened on Solana">
-                <TechTag tech="solana">Escrow on Solana</TechTag>
-              </a>
-            )}
-          </div>
-          <h1>{challenge.title}</h1>
-          <SplitLine challenge={challenge} />
-          <UpfrontLine challenge={challenge} name={streamer?.name} />
-          <FundingBar challenge={challenge} />
-          {live && (
-            <p className="muted">
-              {challenge.status === "open" ? "Pledging closes in " : "Time left to finish: "}
-              <Countdown until={challenge.deadline} /> · {isOpenPot(challenge) ? "no per-fan limit" : `up to ${formatUsd(challenge.pledgeCapMicro)} per fan`}
-            </p>
-          )}
+      <div className="pot-page">
+        <header className="pot-head">
+          <h1 className="pot-h1">{challenge.title}</h1>
+          <p className="pot-byline">
+            {streamer?.handle ? <Link href={`/s/${streamer.handle}`}>{streamer.name}</Link> : streamer?.name} · {game.name} · {tierLabel(challenge)}
+          </p>
 
-          {challenge.status === "open" && !user && <SignInPanel />}
           {challenge.requestMicro ? (
-            <p className="request-note">
-              <span className="tag">Fan request</span>{" "}
-              <span className="mono">{formatUsd(challenge.requestMicro)}</span> from the fans who asked for this{" "}
+            <p className="pot-note">
+              <strong>Fan request.</strong> {formatUsd(challenge.requestMicro)} from the fans who asked for this{" "}
               {challenge.requestPaidMicro
                 ? "was paid when the attempt started."
-                : challenge.status === "open"
+                : open
                   ? "goes to the climber when they start, whatever the result."
                   : "went back to them, since the attempt never started."}
             </p>
           ) : null}
-          {challenge.status === "open" && user?.role === "fan" && (
-            <>
-              <Wallet user={user} />
-              <p className="back-note">
-                <strong>Back it:</strong> your money goes to the climber only if this is completed. A miss refunds it
-                {challenge.upfrontPct ? `, apart from the ${challenge.upfrontPct}% paid for starting` : ""}.
-              </p>
-              <PledgeForm challengeId={challenge.id} remainingUsd={toUsd(challenge.pledgeCapMicro - mine)} upfrontPct={challenge.upfrontPct} />
-              {mine > 0 && <p className="muted small">You have {formatUsd(mine)} in this pot.</p>}
-            </>
-          )}
-          {user?.id === challenge.streamerId && live && (
-            <p className="muted small">
-              This is your challenge. Manage it from the <Link href="/dashboard">dashboard</Link>.
-            </p>
-          )}
+        </header>
 
-          {challenge.status === "locked" && (
-            <div className="waiting">
-              <span className="dot" aria-hidden="true" />
-              <span>{challenge.verdict?.reason ?? "Waiting for a result"}</span>
-              <ActionButton action={checkAction.bind(null, challenge.id)} variant="ghost">
-                Check now
-              </ActionButton>
-            </div>
-          )}
-
-          {challenge.status === "locked" && claim && (
-            <div className="claim">
-              <p>
-                <a href={claim.clipUrl} target="_blank" rel="noreferrer">
-                  Watch the streamer&apos;s clip
-                </a>
-                {disputed ? " · disputed, waiting for a moderator" : " · pays out when the dispute window ends"}
-              </p>
-              {user && mine > 0 && !claim.disputedBy.includes(user.id) && !claim.ruling && (
-                <ActionButton action={disputeAction.bind(null, challenge.id)} variant="danger">
-                  Dispute this clip
-                </ActionButton>
-              )}
-              {brief && (
-                <div className="brief">
-                  <p className="eyebrow">
-                    Before you rule <span className="tag tag-quiet">{brief.source === "grok" ? "Checklist by Grok" : "Standard checklist"}</span>
+        <aside className="pot-side" aria-label="The pot">
+          {live ? (
+            <article className="ticket pot-ticket">
+              <div className="ticket-body">
+                <p className="pot-state">
+                  <StatusPill challenge={challenge} />
+                  <span>
+                    {open ? "Closes in " : "Ends in "}
+                    <Countdown until={challenge.deadline} />
+                  </span>
+                </p>
+                <div className="pot-figure">
+                  <StalkGauge ratio={growth.ratio} />
+                  <p>
+                    <span className="amt">{formatUsd(challenge.totalMicro)}</span>
+                    <span>{isOpenPot(challenge) ? " in an open pot" : ` of ${formatUsd(challenge.goalMicro)}`}</span>
                   </p>
-                  <ul className="rules">
-                    {brief.points.map((point) => (
-                      <li key={point}>{point}</li>
-                    ))}
-                  </ul>
-                  <p className="muted small">This is a checklist, not a verdict. The ruling is yours.</p>
+                </div>
+                <dl className="pot-terms">
+                  <div>
+                    <dt>Planters</dt>
+                    <dd>{funders.length}</dd>
+                  </div>
+                  <div>
+                    <dt>Limit</dt>
+                    <dd>{isOpenPot(challenge) ? "None per planter" : `Up to ${formatUsd(challenge.pledgeCapMicro)} each`}</dd>
+                  </div>
+                  {upfront && (
+                    <div>
+                      <dt>Up front</dt>
+                      <dd>{upfront}</dd>
+                    </div>
+                  )}
+                  {(challenge.splits ?? []).length > 0 && (
+                    <div>
+                      <dt>Shared</dt>
+                      <dd>{splitText(challenge)}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>If they miss</dt>
+                    <dd>{challenge.upfrontPct ? `The ${100 - challenge.upfrontPct}% not paid up front comes back` : "Every planter gets their money back"}</dd>
+                  </div>
+                </dl>
+              </div>
+              {open && (canBack || !user || owner) && (
+                <div className="ticket-stub">
+                  {canBack && user && (
+                    <>
+                      <div className="stub-head">
+                        <h2>Back this pot</h2>
+                        <Wallet user={user} />
+                      </div>
+                      <PledgeForm challengeId={challenge.id} remainingUsd={toUsd(challenge.pledgeCapMicro - mine)} upfrontPct={challenge.upfrontPct} />
+                      {mine > 0 && <p className="small muted">You have {formatUsd(mine)} in this pot.</p>}
+                    </>
+                  )}
+                  {!user && (
+                    <>
+                      <a href="#signin" className="btn btn-primary btn-lg">
+                        Sign up to back this pot
+                      </a>
+                      <p className="small muted">
+                        Have an account? <Link href="/login">Log in</Link>
+                      </p>
+                    </>
+                  )}
+                  {owner && (
+                    <p className="small">
+                      This is your challenge. Manage it from the <Link href="/dashboard">dashboard</Link>.
+                    </p>
+                  )}
                 </div>
               )}
-              {ruling && (
-                <div className="row">
-                  <ActionButton action={ruleAction.bind(null, challenge.id, true)}>Uphold: pay the streamer</ActionButton>
-                  <ActionButton action={ruleAction.bind(null, challenge.id, false)} variant="danger">
-                    Reject: refund fans
-                  </ActionButton>
-                </div>
-              )}
-            </div>
-          )}
-          <div className="detail-share">
-            <CopyField label="Share" value={`/c/${challenge.id}`} />
-            {challenge.status === "open" && <BlinkShare challenge={challenge} />}
-          </div>
-        </div>
-      </section>
-
-      <Receipt challenge={challenge} hostName={streamer?.name ?? "Streamer"} />
-
-      <div className="two-col">
-        <section className="card">
-          <h3>How the result is decided</h3>
-          <p className="muted">{gameOf(challenge).how}</p>
-          <ul className="rules">
-            {rulesFor(challenge).map((rule) => (
-              <li key={rule}>{rule}</li>
-            ))}
-            <li>
-              If no result arrives by {clock(challenge.settleBy)}, {challenge.upfrontPct ? `the ${100 - challenge.upfrontPct}% not paid up front is` : "every pledge is"}{" "}
-              refunded automatically.
-            </li>
-          </ul>
-        </section>
-
-        <section className="card">
-          <h3>Funders</h3>
-          {funders.length === 0 ? (
-            <p className="empty">Nobody has pledged yet. The first pledge plants the bean.</p>
+            </article>
           ) : (
-            <ul className="funders">
-              {funders.map((p) => {
-                const tx = proofOf.get(p.userId);
-                return (
-                  <li key={p.userId}>
-                    <span>
-                      {p.fanName}
-                      {tx && (
-                        <span className="funder-proof">
-                          <a className="mono" href={explorerTxUrl(tx)} target="_blank" rel="noreferrer" title="This pledge's transaction on Solana Explorer">
-                            {tx.slice(0, 6)}…
-                          </a>
-                          {streamed.has(tx) && (
-                            <TechTag tech="quicknode" title="The QuickNode Stream delivered this pledge from the chain">
-                              via QuickNode
-                            </TechTag>
-                          )}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mono">
-                      {formatUsd(p.amountMicro)}
-                      {p.refunded && <span className="tag tag-quiet">refunded</span>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <Receipt challenge={challenge} hostName={streamer?.name ?? "Streamer"} />
           )}
-        </section>
+          <div className="pot-share">
+            <CopyField label="Share" value={`/c/${challenge.id}`} />
+            {open && <BlinkShare challenge={challenge} />}
+          </div>
+        </aside>
+
+        <div className="pot-main">
+          {challenge.status === "locked" && (
+            <section className="pot-section" aria-label="The attempt">
+              <div className="waiting">
+                <span className="dot" aria-hidden="true" />
+                <span>{challenge.verdict?.reason ?? "Waiting for a result"}</span>
+                <ActionButton action={checkAction.bind(null, challenge.id)} variant="ghost">
+                  Check now
+                </ActionButton>
+              </div>
+              {claim && (
+                <div className="claim">
+                  <p>
+                    <a href={claim.clipUrl} target="_blank" rel="noreferrer">
+                      Watch the streamer&apos;s clip
+                    </a>
+                    {disputed ? " · disputed, waiting for a keeper" : " · pays out when the dispute window ends"}
+                  </p>
+                  {user && mine > 0 && !claim.disputedBy.includes(user.id) && !claim.ruling && (
+                    <ActionButton action={disputeAction.bind(null, challenge.id)} variant="danger">
+                      Dispute this clip
+                    </ActionButton>
+                  )}
+                  {brief && (
+                    <div className="brief">
+                      <h3>
+                        Before you rule <span className="muted small">· {brief.source === "grok" ? "checklist by Grok" : "standard checklist"}</span>
+                      </h3>
+                      <ul className="rules">
+                        {brief.points.map((point) => (
+                          <li key={point}>{point}</li>
+                        ))}
+                      </ul>
+                      <p className="muted small">This is a checklist, not a verdict. The ruling is yours.</p>
+                    </div>
+                  )}
+                  {ruling && (
+                    <div className="row">
+                      <ActionButton action={ruleAction.bind(null, challenge.id, true)}>Uphold: pay the streamer</ActionButton>
+                      <ActionButton action={ruleAction.bind(null, challenge.id, false)} variant="danger">
+                        Reject: refund fans
+                      </ActionButton>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          <section className="pot-section" aria-labelledby="rules-title">
+            <h2 id="rules-title">How the result is decided</h2>
+            <p className="muted">{game.how}</p>
+            <ul className="rules">
+              {rulesFor(challenge).map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+              <li>
+                If no result arrives by {clock(challenge.settleBy)},{" "}
+                {challenge.upfrontPct ? `the ${100 - challenge.upfrontPct}% not paid up front is` : "every pledge is"} refunded automatically.
+              </li>
+            </ul>
+            {(challenge.draftedBy === "grok" || (challenge.txs.create && !isSimTx(challenge.txs.create))) && (
+              <p className="pot-tech">
+                {challenge.draftedBy === "grok" && (
+                  <TechTag tech="grok" title="Grok turned the idea into exact terms the checker can verify. The climber reviewed and opened them.">
+                    Terms drafted by Grok
+                  </TechTag>
+                )}
+                {challenge.txs.create && !isSimTx(challenge.txs.create) && (
+                  <a href={explorerTxUrl(challenge.txs.create)} target="_blank" rel="noreferrer" title="The escrow account for this pot, opened on Solana">
+                    <TechTag tech="solana">Escrow on Solana</TechTag>
+                  </a>
+                )}
+              </p>
+            )}
+          </section>
+
+          <section className="pot-section" aria-labelledby="planters-title">
+            <h2 id="planters-title">
+              Planters <span className="muted">{funders.length}</span>
+            </h2>
+            {funders.length === 0 ? (
+              <p className="muted">Nobody has pledged yet. The first pledge plants the bean.</p>
+            ) : (
+              <ul className="planters">
+                {funders.map((p) => {
+                  const tx = proofOf.get(p.userId);
+                  return (
+                    <li key={p.userId}>
+                      <span>
+                        {p.fanName}
+                        {tx && (
+                          <span className="funder-proof">
+                            <a className="mono" href={explorerTxUrl(tx)} target="_blank" rel="noreferrer" title="This pledge's transaction on Solana Explorer">
+                              {tx.slice(0, 6)}…
+                            </a>
+                            {streamed.has(tx) && (
+                              <TechTag tech="quicknode" title="The QuickNode Stream delivered this pledge from the chain">
+                                via QuickNode
+                              </TechTag>
+                            )}
+                          </span>
+                        )}
+                      </span>
+                      <span className="planter-amt">
+                        {p.refunded && <span className="muted small">refunded </span>}
+                        <span className="amt">{formatUsd(p.amountMicro)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
+
+      {open && !user && <SignInPanel title="Sign up to back this pot" />}
     </>
   );
 }
@@ -384,10 +446,11 @@ async function BlinkShare({ challenge }: { challenge: Challenge }) {
   const post = `https://x.com/intent/post?text=${encodeURIComponent(`Back "${challenge.title}" on Potted. It only pays if they pull it off:`)}&url=${encodeURIComponent(page)}`;
   return (
     <div className="blink-share">
-      <p className="eyebrow">Pledge from X</p>
-      <p className="muted small">Post this challenge and the link opens as a Blink: anyone can pledge from their own Solana wallet without leaving the post.</p>
+      <p className="small muted">
+        Post this challenge on X and the link opens as a Blink: anyone can pledge from their own Solana wallet without leaving the post.
+      </p>
       <div className="row">
-        <a className="btn btn-primary" href={post} target="_blank" rel="noreferrer">
+        <a className="btn btn-ghost" href={post} target="_blank" rel="noreferrer">
           Post on X
         </a>
         <Link className="btn btn-ghost" href={`/c/${challenge.id}/blink`}>

@@ -169,7 +169,7 @@ export function GameArt({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** The illustration's shapes, in a 420 by 180 box. Also drawn into the stream-card images. */
+/** The illustration's shapes, in a 420 by 180 box. Also drawn into the /api/stream-card images. */
 export function ArtLayers({ id }: { id: string }) {
   return (
     <>

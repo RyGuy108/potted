@@ -8,7 +8,7 @@ export const SIGNUP = [
     blurb: "I watch streams and want to back challenges.",
     detail: "Pledge to challenges, earn levels and badges, get refunded on a miss.",
     title: "Sign up as a planter",
-    points: ["Pledge test USDC to challenges you want to see", "Missed challenges refund your pledge, less any up-front share", "Earn levels and badges as your garden grows"],
+    points: ["Pledge test money to challenges you want to see", "Missed challenges refund your pledge, less any up-front share", "Earn levels and badges as your garden grows"],
   },
   {
     path: "climber",

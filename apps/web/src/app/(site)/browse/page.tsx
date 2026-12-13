@@ -1,11 +1,11 @@
 import { GAMES, formatUsd } from "@potted/core";
 import Link from "next/link";
-import { CategoryArt } from "@/components/CategoryArt";
 import { AutoRefresh } from "@/components/Live";
 import { StreamRow } from "@/components/StreamCard";
 import { forYou, trending } from "@/lib/discover";
 import { liveCountsByGame, liveStreams } from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import "./browse.css";
 
 /** Every stream with a live challenge, then every game and stream type. */
 export default async function Browse({ searchParams }: { searchParams: Promise<{ surprise?: string }> }) {
@@ -24,72 +24,68 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <AutoRefresh everyMs={5000} />
-      <div className="row between wrap browse-head">
-        <h1 className="directory-title">
-          Live <span>with Potted</span>
-        </h1>
-        <a href="/browse/random" className="btn btn-surprise" data-testid="surprise">
+      <header className="directory-head">
+        <div>
+          <h1>Live now</h1>
+          {live.length > 0 ? (
+            <p className="directory-stats">
+              <span className="live-dot" aria-hidden="true" />
+              {live.length} {live.length === 1 ? "stream" : "streams"} · {challenges} live {challenges === 1 ? "challenge" : "challenges"} · {planters}{" "}
+              {planters === 1 ? "planter" : "planters"} backing · {formatUsd(potMicro)} in live pots
+            </p>
+          ) : (
+            <p className="directory-stats">Nobody is live right now.</p>
+          )}
+        </div>
+        <a href="/browse/random" className="btn btn-ghost" data-testid="surprise">
           <Dice /> Surprise me
         </a>
-      </div>
-      {surprise === "none" && <p className="muted">Nobody is live right now, so there's nothing to pick from. Try again soon.</p>}
-      {live.length > 0 && (
-        <p className="browse-stats">
-          <span>
-            <span className="live-dot" aria-hidden="true" />
-            <strong>{live.length}</strong> {live.length === 1 ? "stream" : "streams"} live
-          </span>
-          <span>
-            <strong>{challenges}</strong> live {challenges === 1 ? "challenge" : "challenges"}
-          </span>
-          <span>
-            <strong>{planters}</strong> {planters === 1 ? "planter" : "planters"} backing
-          </span>
-          <span>
-            <strong>{formatUsd(potMicro)}</strong> in live pots
-          </span>
-        </p>
-      )}
+      </header>
+      {surprise === "none" && <p className="muted">Nobody is live right now, so there&apos;s nothing to pick from. Try again soon.</p>}
+
       {user?.role === "fan" && (
-        <section className="browse-row">
-          <div className="row-head">
-            <h2>For you</h2>
+        <section className="directory-row" aria-labelledby="for-you">
+          <div className="section-head">
+            <h2 id="for-you">For you</h2>
             <span className="muted small">From the climbers you follow and back, and the games you play along with</span>
           </div>
-          <StreamRow listings={picks} label="Streams for you" empty="Follow or back a few climbers and streams picked for you show up here." />
+          <StreamRow listings={picks.slice(0, 4)} label="Streams for you" empty="Follow or back a few climbers and streams picked for you show up here." />
         </section>
       )}
 
       {hot.length > 0 && (
-        <section className="browse-row">
-          <div className="row-head">
-            <h2>Trending</h2>
+        <section className="directory-row" aria-labelledby="trending">
+          <div className="section-head">
+            <h2 id="trending">Trending</h2>
             <span className="muted small">Most pledges and new planters in the last hour</span>
           </div>
-          <StreamRow listings={hot} label="Trending streams" empty="" ranked />
+          <StreamRow listings={hot.slice(0, 4)} label="Trending streams" empty="" ranked />
         </section>
       )}
 
-      <section className="browse-row">
-        <div className="row-head">
-          <h2>All live streams</h2>
+      <section className="directory-row" aria-labelledby="all-live">
+        <div className="section-head">
+          <h2 id="all-live">Every live stream</h2>
           <span className="muted small">{live.length} with a live challenge</span>
         </div>
         <StreamRow listings={live} label="All live streams" empty="No challenges are live right now. Streams appear here the moment a climber opens one." />
       </section>
 
-      <h2>Games and stream types</h2>
-      <div className="category-grid">
-        {games.map((game) => (
-          <Link key={game.id} href={`/g/${game.id}`} className="category">
-            <CategoryArt id={game.id} name={game.name} />
-            <strong>{game.name}</strong>
-            <span className="muted small">
-              {counts[game.id] ? `${counts[game.id]} live` : "No one live"}
-            </span>
-          </Link>
-        ))}
-      </div>
+      <section className="directory-row" aria-labelledby="games">
+        <div className="section-head">
+          <h2 id="games">Games and stream types</h2>
+        </div>
+        <ul className="game-list">
+          {games.map((game) => (
+            <li key={game.id}>
+              <Link href={`/g/${game.id}`}>
+                <span>{game.name}</span>
+                <span className={counts[game.id] ? "game-live" : "muted"}>{counts[game.id] ? `${counts[game.id]} live` : "No one live"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

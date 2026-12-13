@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { emailCodeAction, joinVerifyAction, pledgeAction } from "@/app/actions";
 import { ShareButtons } from "./ShareButtons";
 import { Beanstalk } from "./Beanstalk";
+import "./Pot.css";
 
 interface Props {
   handle: string;
@@ -64,14 +65,14 @@ export function JoinFlow({ handle, streamerName, challenge, me }: Props) {
   const goal = challenge.goalMicro > 0 ? ` of ${formatUsd(challenge.goalMicro)}` : "";
 
   return (
-    <section className="join-card" data-step={step}>
-      <p className="eyebrow">Back {streamerName}</p>
+    <section className="join-card ticket" data-step={step}>
+      <p className="join-by">Back {streamerName}</p>
       <h1>{challenge.title}</h1>
       <p className="join-pot">
-        <span className="mono">{formatUsd(pot)}</span>
+        <span className="amt">{formatUsd(pot)}</span>
         {goal} · {start0.planters + (step === "done" && !me?.backed ? 1 : 0)} planters
       </p>
-      <p className="muted small">Your money waits in escrow. It pays only if they pull it off, and comes back if they miss.</p>
+      <p className="muted small">Your money is held until the result is in. It pays only if they pull it off, and comes back if they miss.</p>
 
       {step === "pick" && (
         <>
@@ -114,7 +115,7 @@ export function JoinFlow({ handle, streamerName, challenge, me }: Props) {
           <button className="btn btn-primary join-go" disabled={pending}>
             {pending ? "Sending…" : "Send my code"}
           </button>
-          <span className="muted small">New here? You start with $25 of test USDC.</span>
+          <span className="muted small">New here? You start with $25 of test money.</span>
         </form>
       )}
 

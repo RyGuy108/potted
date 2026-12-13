@@ -17,7 +17,7 @@ export function AccountProfile({ user }: { user: User }) {
     <div className="account-profile-details">
       {p?.bio && (
         <>
-          {streamer && <h2 className="profile-about-heading">About me:</h2>}
+          {streamer && <h2 className="profile-about-heading">About {user.name}</h2>}
           <p className="profile-bio lede">{p.bio}</p>
         </>
       )}

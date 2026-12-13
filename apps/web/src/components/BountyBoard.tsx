@@ -12,9 +12,8 @@ export function BountyBoard({ bounties, canBack, minUsd }: { bounties: Bounty[];
       {bounties.map((b) => {
         const backers = backersOf(b.id);
         return (
-          <article key={b.id} className="card bounty">
+          <article key={b.id} className="bounty">
             <div className="meta">
-              <span className="tag">Fan request</span>
               <span className="tag">{b.customGame ?? gameOf({ gameId: b.gameId }).name}</span>
               <span className="muted small">
                 Closes in <Countdown until={b.expiresAt} />

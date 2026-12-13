@@ -9,10 +9,9 @@ import { ProviderButtons } from "./ProviderButtons";
  */
 export function SignInPanel({ title = "Sign up to start planting", redirectTo }: { title?: string; /** Where to go after a demo sign-up. Stays on the page when omitted. */ redirectTo?: string }) {
   return (
-    <section className="card signin-panel" id="signin">
+    <section className="signin-panel" id="signin" aria-labelledby="signin-title">
       <div className="signin-pitch">
-        <p className="eyebrow">Join in</p>
-        <h2>{title}</h2>
+        <h2 id="signin-title">{title}</h2>
         <ul className="signin-points">
           <li>No wallet, seed phrase or new password</li>
           <li>Missed challenges refund your pledge, less any up-front share shown before you pledge</li>

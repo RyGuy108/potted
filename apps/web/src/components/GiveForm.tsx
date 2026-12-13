@@ -28,7 +28,7 @@ export function GiveForm({ handle, name, minUsd }: { handle: string; name: strin
       <input aria-label="Message with your gift" placeholder={`Say something to ${name} (optional)`} maxLength={140} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="row wrap">
         {QUICK.filter((q) => q >= minUsd).map((q) => (
-          <button key={q} type="button" className="btn btn-primary" disabled={pending} onClick={() => send(q)}>
+          <button key={q} type="button" className="btn btn-ghost" disabled={pending} onClick={() => send(q)}>
             Give ${q}
           </button>
         ))}

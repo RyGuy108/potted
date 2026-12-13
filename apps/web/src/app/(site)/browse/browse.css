@@ -1,0 +1,92 @@
+/* The directory: Browse and each game's page. A heading with the live
+   count, rows of pot tickets, and the games as a plain list. */
+
+.directory-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+}
+
+.directory-head h1 {
+  margin: 0 0 8px;
+}
+
+.directory-head .lede {
+  margin-bottom: 8px;
+}
+
+.directory-stats {
+  margin: 0;
+  color: var(--stone-muted);
+}
+
+.directory-row {
+  margin-top: 56px;
+}
+
+.directory-row .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+.directory-row .section-head h2 {
+  margin: 0;
+}
+
+.directory-row .section-head .ledger-filter {
+  margin: 0;
+}
+
+.directory-row .ledger-filter .tab {
+  text-decoration: none;
+}
+
+/* Games: a ruled list in columns, the live ones marked. */
+.game-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.game-list a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.game-list a:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: var(--wood-line);
+  text-underline-offset: 3px;
+}
+
+.game-list a > span:last-child {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.game-live {
+  color: var(--leaf);
+}
+
+@media (max-width: 640px) {
+  .directory-row {
+    margin-top: 44px;
+  }
+}

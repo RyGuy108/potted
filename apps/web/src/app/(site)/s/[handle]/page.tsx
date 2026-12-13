@@ -1,30 +1,27 @@
 import { AccountProfile } from "@/components/AccountProfile";
-import type { Challenge } from "@potted/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChallengeCard } from "@/components/ChallengeCard";
+import { ChallengeCard, SettledRow } from "@/components/ChallengeCard";
 import { AutoRefresh } from "@/components/Live";
 import { SignInPanel } from "@/components/SignInPanel";
 import { BountyBoard } from "@/components/BountyBoard";
 import { SuggestForm } from "@/components/SuggestForm";
 import { formatUsd } from "@potted/core";
 import { activeCampaign, bountiesSupported, campaignStats, expireBounties, getStreamer, liveSessionOf, openBounties, raisedFor, settingsOf, stageChallenges, topPlanters } from "@/lib/service";
-import { GrowBar } from "@/components/Motion";
 import { currentUser } from "@/lib/session";
 import { pointsConfig, pointsOf } from "@/lib/points";
 import { twitchCategoryUrl, twitchChannel } from "@/lib/twitch";
 import { gameNameOf } from "@/lib/format";
 import { ChannelPoints } from "@/components/ChannelPoints";
-import { CountUp } from "@/components/Motion";
 import { FollowButton } from "@/components/FollowButton";
 import { GiveForm } from "@/components/GiveForm";
-import { WinnerStrip } from "@/components/Podium";
+import { RankList } from "@/components/RankList";
 import { GroupedByGame } from "@/components/GroupedByGame";
-import { groupByGame } from "@/lib/format";
 import { followersOf, isFollowing } from "@/lib/notifications";
 import { CategoryPreview, StreamHeader, StreamPreview } from "@/components/StreamHeader";
 import { ShareButtons } from "@/components/ShareButtons";
 import type { Metadata } from "next";
+import "./stream.css";
 
 /** A shared streamer link unfurls as their card: what is live and their record. */
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
@@ -107,11 +104,24 @@ export default async function StreamerPage({ params, searchParams }: { params: P
         )}
       </div>
 
-      <AccountProfile user={streamer} />
+      <section aria-labelledby="live-title">
+        <div className="section-head">
+          <h2 id="live-title">Live now</h2>
+        </div>
+        {live.length === 0 ? (
+          <p className="empty">No open challenges right now. New ones show up here the moment {streamer.name} posts them.</p>
+        ) : (
+          <div className="pot-grid">
+            {live.map((c) => (
+              <ChallengeCard key={c.id} challenge={c} />
+            ))}
+          </div>
+        )}
+      </section>
+
       {cause.causeOn && (
-        <section className="card cause-banner">
-          <p className="eyebrow">Charity stream</p>
-          <h3>
+        <section className="cause" aria-labelledby="cause-title">
+          <h2 id="cause-title">
             {cause.causePct}% of every completed pot goes to{" "}
             {cause.causeUrl ? (
               <a href={cause.causeUrl} target="_blank" rel="noreferrer">
@@ -120,83 +130,58 @@ export default async function StreamerPage({ params, searchParams }: { params: P
             ) : (
               cause.causeName
             )}
-          </h3>
+          </h2>
           <p>
-            <strong className="mono">
-              <CountUp value={raised.raisedMicro} micro format="usd" />
-            </strong>{" "}
-            raised so far
-            {raised.inPlayMicro > 0 && (
-              <>
-                {" · "}
-                <span className="mono">{formatUsd(raised.inPlayMicro)}</span> more if the live challenges are completed
-              </>
-            )}
+            <span className="amt">{formatUsd(raised.raisedMicro)}</span> raised so far
+            {raised.inPlayMicro > 0 && <> · {formatUsd(raised.inPlayMicro)} more if the live challenges are completed</>}
             {raised.confirmedMicro > 0 && (
               <span className="cause-confirmed" title="Seen arriving at the cause's wallet by a QuickNode Stream">
-                ✓ <span className="mono">{formatUsd(raised.confirmedMicro)}</span> confirmed on Solana
+                {" "}
+                · {formatUsd(raised.confirmedMicro)} confirmed arriving
               </span>
             )}
           </p>
-          <p className="muted small">The cause is named by {streamer.name}. This prototype does not verify charities.</p>
+          <p className="muted small">The cause is named by {streamer.name}. Potted does not verify charities.</p>
+        </section>
+      )}
+
+      {campaign && campaignNow && (
+        <section className="campaign" aria-labelledby="campaign-title">
+          <div className="section-head">
+            <h2 id="campaign-title">{campaign.name}</h2>
+            <p className="campaign-total">
+              <span className="amt">{formatUsd(campaignNow.raisedMicro)}</span>
+              <span className="muted">{campaign.goalMicro > 0 ? ` of ${formatUsd(campaign.goalMicro)}` : " raised"}</span>
+            </p>
+          </div>
+          <p className="muted small">
+            A campaign of {campaignNow.challenges} {campaignNow.challenges === 1 ? "challenge" : "challenges"}: {campaignNow.completed} completed, {campaignNow.planters}{" "}
+            {campaignNow.planters === 1 ? "planter" : "planters"}.
+          </p>
+          {campaign.goalMicro > 0 && (
+            <div className="bar" role="img" aria-label={`${Math.round(Math.min(100, (campaignNow.raisedMicro / campaign.goalMicro) * 100))}% of the campaign goal`}>
+              <span style={{ width: `${Math.min(100, (campaignNow.raisedMicro / campaign.goalMicro) * 100)}%` }} />
+            </div>
+          )}
         </section>
       )}
 
       {!user && <SignInPanel />}
 
-      {campaign && campaignNow && (
-        <div className="campaign-banner">
-          <div>
-            <p className="eyebrow">Campaign</p>
-            <strong>{campaign.name}</strong>
-            <p className="muted small">
-              {campaignNow.challenges} {campaignNow.challenges === 1 ? "challenge" : "challenges"}, {campaignNow.completed} completed, {campaignNow.planters}{" "}
-              {campaignNow.planters === 1 ? "planter" : "planters"}
-            </p>
-          </div>
-          <span className="mono">
-            {formatUsd(campaignNow.raisedMicro)}
-            {campaign.goalMicro > 0 ? <span className="muted"> of {formatUsd(campaign.goalMicro)}</span> : " raised"}
-          </span>
-          {campaign.goalMicro > 0 && <GrowBar pct={Math.min(100, (campaignNow.raisedMicro / campaign.goalMicro) * 100)} label="Campaign progress" duration={2200} />}
-        </div>
-      )}
-
-      <h2>Live now</h2>
-      {live.length === 0 ? (
-        <p className="empty">No open challenges right now. New ones show up here the moment {streamer.name} posts them.</p>
-      ) : (
-        <div className="list">
-          {live.map((c) => (
-            <ChallengeCard key={c.id} challenge={c} />
-          ))}
-        </div>
-      )}
-
-      {(bounties.length > 0 || canSuggest) && (
-        <>
-          <h2>{bounties.length > 0 ? "Requests from fans" : "Got an idea?"}</h2>
-          {bounties.length > 0 && <BountyBoard bounties={bounties} canBack={user?.role === "fan"} minUsd={cause.minPledgeUsd} />}
-        </>
-      )}
-
-      <div className={canSuggest ? "idea-give" : undefined}>
-        {canSuggest && (
-          <div className="idea-col">
-            <SuggestForm handle={streamer.handle!} streamerName={streamer.name} bounties={takesBounties} ideas={cause.acceptingSuggestions} games={cause.acceptedGames} />
+      <section className={`support${canSuggest || bounties.length > 0 ? "" : " support-solo"}`} aria-label={`Ways to support ${streamer.name}`}>
+        {(bounties.length > 0 || canSuggest) && (
+          <div className="support-ask">
+            <h2>{bounties.length > 0 ? "Requests from fans" : "Got an idea?"}</h2>
+            {bounties.length > 0 && <BountyBoard bounties={bounties} canBack={user?.role === "fan"} minUsd={cause.minPledgeUsd} />}
+            {canSuggest && <SuggestForm handle={streamer.handle!} streamerName={streamer.name} bounties={takesBounties} ideas={cause.acceptingSuggestions} games={cause.acceptedGames} />}
           </div>
         )}
-        <section className="card give-card" id="give">
-          <div className="row between wrap">
-            <div>
-              <p className="eyebrow">Tip</p>
-              <h3>Support {streamer.name} directly</h3>
-              <p className="muted small">Goes straight to {streamer.name}. Not refundable.</p>
-            </div>
-            </div>
-          {user?.role === "fan" ? <GiveForm handle={streamer.handle!} name={streamer.name} minUsd={cause.minPledgeUsd} /> : <p className="muted small">Sign in as a planter to give.</p>}
-          </section>
-      </div>
+        <div className="support-tip" id="give">
+          <h2>Tip {streamer.name}</h2>
+          <p className="muted">A tip goes straight to {streamer.name}, with no challenge attached. It is not refundable.</p>
+          {user?.role === "fan" ? <GiveForm handle={streamer.handle!} name={streamer.name} minUsd={cause.minPledgeUsd} /> : <p className="muted small">Sign in as a planter to tip.</p>}
+        </div>
+      </section>
 
       {pointsSetup.on && (
         <ChannelPoints
@@ -208,45 +193,41 @@ export default async function StreamerPage({ params, searchParams }: { params: P
         />
       )}
 
-      {planters.length > 0 && (
-        <>
-          <div className="row between wrap">
-            <h2>Top planters</h2>
-            <Link href="/leaderboard" className="muted small">Full leaderboard</Link>
-          </div>
-          <WinnerStrip
-            tags={["Head gardener", "Green thumb"]}
-            entries={planters.map((p, i) => ({
-              id: p.userId,
-              rank: i + 1,
-              name: p.name,
-              value: formatUsd(p.amountMicro),
-              lines: [`${p.challenges} ${p.challenges === 1 ? "challenge" : "challenges"} backed`],
-              me: p.userId === user?.id,
-            }))}
-          />
-        </>
+      {(planters.length > 0 || past.length > 0) && (
+        <div className="stream-record">
+          {past.length > 0 && (
+            <section aria-labelledby="settled-title">
+              <h2 id="settled-title">Settled</h2>
+              <GroupedByGame rows={past.map((c) => ({ key: c.id, game: gameNameOf(c), node: <SettledRow challenge={c} /> }))} />
+            </section>
+          )}
+          {planters.length > 0 && (
+            <section aria-labelledby="planters-title">
+              <div className="section-head">
+                <h2 id="planters-title">Top planters</h2>
+                <Link href="/leaderboard" className="more-link">
+                  Leaderboard
+                </Link>
+              </div>
+              <RankList
+                label={`Top planters for ${streamer.name}`}
+                entries={planters.map((p, i) => ({
+                  id: p.userId,
+                  rank: i + 1,
+                  name: p.name,
+                  value: formatUsd(p.amountMicro),
+                  lines: [`${p.challenges} ${p.challenges === 1 ? "challenge" : "challenges"} backed`],
+                  me: p.userId === user?.id,
+                }))}
+              />
+            </section>
+          )}
+        </div>
       )}
 
-      {past.length > 0 && (
-        <>
-          <h2>Settled</h2>
-          <GroupedByGame
-            all={<Cards list={past} />}
-            groups={groupByGame(past).map(([label, list]) => ({ label, count: list.length, node: <Cards list={list} /> }))}
-          />
-        </>
-      )}
+      <section className="stream-about" aria-label={`About ${streamer.name}`}>
+        <AccountProfile user={streamer} />
+      </section>
     </>
-  );
-}
-
-function Cards({ list }: { list: Challenge[] }) {
-  return (
-    <div className="list">
-      {list.map((c) => (
-        <ChallengeCard key={c.id} challenge={c} />
-      ))}
-    </div>
   );
 }

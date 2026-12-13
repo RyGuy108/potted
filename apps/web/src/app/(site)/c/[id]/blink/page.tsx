@@ -40,7 +40,7 @@ export default async function BlinkPage({ params, searchParams }: { params: Prom
       <p className="crumbs small">
         <Link href={`/c/${challenge.id}`}>← Back to the challenge</Link>
       </p>
-      <section className="card blink-card">
+      <section className="blink-card">
         <div className="blink-art">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={card.icon} alt="" width={240} height={240} />

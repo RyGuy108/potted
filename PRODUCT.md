@@ -46,7 +46,7 @@ Not betting and not a donation. Fans fund an outcome they want; nobody wins mone
 ## Evidence on Hand
 
 - Seeded demo data (`apps/web/src/lib/sample-data.ts`, `sample-live.ts`): about thirty clearly labelled sample accounts, six weeks of history, live sample pots. Sample ids contain `_s_`; receipts carry a "sample history" tag.
-- Category photographs in `apps/web/public/categories/`, provider logos in `apps/web/public/logos/`.
+- Provider logos in `apps/web/public/logos/`.
 - No testimonials, customer logos, press, user counts or revenue figures exist; none may be invented.
 
 ## Product Principles

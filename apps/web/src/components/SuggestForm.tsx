@@ -33,7 +33,7 @@ export function SuggestForm({
 
   return (
     <form
-      className="card suggest"
+      className="suggest"
       onSubmit={(e) => {
         e.preventDefault();
         setMessage(null);

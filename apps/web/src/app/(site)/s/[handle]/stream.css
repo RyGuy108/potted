@@ -1,0 +1,276 @@
+/* A climber's page, in the order a fan needs it: who they are, the pots
+   that are live, the ways to support them, and their record. Sections sit
+   on the counter between rules; only pots are printed as tickets. */
+
+main:has(> .stream-top) > section,
+main:has(> .stream-top) > .stream-record {
+  margin-top: 64px;
+}
+
+main:has(> .stream-top) h2 {
+  margin: 0 0 16px;
+  font-size: 1.375rem;
+}
+
+main:has(> .stream-top) .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+main:has(> .stream-top) .section-head h2 {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ Head */
+
+.stream-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 380px);
+  gap: 32px 56px;
+  align-items: center;
+}
+
+.stream-top .lede {
+  margin: 16px 0;
+}
+
+.stream-header h1 {
+  margin-bottom: 6px;
+}
+
+/* ------------------------------------------------------- Cause, campaign */
+
+.cause,
+.campaign {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.cause h2 {
+  max-width: 40ch;
+}
+
+.cause p {
+  margin: 0 0 6px;
+}
+
+.cause .amt,
+.campaign-total .amt {
+  font-size: 1.5rem;
+}
+
+.campaign-total {
+  margin: 0;
+}
+
+.campaign .bar {
+  max-width: 560px;
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------- Ask, back, or tip */
+
+.support {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.support > div {
+  min-width: 0;
+  padding: 28px 0 0;
+}
+
+.support > div + div {
+  padding-left: 48px;
+  margin-left: 48px;
+  border-left: 1px solid var(--rule);
+}
+
+.support-solo {
+  grid-template-columns: minmax(0, 560px);
+}
+
+.support-solo > div + div,
+.support-solo > div {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+.support-tip > p.muted {
+  max-width: 44ch;
+}
+
+.bounties {
+  display: block;
+  margin: 0 0 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.bounty {
+  gap: 6px;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bounty .meta {
+  margin: 0;
+}
+
+.bounty-pot .mono {
+  font-family: var(--print);
+  font-size: 1.5rem;
+  font-weight: 750;
+  color: var(--stone);
+}
+
+.bounty > p {
+  margin: 0;
+}
+
+.suggest {
+  max-width: 580px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.suggest h3 {
+  font-size: 1.0625rem;
+}
+
+/* -------------------------------------------------------- Channel points */
+
+.points {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.points > p.muted {
+  max-width: 62ch;
+}
+
+.points-balance {
+  display: block;
+  margin: 0;
+}
+
+.points-balance .amt {
+  font-size: 1.5rem;
+}
+
+.rewards {
+  display: block;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.reward {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+
+.reward-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reward-cost {
+  white-space: nowrap;
+}
+
+.reward-cost .amt {
+  font-size: 1.125rem;
+}
+
+/* ---------------------------------------------------------------- Record */
+
+.stream-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 48px 64px;
+  align-items: start;
+}
+
+.stream-record > section {
+  min-width: 0;
+}
+
+.stream-record > section:only-child {
+  grid-column: 1 / -1;
+}
+
+/* ---------------------------------------------------------------- About */
+
+.stream-about {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.stream-about .account-profile-details {
+  margin: 0;
+}
+
+.stream-about .account-broadcasts {
+  margin: 24px 0 0;
+  gap: 48px;
+}
+
+.stream-about .account-broadcasts > section {
+  block-size: auto;
+  max-block-size: 30rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.stream-about .account-broadcasts > section > h2,
+.stream-about .profile-about-heading {
+  font-size: 1.125rem;
+}
+
+/* -------------------------------------------------------------- Phones */
+
+@media (max-width: 900px) {
+  .stream-top,
+  .support,
+  .stream-record {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support > div + div {
+    margin: 28px 0 0;
+    padding: 28px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 640px) {
+  main:has(> .stream-top) > section,
+  main:has(> .stream-top) > .stream-record {
+    margin-top: 48px;
+  }
+  .reward {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .reward .redeem,
+  .reward > .muted {
+    grid-column: 1 / -1;
+  }
+}
