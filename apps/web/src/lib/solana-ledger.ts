@@ -62,6 +62,44 @@ export function chainId(challengeId: string): BN {
 const sha256 = (text: string) => [...createHash("sha256").update(text).digest()];
 const seconds = (ms: number) => new BN(Math.floor(ms / 1000));
 
+const LAMPORTS_PER_SOL = 1_000_000_000;
+/** Below this the server tops itself up: enough for a day of demo pots (token accounts, challenges, pledges). */
+export const MIN_SERVER_LAMPORTS = 0.5 * LAMPORTS_PER_SOL;
+const AIRDROP_LAMPORTS = 1 * LAMPORTS_PER_SOL;
+
+export interface FeeFundsConnection {
+  getBalance(address: PublicKey, commitment?: "confirmed"): Promise<number>;
+  requestAirdrop(address: PublicKey, lamports: number): Promise<string>;
+  confirmTransaction(signature: string, commitment?: "confirmed"): Promise<{ value: { err: unknown } }>;
+}
+
+/**
+ * The server key pays every fee and rent, so on devnet it runs dry after a
+ * while ("insufficient funds for rent"). Below the minimum it asks the
+ * devnet faucet for more; when the faucet says no (it limits how often),
+ * the error names the address to top up by hand. Never on mainnet.
+ */
+export async function topUpServerSol(
+  connection: FeeFundsConnection,
+  address: PublicKey,
+  cluster: string | undefined = process.env.SOLANA_CLUSTER,
+): Promise<{ lamports: number; airdropped: boolean }> {
+  const lamports = await connection.getBalance(address, "confirmed");
+  if (lamports >= MIN_SERVER_LAMPORTS) return { lamports, airdropped: false };
+  const sol = (lamports / LAMPORTS_PER_SOL).toFixed(3);
+  const short = `The server wallet ${address.toBase58()} has ${sol} SOL, too little to pay rent and fees.`;
+  if (cluster === "mainnet-beta") throw new Error(`${short} Send it SOL.`);
+  try {
+    const signature = await connection.requestAirdrop(address, AIRDROP_LAMPORTS);
+    const confirmed = await connection.confirmTransaction(signature, "confirmed");
+    if (confirmed.value.err) throw new Error(JSON.stringify(confirmed.value.err));
+    return { lamports: lamports + AIRDROP_LAMPORTS, airdropped: true };
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    throw new Error(`${short} The devnet faucet refused a top-up (${why}). Add devnet SOL at https://faucet.solana.com.`);
+  }
+}
+
 export class SolanaLedger implements Ledger {
   readonly kind = "solana" as const;
   readonly connection: Connection;
@@ -117,6 +155,10 @@ export class SolanaLedger implements Ledger {
     } catch {
       return true;
     }
+  }
+
+  async ensureFeeFunds(): Promise<void> {
+    await topUpServerSol(this.connection, this.server.publicKey);
   }
 
   // --- Custodial wallets ---------------------------------------------------

@@ -35,6 +35,12 @@ export interface Ledger {
   holdBacking(bountyId: string, fanWallet: string, amountMicro: number): Promise<string>;
   returnBacking(bountyId: string, fanWallet: string, amountMicro: number): Promise<string>;
   payBacking(bountyId: string, climberWallet: string, amountMicro: number): Promise<string>;
+  /**
+   * Makes sure the server can pay fees and rent before a batch of work.
+   * Only the Solana ledger has anything to do here; it throws a plain
+   * message with the address to top up when it can't.
+   */
+  ensureFeeFunds?(): Promise<void>;
 }
 
 export interface Payout {
