@@ -4,17 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Potted</title>
+    <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="panel.css" />
   </head>
   <body>
     <header>
-      <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" width="26" height="26">
-          <path d="M20 34 q-7 -6 0 -12 q7 -6 0 -12 q-4 -4 0 -6" fill="none" stroke="#35c98b" stroke-width="3" stroke-linecap="round" />
-          <path d="M20 22 q-9 -1 -10 -8 q8 0 10 8 z M20 12 q9 -1 10 -8 q-8 0 -10 8 z" fill="#35c98b" />
+      <span class="brand">
+        <svg class="mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <path d="M12 13V6.5" stroke="#8fc488" stroke-width="1.8" stroke-linecap="round" fill="none" />
+          <path d="M12 9.6C9.3 9.8 7.5 8.6 6.9 6.1c2.7-.3 4.5.9 5.1 3.5Z" fill="#8fc488" />
+          <path d="M12 7.8c.4-2.6 2.4-4 5-3.9-.4 2.6-2.4 4-5 3.9Z" fill="#8fc488" />
+          <rect x="4.5" y="12.4" width="15" height="2.6" rx="0.6" fill="#dcb994" />
+          <path d="M6 15h12l-1.5 6.2a1 1 0 0 1-1 .8H8.5a1 1 0 0 1-1-.8L6 15Z" fill="#c39466" />
         </svg>
+        <strong class="brand-name">Potted</strong>
       </span>
-      <strong>Potted</strong>
       <span id="account"></span>
     </header>
     <p id="notice" role="status" hidden></p>

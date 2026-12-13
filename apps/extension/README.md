@@ -85,3 +85,4 @@ saved address, so the panel moves to the hosted site on its own.
 | `background.js` | Opens the panel from the toolbar icon; stores the token from the connect page |
 | `shared.js` | Settings, and reading a stream or token out of a tab address |
 | `panel.html`, `panel.css`, `panel.js` | The panel |
+| `fonts/` | Geist and Big Shoulders, shipped so the panel matches the website (OFL licences beside them) |

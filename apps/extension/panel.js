@@ -95,6 +95,9 @@ async function watchedTab() {
 
 const STATUS = { open: "Open for pledges", locked: "Attempt in progress", paid: "Completed", failed: "Refunded" };
 
+/** Marks a link that opens in a new tab. */
+const OUT_ICON = `<svg class="out-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5H3.5v9h9V10M9 3h4v4M13 3 7.5 8.5"/></svg><span class="sr-only"> (opens in a new tab)</span>`;
+
 function challengeCard(c, minPledgeUsd) {
   // An open pot has no goal; its bar fills ever more slowly, half way at $50.
   const open = c.goalMicro <= 0;
@@ -104,47 +107,43 @@ function challengeCard(c, minPledgeUsd) {
   let controls = "";
   if (c.status === "open") {
     controls = `
-      <div class="row">
-        ${amounts.map((a) => `<button class="primary" data-action="pledge" data-amount="${a}">Add $${a}</button>`).join("")}
-        ${room >= minPledgeUsd ? `<input class="amount" data-other inputmode="decimal" placeholder="$" aria-label="Other amount" /><button data-action="pledge-other">Add</button>` : ""}
-      </div>
-      ${room < minPledgeUsd ? `<span class="muted small">You have reached this pot's limit for one planter.</span>` : `<span class="muted small">${open ? "Open pot: no per-planter limit." : `Up to ${usd(c.pledgeCapMicro)} per planter.`}</span>`}`;
+      ${amounts.length ? `<div class="amounts">${amounts.map((a) => `<button class="ink" data-action="pledge" data-amount="${a}">Add $${a}</button>`).join("")}</div>` : ""}
+      ${room >= minPledgeUsd ? `<div class="other"><input class="amount" data-other inputmode="decimal" placeholder="Other $" aria-label="Other amount in dollars" /><button data-action="pledge-other">Add</button></div>` : ""}
+      ${room < minPledgeUsd ? `<p class="note">You have reached this pot's limit for one planter.</p>` : `<p class="note">${open ? "Open pot: no per-planter limit." : `Up to ${usd(c.pledgeCapMicro)} per planter.`}</p>`}`;
   } else if (c.status === "locked") {
     if (c.clipPosted) {
       controls = `
-        <div class="clip">
-          <a href="${esc(c.clipUrl)}" target="_blank" rel="noreferrer">Watch the clip</a>
-          ${c.disputedByMe ? `<span class="muted small">You disputed it. A keeper will review it.</span>` : c.disputeEndsAt && c.disputeEndsAt > Date.now() ? `<span class="muted small">Settles in ${timeLeft(c.disputeEndsAt)} unless a funder disputes.</span>` : `<span class="muted small">Waiting to settle.</span>`}
-          ${c.canDispute ? `<button class="danger" data-action="dispute">Dispute this clip</button>` : ""}
-        </div>`;
+        <a class="out" href="${esc(c.clipUrl)}" target="_blank" rel="noreferrer">Watch the clip${OUT_ICON}</a>
+        ${c.disputedByMe ? `<p class="note">You disputed it. A keeper will review it.</p>` : c.disputeEndsAt && c.disputeEndsAt > Date.now() ? `<p class="note">Settles in ${timeLeft(c.disputeEndsAt)} unless a funder disputes.</p>` : `<p class="note">Waiting to settle.</p>`}
+        ${c.canDispute ? `<button class="danger" data-action="dispute">Dispute this clip</button>` : ""}`;
     } else {
-      controls = `<span class="muted small">The attempt is on. Pledging is closed.</span>`;
+      controls = `<p class="note">The attempt is on. Pledging is closed.</p>`;
     }
   }
   return `
-    <article class="card" data-challenge="${esc(c.id)}">
-      <div class="row between">
-        <span class="pill ${esc(c.status)}">${STATUS[c.status]}</span>
-        ${c.status === "open" ? `<span class="muted small">${timeLeft(c.deadline)} left</span>` : ""}
+    <article class="ticket pot" data-challenge="${esc(c.id)}">
+      <div class="ticket-body">
+        <p class="pot-by"><span class="pill ${esc(c.status)}">${STATUS[c.status]}</span><span>${esc(c.game)}${c.status === "open" ? ` · ${timeLeft(c.deadline)} left` : ""}</span></p>
+        <h3 class="pot-title">${esc(c.title)}</h3>
+        ${c.splits.length ? `<ul class="pot-terms">${c.splits.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+        <div class="pot-amount">
+          <span class="stalk" role="progressbar" aria-label="How full the pot is" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" style="--fill:${pct}%"></span>
+          <p><span class="amt">${usd(c.totalMicro)}</span> ${open ? "in an open pot" : `of ${usd(c.goalMicro)}`}<span class="pot-count"> · ${c.planters} ${c.planters === 1 ? "planter" : "planters"}</span></p>
+        </div>
+        ${c.mineMicro > 0 ? `<p class="mine">You have ${usd(c.mineMicro)} in this pot.</p>` : ""}
       </div>
-      <p class="title">${esc(c.title)}</p>
-      <span class="muted small">${esc(c.game)}</span>
-      ${c.splits.map((s) => `<span class="muted small">${esc(s)}</span>`).join("")}
-      <div class="pot"><span class="mono">${usd(c.totalMicro)}</span><span class="muted small">${open ? "open pot" : `of ${usd(c.goalMicro)}`} · ${c.planters} ${c.planters === 1 ? "planter" : "planters"}</span></div>
-      <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
-      ${c.mineMicro > 0 ? `<span class="mine">You have ${usd(c.mineMicro)} in this pot.</span>` : ""}
-      ${controls}
+      ${controls ? `<div class="ticket-stub">${controls}</div>` : ""}
     </article>`;
 }
 
 function giveCard(stream) {
   const amounts = [1, 5, 10].filter((a) => a >= stream.minPledgeUsd);
   return `
-    <section class="card give">
-      <p class="eyebrow">Just give</p>
-      <span class="muted small">Straight to ${esc(stream.streamer.name)}, no challenge attached. Gifts can't be refunded.</span>
-      <input data-gift-note placeholder="Message (optional)" maxlength="140" aria-label="Message with your gift" />
-      <div class="row">${amounts.map((a) => `<button class="primary" data-action="give" data-amount="${a}">Give $${a}</button>`).join("")}</div>
+    <section class="block give">
+      <h3>Give directly</h3>
+      <p class="muted small">Straight to ${esc(stream.streamer.name)}, with no challenge attached. Gifts can't be refunded.</p>
+      <input data-gift-note placeholder="Say something to ${esc(stream.streamer.name)} (optional)" maxlength="140" aria-label="Message with your gift" />
+      <div class="row">${amounts.map((a) => `<button data-action="give" data-amount="${a}">Give $${a}</button>`).join("")}</div>
     </section>`;
 }
 
@@ -152,26 +151,28 @@ function pointsCard(stream) {
   const p = stream.points;
   if (!p) return "";
   return `
-    <section class="card points">
-      <div class="row between">
-        <p class="eyebrow">Channel points</p>
-        <span class="pts">${(p.balance ?? 0).toLocaleString()}</span>
+    <section class="block points">
+      <div class="section-head">
+        <h3>Channel points</h3>
+        <span class="pts">You have <span class="amt">${(p.balance ?? 0).toLocaleString()}</span></span>
       </div>
-      <span class="muted small">${p.perUsd.toLocaleString()} points for every $1 you put into ${esc(stream.streamer.name)}'s pots.</span>
+      <p class="muted small">${p.perUsd.toLocaleString()} points for every $1 you put into ${esc(stream.streamer.name)}'s pots.</p>
+      <div class="rewards">
       ${p.rewards
         .map((r) => {
           const short = r.cost - (p.balance ?? 0);
           return `<div class="reward" data-reward="${esc(r.id)}">
-            <div class="row between"><b>${esc(r.title)}</b><span class="pts small">${r.cost.toLocaleString()}</span></div>
-            ${r.note ? `<span class="muted small">${esc(r.note)}</span>` : ""}
+            <div class="reward-head"><b>${esc(r.title)}</b><span class="pts">${r.cost.toLocaleString()}</span></div>
+            ${r.note ? `<p class="muted small">${esc(r.note)}</p>` : ""}
             ${
               short > 0
-                ? `<span class="muted small">${short.toLocaleString()} more points</span>`
-                : `<div class="row">${r.needsInput ? `<input data-reward-input placeholder="Your pick or message" maxlength="140" aria-label="Note for ${esc(r.title)}" style="flex:1" />` : ""}<button class="primary" data-action="redeem">Redeem</button></div>`
+                ? `<p class="muted small">${short.toLocaleString()} more points to go</p>`
+                : `<div class="row">${r.needsInput ? `<input data-reward-input placeholder="Your pick or message" maxlength="140" aria-label="Note for ${esc(r.title)}" />` : ""}<button data-action="redeem">Redeem</button></div>`
             }
           </div>`;
         })
         .join("")}
+      </div>
     </section>`;
 }
 
@@ -181,8 +182,8 @@ function ideaForm(stream) {
   const games = state.config.games;
   const first = stream.games[0] ?? "other";
   return `
-    <form class="card" id="idea">
-      <p class="title">Suggest a challenge</p>
+    <form class="block idea" id="idea">
+      <h3>Suggest a challenge</h3>
       <label>Game
         <select name="gameId">${games.map((g) => `<option value="${esc(g.id)}"${g.id === first ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select>
       </label>
@@ -191,38 +192,50 @@ function ideaForm(stream) {
     </form>`;
 }
 
+/* Two of the website's spot drawings (apps/web Spot.tsx), inked with the
+   classes in panel.css: a sprout when signed out, a screen when no stream
+   is open. */
+const SPOT_ART = {
+  sprout: `<path class="li" d="M60 76 C58 62 62 52 60 40" fill="none"/><path class="l" d="M60 58 C48 58 40 50 38 40 C50 38 58 46 60 58 Z"/><path class="l" d="M60 48 C62 36 72 30 84 31 C82 43 72 50 60 48 Z"/><rect class="wl" x="34" y="72" width="52" height="10" rx="2"/><path class="w" d="M38 82 H82 L77 102 H43 Z"/><path class="t" d="M47 89 H73" fill="none"/>`,
+  screen: `<rect class="glass" x="14" y="24" width="92" height="60" rx="4"/><path class="l" d="M24 76 C40 56 52 66 62 56 C72 46 84 58 96 48 V76 Z"/><rect class="live" x="22" y="32" width="24" height="10" rx="2"/><path class="w" d="M48 84 H72 L76 98 H44 Z"/><circle class="t" cx="90" cy="38" r="6"/>`,
+};
+
+function spot(name, size = 84) {
+  return `<svg class="spot" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="spot-bg" cx="60" cy="62" r="52"/>${SPOT_ART[name]}</svg>`;
+}
+
 function disconnectedView() {
   const samples = state.config?.samples ?? [];
   return `
-    <section class="card">
-      <p class="eyebrow">Potted beside the stream</p>
-      <h2>Back challenges without leaving the stream</h2>
-      <span class="muted">Planters pledge and grow their garden. Climbers run their challenges mid-stream. Keepers rule on clips.</span>
-      <button class="primary" data-action="connect">Log in or sign up</button>
-      <span class="muted small">Signed in on the Potted website in this browser? The panel connects on its own.</span>
+    <section class="intro">
+      ${spot("sprout")}
+      <h2 class="display">Back challenges without leaving the stream</h2>
+      <p class="lede">Put a few dollars behind a moment you want to see. Your pledge is held until the result is in, and comes back if they miss.</p>
+      <button class="primary wide" data-action="connect">Log in or sign up</button>
+      <p class="muted small">Signed in on the Potted website in this browser? The panel connects by itself.</p>
       <details>
         <summary>Paste a connection code instead</summary>
-        <div class="row" style="margin-top:8px"><input id="code" placeholder="ext.…" aria-label="Connection code" style="flex:1" /><button data-action="use-code">Use</button></div>
+        <div class="row"><input id="code" placeholder="ext.…" aria-label="Connection code" /><button data-action="use-code">Use</button></div>
       </details>
     </section>
-    <div class="divider">or try the demo with test money</div>
-    <section class="card">
-      <div class="row"><input id="demo-name" placeholder="Your name" aria-label="Your name" maxlength="24" style="flex:1" /><button class="primary" data-action="demo-planter">Join as a planter</button></div>
-      <span class="muted small">You start with $25 of test USDC.</span>
+    <section class="block demo">
+      <h3>Try it with test money</h3>
+      <div class="row"><input id="demo-name" placeholder="Your name" aria-label="Your name" maxlength="24" /><button data-action="demo-planter">Join as a planter</button></div>
+      <p class="muted small">You start with $25 of test money.</p>
       ${
         samples.length
-          ? [["fan", "Planters"], ["streamer", "Climbers"], ["mod", "Keepers"]]
+          ? `<p class="muted small">Or use a ready-made account:</p><dl class="samples">${[["fan", "Planters"], ["streamer", "Climbers"], ["mod", "Keepers"]]
               .map(([role, label]) => {
                 const group = samples.filter((s) => (s.role ?? "fan") === role);
-                return group.length ? `<span class="muted small">${label}:</span><div class="row">${group.map((s) => `<button data-action="demo-sample" data-id="${esc(s.id)}" title="${esc(s.note)}">${esc(s.label)}</button>`).join("")}</div>` : "";
+                return group.length ? `<div><dt>${label}</dt><dd>${group.map((s) => `<button data-action="demo-sample" data-id="${esc(s.id)}" title="${esc(s.note)}">${esc(s.label)}</button>`).join("")}</dd></div>` : "";
               })
-              .join("")
+              .join("")}</dl>`
           : ""
       }
     </section>
-    <details class="muted small">
+    <details class="server">
       <summary>Server</summary>
-      <div class="row" style="margin-top:8px"><input id="base" value="${esc(state.base)}" aria-label="Potted server address" style="flex:1" /><button data-action="save-base">Save</button></div>
+      <div class="row"><input id="base" value="${esc(state.base)}" aria-label="Potted server address" /><button data-action="save-base">Save</button></div>
     </details>`;
 }
 
@@ -230,16 +243,16 @@ function disconnectedView() {
 
 function goLiveCard(watch) {
   if (watch) {
-    return `<section class="card live-now">
-      <div class="row between"><span class="live-tag">● Live on ${esc(watch.platformName)}</span><span class="muted small">${ago(watch.startedAt).replace(" ago", "")}</span></div>
-      <p class="title">${esc(watch.title ?? "Your stream")}</p>
-      ${watch.game ? `<span class="muted small">Playing ${esc(watch.game)}. New challenges start on it.</span>` : ""}
-      <div class="row"><a class="btn-link" href="${esc(watch.url)}" target="_blank" rel="noreferrer">Open stream</a><button data-action="end-stream">End stream</button></div>
+    return `<section class="on-air">
+      <h2>${esc(watch.title ?? "Your stream")}</h2>
+      <p class="live-line"><span class="live-dot" aria-hidden="true"></span>Live on ${esc(watch.platformName)} · ${ago(watch.startedAt).replace(" ago", "")}</p>
+      ${watch.game ? `<p class="muted small">Playing ${esc(watch.game)}. New challenges start on it.</p>` : ""}
+      <div class="row"><a class="btn" href="${esc(watch.url)}" target="_blank" rel="noreferrer">Open stream${OUT_ICON}</a><button data-action="end-stream">End stream</button></div>
     </section>`;
   }
-  return `<section class="card">
-    <p class="eyebrow">Going live?</p>
-    <span class="muted small">Paste your Twitch, YouTube or Kick link. Potted fills in the title and game.</span>
+  return `<section class="go-live">
+    <h2>Going live?</h2>
+    <p class="muted small">Paste your Twitch, YouTube or Kick link. Potted fills in the title and game.</p>
     <div class="row"><input id="golive" placeholder="twitch.tv/yourname" aria-label="Stream link" /><button class="primary" data-action="go-live">Go live</button></div>
   </section>`;
 }
@@ -247,23 +260,27 @@ function goLiveCard(watch) {
 function climberCard(c) {
   let controls = "";
   if (c.status === "open") {
-    controls = `<div class="row"><button class="green" data-action="lock">Start the attempt</button><button class="danger" data-action="cancel">Cancel</button></div>`;
+    controls = `<div class="row"><button class="ink" data-action="lock">Start the attempt</button><button class="danger" data-action="cancel">Cancel</button></div>`;
   } else if (c.needsClip) {
-    controls = `<div class="row"><input data-clip placeholder="Link to the clip" aria-label="Clip link" /><button class="primary" data-action="claim">Post clip</button></div>
-      <span class="muted small">Planters get a window to dispute it before it settles.</span>`;
+    controls = `<div class="other"><input data-clip placeholder="Link to the clip" aria-label="Clip link" /><button class="ink" data-action="claim">Post clip</button></div>
+      <p class="note">Planters get a window to dispute it before it settles.</p>`;
   } else if (c.clipPosted) {
-    controls = `<span class="muted small">${c.disputeEndsAt && c.disputeEndsAt > Date.now() ? `Clip posted. Settles in ${timeLeft(c.disputeEndsAt)} unless disputed.` : "Clip posted. A keeper is reviewing a dispute, or it settles shortly."}</span>`;
+    controls = `<p class="note">${c.disputeEndsAt && c.disputeEndsAt > Date.now() ? `Clip posted. Settles in ${timeLeft(c.disputeEndsAt)} unless disputed.` : "Clip posted. A keeper is reviewing a dispute, or it settles shortly."}</p>`;
   } else {
     controls = `<div class="row"><button data-action="check">Check the result now</button></div>`;
   }
   const open = c.goalMicro <= 0;
   const pct = open ? Math.round((1 - 1 / (1 + c.totalMicro / 50_000_000)) * 100) : Math.min(100, Math.round((c.totalMicro / c.goalMicro) * 100));
-  return `<article class="card" data-challenge="${esc(c.id)}">
-    <div class="row between"><span class="pill ${esc(c.status)}">${STATUS[c.status]}</span>${c.status === "open" ? `<span class="muted small">${timeLeft(c.deadline)} left</span>` : ""}</div>
-    <p class="title">${esc(c.title)}</p>
-    <div class="pot"><span class="mono">${usd(c.totalMicro)}</span><span class="muted small">${open ? "open pot" : `of ${usd(c.goalMicro)}`} · ${c.planters} ${c.planters === 1 ? "planter" : "planters"}</span></div>
-    <div class="bar"><span style="width:${pct}%"></span></div>
-    ${controls}
+  return `<article class="ticket pot" data-challenge="${esc(c.id)}">
+    <div class="ticket-body">
+      <p class="pot-by"><span class="pill ${esc(c.status)}">${STATUS[c.status]}</span>${c.status === "open" ? `<span>${timeLeft(c.deadline)} left</span>` : ""}</p>
+      <h3 class="pot-title">${esc(c.title)}</h3>
+      <div class="pot-amount">
+        <span class="stalk" aria-hidden="true" style="--fill:${pct}%"></span>
+        <p><span class="amt">${usd(c.totalMicro)}</span> ${open ? "in an open pot" : `of ${usd(c.goalMicro)}`}<span class="pot-count"> · ${c.planters} ${c.planters === 1 ? "planter" : "planters"}</span></p>
+      </div>
+    </div>
+    <div class="ticket-stub">${controls}</div>
   </article>`;
 }
 
@@ -271,7 +288,7 @@ async function climberChallengesView() {
   const [{ live }, channel] = await Promise.all([api("mine"), api("channel")]);
   return `
     ${goLiveCard(channel.watch)}
-    <section>
+    <section class="block">
       <div class="section-head"><h3>Live challenges</h3><span class="muted small">${live.length} running</span></div>
       <div class="list">${live.length ? live.map(climberCard).join("") : `<p class="muted small">Nothing running. Start one from an idea or the scout on the website.</p>`}</div>
     </section>
@@ -281,46 +298,51 @@ async function climberChallengesView() {
 async function climberChannelView() {
   const ch = await api("channel");
   return `
-    <section class="card">
-      <div class="row between"><p class="eyebrow">Announcer</p><button data-action="announcer" data-on="${ch.announcer ? "0" : "1"}" class="${ch.announcer ? "green" : ""}">${ch.announcer ? "On" : "Off"}</button></div>
-      <span class="muted small">Reads pledges and milestones aloud on your overlay.</span>
+    <section class="setting">
+      <div>
+        <h3>Announcer</h3>
+        <p class="muted small">Reads pledges and milestones aloud on your overlay.</p>
+      </div>
+      <button data-action="announcer" data-on="${ch.announcer ? "0" : "1"}" class="toggle${ch.announcer ? " on" : ""}">${ch.announcer ? "On" : "Off"}</button>
     </section>
-    <section>
+    <section class="block">
       <div class="section-head"><h3>Redemptions</h3><span class="muted small">${ch.redemptions.length} waiting</span></div>
-      <div class="list">${
+      <div class="rows">${
         ch.redemptions.length
           ? ch.redemptions
               .map(
-                (r) => `<div class="card queue" data-redemption="${esc(r.id)}">
-                  <div class="row between"><b>${esc(r.title)}</b><span class="muted small">${ago(r.at)}</span></div>
-                  <span class="muted small">${esc(r.fanName)}${r.input ? `: “${esc(r.input)}”` : ""}</span>
-                  <div class="row"><button class="green" data-action="redemption-done">Done</button><button data-action="redemption-refund">Refund points</button></div>
+                (r) => `<div class="queue" data-redemption="${esc(r.id)}">
+                  <div class="queue-head"><b>${esc(r.title)}</b><span class="muted small">${ago(r.at)}</span></div>
+                  <p class="muted small">${esc(r.fanName)}${r.input ? `: “${esc(r.input)}”` : ""}</p>
+                  <div class="row"><button data-action="redemption-done">Done</button><button class="quiet" data-action="redemption-refund">Refund points</button></div>
                 </div>`,
               )
               .join("")
           : `<p class="muted small">No redemptions waiting.</p>`
       }</div>
     </section>
-    <section>
+    <section class="block">
       <div class="section-head"><h3>Ideas from fans</h3><span class="muted small">${ch.ideas.length} new</span></div>
-      <div class="list">${
+      <div class="rows">${
         ch.ideas.length
           ? ch.ideas
               .map(
-                (i) => `<div class="card queue" data-idea="${esc(i.id)}">
-                  <span class="muted small">${esc(i.fanName)} · ${esc(i.game)}</span>
+                (i) => `<div class="queue" data-idea="${esc(i.id)}">
                   <b>${esc(i.text)}</b>
-                  <div class="row"><button class="primary" data-open="/dashboard?use=${esc(i.id)}#new">Use it</button><button data-action="idea-dismiss">Pass</button></div>
+                  <p class="muted small">${esc(i.fanName)} · ${esc(i.game)}</p>
+                  <div class="row"><button data-open="/dashboard?use=${esc(i.id)}#new">Use it</button><button class="quiet" data-action="idea-dismiss">Pass</button></div>
                 </div>`,
               )
               .join("")
           : `<p class="muted small">No new ideas.</p>`
       }</div>
     </section>
-    <section class="card">
-      <p class="eyebrow">Links</p>
-      <div class="row between"><span class="small">Fan page</span><button class="link" data-copy="${esc(state.base + ch.fanPage)}">Copy</button></div>
-      <div class="row between"><span class="small">Overlay for OBS</span><button class="link" data-copy="${esc(state.base + ch.overlay)}">Copy</button></div>
+    <section class="block">
+      <h3>Links</h3>
+      <div class="rows">
+        <div class="link-row"><span>Fan page</span><button class="link" data-copy="${esc(state.base + ch.fanPage)}">Copy</button></div>
+        <div class="link-row"><span>Overlay for OBS</span><button class="link" data-copy="${esc(state.base + ch.overlay)}">Copy</button></div>
+      </div>
     </section>
     <button class="link" data-open="/dashboard/channel">Channel settings on the website</button>`;
 }
@@ -330,19 +352,25 @@ async function climberChannelView() {
 async function keeperView() {
   const { cases } = await api("reviews");
   return `
-    <div><p class="eyebrow">Keeper</p><h2>${cases.length ? `${cases.length} ${cases.length === 1 ? "clip" : "clips"} to review` : "Nothing to review"}</h2>
-    <span class="muted small">Watch the clip, then decide. Upholding pays the climber; rejecting refunds every planter.</span></div>
-    ${cases
+    <section class="view-head">
+      <h2>${cases.length ? `${cases.length} ${cases.length === 1 ? "clip" : "clips"} to review` : "Nothing to review"}</h2>
+      <p class="muted small">Watch the clip, then decide. Upholding pays the climber; rejecting refunds every planter.</p>
+    </section>
+    ${cases.length ? `<div class="list">${cases
       .map(
-        (c) => `<article class="card" data-challenge="${esc(c.id)}">
-          <span class="muted small">${esc(c.streamer)} · ${esc(c.game)}</span>
-          <p class="title">${esc(c.title)}</p>
-          <span class="muted small">${usd(c.totalMicro)} from ${c.planters} ${c.planters === 1 ? "planter" : "planters"} · disputed by ${c.disputes}</span>
-          ${c.clipUrl ? `<a class="watch" href="${esc(c.clipUrl)}" target="_blank" rel="noreferrer">▶ Watch the clip</a>` : ""}
-          <div class="row"><button class="green" data-action="uphold">Uphold: pay</button><button class="danger" data-action="reject">Reject: refund</button></div>
+        (c) => `<article class="ticket pot" data-challenge="${esc(c.id)}">
+          <div class="ticket-body">
+            <p class="pot-by"><span>${esc(c.streamer)} · ${esc(c.game)}</span></p>
+            <h3 class="pot-title">${esc(c.title)}</h3>
+            <p class="pot-line"><span class="amt">${usd(c.totalMicro)}</span> from ${c.planters} ${c.planters === 1 ? "planter" : "planters"} · disputed by ${c.disputes}</p>
+          </div>
+          <div class="ticket-stub">
+            ${c.clipUrl ? `<a class="out" href="${esc(c.clipUrl)}" target="_blank" rel="noreferrer">Watch the clip${OUT_ICON}</a>` : ""}
+            <div class="decide"><button class="uphold" data-action="uphold">Uphold: pay</button><button class="danger" data-action="reject">Reject: refund</button></div>
+          </div>
         </article>`,
       )
-      .join("")}
+      .join("")}</div>` : ""}
     <button class="link" data-open="/reviews">Full reviews on the website</button>`;
 }
 
@@ -353,31 +381,36 @@ async function streamView() {
   state.streamHandle = stream.streamer?.handle ?? null;
   if (stream.streamer) {
     return `
-      <div class="who">
-        ${stream.streamer.avatarUrl ? `<img class="avatar" src="${esc(stream.streamer.avatarUrl)}" alt="" />` : `<span class="avatar initials">${esc(stream.streamer.name.slice(0, 1).toUpperCase())}</span>`}
-        <div>
-          <p class="eyebrow">${state.picked ? "Picked from live streams" : "On this tab"}${stream.streamer.live ? ` · <span class="live">LIVE</span>` : ""}</p>
+      <section class="who">
+        ${stream.streamer.avatarUrl ? `<img class="avatar" src="${esc(stream.streamer.avatarUrl)}" alt="" />` : `<span class="avatar initials" aria-hidden="true">${esc(stream.streamer.name.slice(0, 1).toUpperCase())}</span>`}
+        <div class="who-text">
           <h2>${esc(stream.streamer.name)}</h2>
+          <p class="who-meta">${stream.streamer.live ? `<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>Live</span> · ` : ""}${state.picked ? "Picked from live streams" : "On this tab"}</p>
         </div>
+      </section>
+      <div class="who-links">
+        ${stream.watch ? `<a class="out" href="${esc(stream.watch.url)}" target="_blank" rel="noreferrer">Watch on ${esc(stream.watch.platformName)}${stream.watch.title ? ` · ${esc(stream.watch.title)}` : ""}${OUT_ICON}</a>` : ""}
+        ${stream.cause ? `<p class="muted small">Charity stream: ${stream.cause.pct}% of every completed pot goes to ${esc(stream.cause.name)}.</p>` : ""}
+        ${state.picked ? `<button class="link quiet" data-action="unpick">Back to ${state.tab ? "this tab's stream" : "live streams"}</button>` : `<button class="link quiet" data-action="view-browse">Watching someone else? Search</button>`}
       </div>
-      <div>
-        ${stream.watch ? `<a class="watch" href="${esc(stream.watch.url)}" target="_blank" rel="noreferrer">▶ Watch on ${esc(stream.watch.platformName)}${stream.watch.title ? ` · ${esc(stream.watch.title)}` : ""}</a>` : ""}
-        ${stream.cause ? `<span class="muted small">Charity stream: ${stream.cause.pct}% of every completed pot goes to ${esc(stream.cause.name)}.</span>` : ""}
-        ${state.picked ? `<button class="link" data-action="unpick">Back to ${state.tab ? "this tab's stream" : "live streams"}</button>` : `<button class="link" data-action="view-browse">Watching someone else? Search</button>`}
-      </div>
-      ${stream.challenges.length === 0 ? `<p class="muted">Nothing open right now. New challenges appear here on their own.</p>` : stream.challenges.map((c) => challengeCard(c, stream.minPledgeUsd)).join("")}
+      <section class="pots">
+        <h3 class="sr-only">Challenges</h3>
+        ${stream.challenges.length === 0 ? `<p class="muted">Nothing open right now. New challenges appear here on their own.</p>` : `<div class="list">${stream.challenges.map((c) => challengeCard(c, stream.minPledgeUsd)).join("")}</div>`}
+      </section>
       ${topPlantersCard(stream)}
       ${giveCard(stream)}
       ${pointsCard(stream)}
-      ${ideaForm(stream)}
-      <button class="link" data-open="/s/${esc(stream.streamer.handle)}">Open ${esc(stream.streamer.name)}'s page</button>`;
+      <div class="more">
+        ${ideaForm(stream)}
+        <button class="link" data-open="/s/${esc(stream.streamer.handle)}">Open ${esc(stream.streamer.name)}'s page</button>
+      </div>`;
   }
   return `
-    <section class="card empty">
-      <p class="eyebrow">${state.tab ? "Not on Potted yet" : "Nothing open"}</p>
-      <h2>Find a stream to back</h2>
-      <span class="muted small">${state.tab ? "This channel hasn't linked Potted yet. Search for who you're watching, or pick someone live." : "Open a stream from Browse and it shows up here, ready to back."}</span>
-      <button class="primary" data-action="view-browse">Browse now</button>
+    <section class="empty-state">
+      ${spot("screen")}
+      <h2>${state.tab ? "This channel isn't on Potted yet" : "Find a stream to back"}</h2>
+      <p class="muted">${state.tab ? "Search for the climber you're watching, or pick someone who's live." : "Open a climber's stream in this tab and their challenges show up here. Or pick someone who's live now."}</p>
+      <button class="primary" data-action="view-browse">Browse live streams</button>
     </section>`;
 }
 
@@ -392,25 +425,25 @@ function streamRow(s) {
   return `<button class="stream" data-action="pick" data-handle="${esc(s.handle)}">
     ${initials(s.name)}
     <span class="body">
-      <span class="name">${s.live === false ? "" : `<span class="dot" aria-label="Live"></span>`}${esc(s.name)}</span>
+      <span class="name">${s.live === false ? "" : `<span class="live-dot" role="img" aria-label="Live"></span>`}${esc(s.name)}</span>
       <span class="sub">${s.title ? esc(s.title) : s.twitch ? `twitch.tv/${esc(s.twitch)}` : "Not live right now"}${s.game ? ` · ${esc(s.game)}` : ""}</span>
-      ${s.reason || s.platform ? `<span class="why">${s.platform ? `<span class="plat">On ${esc({ twitch: "Twitch", youtube: "YouTube", kick: "Kick" }[s.platform])}</span>` : ""}${esc(s.reason ?? "")}</span>` : ""}
+      ${s.reason || s.platform ? `<span class="why">${s.platform ? `On ${esc({ twitch: "Twitch", youtube: "YouTube", kick: "Kick" }[s.platform])}` : ""}${s.platform && s.reason ? " · " : ""}${esc(s.reason ?? "")}</span>` : ""}
     </span>
-    ${s.live === false ? "" : `<span class="pot-mini">${usd(s.potMicro)}<small>${s.planters ?? ""}${s.planters != null ? (s.planters === 1 ? " planter" : " planters") : "in pots"}</small></span>`}
+    ${s.live === false ? "" : `<span class="pot-mini"><span class="amt">${usd(s.potMicro)}</span><small>${s.planters ?? ""}${s.planters != null ? (s.planters === 1 ? " planter" : " planters") : "in pots"}</small></span>`}
   </button>`;
 }
 
 function searchResults() {
   if (state.q.trim().length < 2 || !state.found) return "";
   if (state.found.length === 0) return `<p class="muted small">No climber called "${esc(state.q)}" on Potted yet.</p>`;
-  return `<div class="list">${state.found.map(streamRow).join("")}</div>`;
+  return `<div class="streams">${state.found.map(streamRow).join("")}</div>`;
 }
 
 function section(title, note, items) {
   if (!items.length) return "";
-  return `<section>
+  return `<section class="block">
     <div class="section-head"><h3>${title}</h3>${note ? `<span class="muted small">${note}</span>` : ""}</div>
-    <div class="list">${items.map(streamRow).join("")}</div>
+    <div class="streams">${items.map(streamRow).join("")}</div>
   </section>`;
 }
 
@@ -419,14 +452,15 @@ async function browseView(lead = "") {
   const { forYou = [], trending = [], streams = [] } = await api("live");
   state.liveHandles = streams.map((s) => s.handle);
   return `
-    <div>
-      <p class="eyebrow">${state.tab && lead ? "No Potted challenges on this channel" : "Live with Potted"}</p>
-      <h2>${streams.length === 0 ? "No one is live right now" : "Find a stream to back"}</h2>
-      ${lead ? `<span class="muted small">${lead}</span>` : ""}
-    </div>
+    <section class="view-head">
+      <div class="head-row">
+        <h2>${streams.length === 0 ? "No one is live right now" : "Find a stream to back"}</h2>
+        ${streams.length > 1 ? `<button class="small-btn" data-action="surprise">Surprise me</button>` : ""}
+      </div>
+      ${lead ? `<p class="muted small">${lead}</p>` : ""}
+    </section>
     <div class="search">${SEARCH_ICON}<input id="ext-search" type="search" placeholder="Search a climber or Twitch channel" aria-label="Search climbers" value="${esc(state.q)}" autocomplete="off" /></div>
     <div id="search-results">${searchResults()}</div>
-    ${streams.length > 1 ? `<button class="surprise" data-action="surprise">🎲 Surprise me</button>` : ""}
     ${section("For you", "", forYou)}
     ${section("Trending", "Most going on right now", trending)}
     ${section("Most popular", `${streams.length} live`, streams)}`;
@@ -435,15 +469,15 @@ async function browseView(lead = "") {
 function topPlantersCard(stream) {
   const top = stream.topPlanters ?? [];
   if (!top.length) return "";
-  return `<section class="card">
-    <div class="section-head"><p class="eyebrow">Top planters</p><span class="muted small">for ${esc(stream.streamer.name)}</span></div>
+  return `<section class="block">
+    <div class="section-head"><h3>Top planters</h3><span class="muted small">for ${esc(stream.streamer.name)}</span></div>
     <ol class="podium">
       ${top
         .map(
           (t, i) => `<li class="${t.you ? "you" : ""}">
             <span class="rank">${i + 1}</span>
-            <span class="who-name">${esc(t.name)}${t.you ? ` <span class="muted small">(you)</span>` : ""}<br /><span class="muted small">${t.challenges} ${t.challenges === 1 ? "challenge" : "challenges"}</span></span>
-            <span class="mono">${usd(t.amountMicro)}</span>
+            <span class="who-name"><span class="name">${esc(t.name)}${t.you ? ` <span class="you-tag">You</span>` : ""}</span><span class="muted small">${t.challenges} ${t.challenges === 1 ? "challenge" : "challenges"}</span></span>
+            <span class="amt">${usd(t.amountMicro)}</span>
           </li>`,
         )
         .join("")}
@@ -456,37 +490,38 @@ async function gardenView() {
   const next = g.level.next;
   const pct = next ? Math.min(100, Math.round(((g.xp - g.level.floor) / (next.at - g.level.floor)) * 100)) : 100;
   const earned = g.badges.filter((b) => b.earned);
-  const ICON = { pledged: "+", paid: "✓", refunded: "↩" };
+  const mark = (d) => `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+  const ICON = { pledged: mark("M8 3.5v9M3.5 8h9"), paid: mark("m3.5 8.5 3 3 6-7"), refunded: mark("M6 4 3 7l3 3M3 7h6.5a3 3 0 0 1 0 6H8") };
+  const KIND = { pledged: "Pledged", paid: "Paid", refunded: "Refunded" };
   return `
-    <section class="card level">
-      <p class="eyebrow">Level ${g.level.index + 1}</p>
-      <h2>${esc(g.level.name)}</h2>
-      <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
-      <span class="muted small">${next ? `${g.xp} XP · ${next.at - g.xp} to ${esc(next.name)}` : `${g.xp} XP · top level`}</span>
+    <section class="level">
+      <h2 class="display">${esc(g.level.name)}</h2>
+      <p class="muted small">Level ${g.level.index + 1} · ${next ? `${g.xp} XP · ${next.at - g.xp} to ${esc(next.name)}` : `${g.xp} XP · top level`}</p>
+      <div class="bar" role="progressbar" aria-label="Progress to the next level" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
     </section>
     <div class="stats">
-      <div><b>${g.streakDays}</b><span>day streak</span></div>
-      <div><b>${g.backed}</b><span>backed</span></div>
-      <div><b>${g.grown}</b><span>completed</span></div>
-      <div><b>${g.streamersBacked}</b><span>climbers</span></div>
+      <div><b class="amt">${g.streakDays}</b><span>day streak</span></div>
+      <div><b class="amt">${g.backed}</b><span>backed</span></div>
+      <div><b class="amt">${g.grown}</b><span>completed</span></div>
+      <div><b class="amt">${g.streamersBacked}</b><span>climbers</span></div>
     </div>
-    <section>
-      <p class="eyebrow">Badges · ${earned.length} of ${g.badges.length}</p>
+    <p class="money"><span>Pledged <b>${usd(g.pledgedMicro)}</b></span><span>Came back <b>${usd(g.returnedMicro)}</b></span></p>
+    <section class="block">
+      <div class="section-head"><h3>Badges</h3><span class="muted small">${earned.length} of ${g.badges.length}</span></div>
       <div class="badges">
         ${[...g.badges].sort((a, b) => Number(b.earned) - Number(a.earned)).map((b) => `<button class="badge${b.earned ? " on" : ""}" data-action="badge" data-how="${esc(b.how)}" data-name="${esc(b.name)}">${esc(b.name)}</button>`).join("")}
       </div>
     </section>
-    <section>
-      <p class="eyebrow">Recent</p>
+    <section class="block">
+      <h3>Recent</h3>
       ${
         g.activity.length === 0
           ? `<p class="muted small">Back a challenge and it shows up here.</p>`
           : `<ul class="activity">${g.activity
-              .map((a) => `<li><span class="icon ${a.kind}">${ICON[a.kind]}</span><span><button class="link" data-open="/c/${esc(a.id)}">${esc(a.title)}</button><span class="muted small">${esc(a.text)} · ${ago(a.at)}</span></span></li>`)
+              .map((a) => `<li><span class="icon ${a.kind}" role="img" aria-label="${KIND[a.kind] ?? ""}">${ICON[a.kind]}</span><span><button class="link" data-open="/c/${esc(a.id)}">${esc(a.title)}</button><span class="muted small">${esc(a.text)} · ${ago(a.at)}</span></span></li>`)
               .join("")}</ul>`
       }
     </section>
-    <div class="row between muted small"><span>Pledged ${usd(g.pledgedMicro)}</span><span>Came back ${usd(g.returnedMicro)}</span></div>
     <button class="link" data-open="/garden">Open your full garden</button>`;
 }
 
@@ -528,7 +563,7 @@ async function draw(force = false) {
     $("footer").innerHTML = "";
     return;
   }
-  $("account").innerHTML = `${esc(state.me.name)}${state.me.role === "fan" ? `<br /><b>${usd(state.balanceMicro)}</b>` : ""}`;
+  $("account").innerHTML = `<span class="acct-name">${esc(state.me.name)}</span>${state.me.role === "fan" ? `<b class="acct-balance"><span class="sr-only">Balance </span>${usd(state.balanceMicro)}</b>` : ""}`;
   $("footer").innerHTML = `<button class="link" data-open="/">Open the full site</button><button class="link" data-action="disconnect">Disconnect</button>`;
   state.view = viewFor(state.me.role);
   const VIEWS = { stream: streamView, browse: browseView, garden: gardenView, challenges: climberChallengesView, channel: climberChannelView, reviews: keeperView };
