@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { GAMES, formatUsd, growthOf, type Challenge } from "@potted/core";
+import { splitText, upfrontNote } from "@/lib/format";
 import "./Pot.css";
 
 /**
@@ -13,8 +14,20 @@ export function StalkGauge({ ratio }: { ratio: number }) {
   return <span className="stalk" style={{ "--fill": fill } as React.CSSProperties} aria-hidden="true" />;
 }
 
+/** Says how much of the pot goes to the climber up front, so a miss does not refund all of it. */
+export function UpfrontLine({ challenge }: { challenge: Challenge }) {
+  const text = upfrontNote(challenge);
+  return text ? <p className="ticket-note">{text}</p> : null;
+}
+
+/** Says who else is paid from a successful pot. Renders nothing for a solo challenge. */
+export function SplitLine({ challenge }: { challenge: Challenge }) {
+  return (challenge.splits ?? []).length > 0 ? <p className="ticket-note">{splitText(challenge)}</p> : null;
+}
+
 /**
- * A live pot as a small ticket: who, what, and how full. `foot` adds a
+ * A live pot as a small ticket: who, what, how full, and any up-front
+ * share or split of the money. `foot` adds a
  * line under the amount, such as when pledging closes. It opens the pot,
  * or `href` when given, like the climber's page in a directory.
  */
@@ -37,6 +50,8 @@ export function PotTicket({ challenge, climber, planters, foot, href }: { challe
               {planters} {planters === 1 ? "planter" : "planters"}
             </span>
           </p>
+          <UpfrontLine challenge={challenge} />
+          <SplitLine challenge={challenge} />
           {foot && <p className="ticket-foot">{foot}</p>}
         </div>
       </div>
