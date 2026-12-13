@@ -81,6 +81,87 @@
   white-space: nowrap;
 }
 
+/* Live on Twitch: ruled tiles that link out, plainer than Potted's own tickets. */
+.twitch-live {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twitch-live a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--fast) var(--ease-out), background-color var(--fast) var(--ease-out);
+}
+
+.twitch-live a:hover {
+  border-color: var(--wood-line);
+  background: var(--counter-raise);
+}
+
+.twitch-live a:focus-visible {
+  outline: 2px solid var(--wood);
+  outline-offset: 2px;
+}
+
+.twitch-live-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.twitch-live-name strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--stone);
+}
+
+.twitch-live-viewers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+}
+
+.twitch-live-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.875rem;
+  color: var(--stone-muted);
+}
+
+.twitch-live-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--stone-faint);
+}
+
+.twitch-live-out {
+  color: var(--teal);
+  white-space: nowrap;
+}
+
 .game-live {
   color: var(--leaf);
 }

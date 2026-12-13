@@ -6,6 +6,7 @@ import { StreamRow } from "@/components/StreamCard";
 import { forYou, trending } from "@/lib/discover";
 import { liveCountsByGame, liveStreams } from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import { type TwitchLiveStream, liveOnTwitch } from "@/lib/twitch-live";
 import "./browse.css";
 
 /** Every stream with a live challenge, then every game and stream type. */
@@ -16,6 +17,7 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
   const picks = user?.role === "fan" ? forYou(user, live) : [];
   const hot = trending(live);
   const counts = liveCountsByGame();
+  const onTwitch = await liveOnTwitch();
   // Games with live streams first, then the rest in their usual order.
   const games = [...GAMES].sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
   // Every number here is counted from the live challenges themselves.
@@ -79,6 +81,20 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
+      {onTwitch.length > 0 && (
+        <section className="directory-row" aria-labelledby="on-twitch">
+          <div className="section-head">
+            <h2 id="on-twitch">Live on Twitch</h2>
+            <span className="muted small">Not on Potted yet, so there&apos;s nothing to back. Each one opens on Twitch.</span>
+          </div>
+          <ul className="twitch-live">
+            {onTwitch.map((stream) => (
+              <TwitchTile key={stream.login} stream={stream} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="directory-row" aria-labelledby="games">
         <div className="section-head">
           <h2 id="games">Games and stream types</h2>
@@ -96,6 +112,36 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
       </section>
     </>
   );
+}
+
+/** A live Twitch stream from a channel not on Potted: what Twitch's directory shows, and a link out. */
+function TwitchTile({ stream }: { stream: TwitchLiveStream }) {
+  return (
+    <li>
+      <a href={stream.url} target="_blank" rel="noopener noreferrer">
+        <span className="twitch-live-name">
+          <strong>{stream.displayName}</strong>
+          <span className="twitch-live-viewers">
+            <span className="live-dot" aria-hidden="true" />
+            {viewerCount(stream.viewers)} watching
+          </span>
+        </span>
+        <span className="twitch-live-title">{stream.title}</span>
+        <span className="twitch-live-foot">
+          <span>{stream.gameName}</span>
+          <span className="twitch-live-out">
+            Watch on Twitch <span aria-hidden="true">↗</span>
+          </span>
+        </span>
+      </a>
+    </li>
+  );
+}
+
+function viewerCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(n);
 }
 
 /** A die, for the surprise button. */
