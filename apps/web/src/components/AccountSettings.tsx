@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { EmailSignIn } from "./EmailSignIn";
 import { Avatar } from "./Avatar";
+import "./Desk.css";
 import type { AccountProfile, StreamEntry } from "@/lib/account-types";
 import {
   disconnectAccount,
@@ -138,7 +139,7 @@ export function AccountSettings({
           ))}
         </nav>
         <div className="settings-nav-foot">
-          <span className="eyebrow">Your role</span>
+          <span className="label">Your role</span>
           <strong>
             {streamer ? "Climber" : role === "mod" ? "Keeper" : "Planter"}
           </strong>
@@ -151,7 +152,6 @@ export function AccountSettings({
         <section id="profile" className="settings-section">
           <div className="settings-section-heading">
             <div>
-              <p className="eyebrow">A little more you</p>
               <h2>Public profile</h2>
               <p className="muted">
                 The face and story behind your {streamer ? "stream" : "garden"}.
@@ -172,19 +172,15 @@ export function AccountSettings({
               size={80}
             />
             <div>
-              <span className="eyebrow">
-                {streamer ? "Climber" : role === "mod" ? "Keeper" : "Planter"}{" "}
-                on Potted
-              </span>
               <h3>{previewName || name}</h3>
+              <p className="profile-preview-role">
+                {streamer ? "Climber" : role === "mod" ? "Keeper" : "Planter"} on Potted
+              </p>
               <p>
                 {previewBio ||
                   "A fresh start. Add a little about yourself below."}
               </p>
             </div>
-            <span className="profile-preview-leaf" aria-hidden="true">
-              ↗
-            </span>
           </div>
           <div className="settings-photo row wrap">
             <form
@@ -476,7 +472,6 @@ export function AccountSettings({
           <section id="broadcasts" className="settings-section">
             <div className="settings-section-heading">
               <div>
-                <p className="eyebrow">Give fans a reason to return</p>
                 <h2>Schedule & past streams</h2>
                 <p className="muted">
                   Twitch fills these in when connected. Add links from any
@@ -577,7 +572,6 @@ export function AccountSettings({
         <section id="preferences" className="settings-section">
           <div className="settings-section-heading">
             <div>
-              <p className="eyebrow">Potted, your way</p>
               <h2>Preferences</h2>
             </div>
           </div>

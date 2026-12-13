@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Beanstalk } from "@/components/Beanstalk";
+import { PageHead } from "@/components/DashHead";
 import { currentUser } from "@/lib/session";
 import { SIGNUP } from "./roles";
 
@@ -9,20 +9,21 @@ export default async function SignUp() {
   if (await currentUser()) redirect("/");
   return (
     <div className="login">
-      <p className="eyebrow">Sign up</p>
-      <h1>How will you use Potted?</h1>
-      <p className="lede">Pick one. You can't switch an account between types later.</p>
-      <div className="roles roles-3">
+      <PageHead title="How will you use Potted?" lede="Pick one. You can't switch an account between types later." />
+      <ul className="choice-list">
         {SIGNUP.map((r) => (
-          <Link key={r.path} href={`/signup/${r.path}`} className="card role">
-            <Beanstalk stage={r.stage} size={64} />
-            <strong>{r.label}</strong>
-            <span>{r.blurb}</span>
-            <span className="muted small">{r.detail}</span>
-          </Link>
+          <li key={r.path}>
+            <Link href={`/signup/${r.path}`} className="choice">
+              <span className="choice-name">{r.label}</span>
+              <span className="choice-what">
+                <span>{r.blurb}</span>
+                <span className="choice-note">{r.detail}</span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
-      <p className="muted small">
+      </ul>
+      <p className="muted small choice-foot">
         Already have an account? <Link href="/login">Log in</Link>
       </p>
     </div>

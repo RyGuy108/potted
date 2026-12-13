@@ -1,22 +1,21 @@
-import type { Challenge } from "@potted/core";
 import { type Draft, draftTerms, usesGrok } from "@potted/coordinator";
 
 import { GAMES, formatUsd } from "@potted/core";
 import Link from "next/link";
-import { cancelAction, checkAction, declineBountyAction, recapAction, respondInviteAction, withdrawInviteAction, dismissSuggestionAction, lockAction, simulateAction } from "@/app/actions";
+import { declineBountyAction, recapAction, respondInviteAction, withdrawInviteAction, dismissSuggestionAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { StatusPill } from "@/components/ChallengeCard";
-import { ClaimForm } from "@/components/ClaimForm";
 import { CreateChallengeForm, type SuggestionSeed } from "@/components/CreateChallengeForm";
 import { DashHead, NotAClimber } from "@/components/DashHead";
 import { AutoRefresh, Countdown } from "@/components/Live";
 import { GroupedByGame } from "@/components/GroupedByGame";
-import { PastTile } from "@/components/PastTile";
+import { PastRow } from "@/components/PastRow";
+import { RunTicket } from "@/components/RunTicket";
 import { ScoutPanel } from "@/components/ScoutPanel";
 import { GoLiveCard } from "@/components/GoLiveCard";
 import { ApprovalQueue } from "@/components/StreamerPanels";
-import { adapterStatus, gameOf, groupByGame } from "@/lib/format";
-import { pointsConfig, redemptionsFor } from "@/lib/points";
+import { adapterStatus, gameOf } from "@/lib/format";
+import { redemptionsFor } from "@/lib/points";
 import { pitchFields, scoutOf } from "@/lib/scout";
 import { backersOf, bountiesSupported, bountyTotal, expireBounties, getSuggestion, getUser, invitesFor, listChallenges, listStreamers, liveSessionOf, openBounties, pendingSuggestions, settingsOf, shareOf, simulatedResultsAllowed, stageChallenges } from "@/lib/service";
 import { currentUser } from "@/lib/session";
@@ -90,9 +89,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   return (
     <>
       <AutoRefresh pollIds={challenges.filter((c) => c.status === "locked").map((c) => c.id)} />
-      <DashHead user={user} label="Challenges" title="Run your challenges" lede="What's running, what's waiting on you, a new challenge, and past ones to run again." />
+      <DashHead user={user} title="Run your challenges" lede="What's running, what's waiting on you, a new challenge, and past ones to run again." />
 
-      <div className="dash-stack">
+      <div className="desk-top">
         <GoLiveCard session={session} gameName={session ? (session.customGame ?? sessionGame?.name ?? null) : null} />
         <ApprovalQueue
           items={[
@@ -103,215 +102,170 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             { label: ["scout pitch not opened yet", "scout pitches not opened yet"], count: scoutRun ? scoutRun.pitches.filter((_, i) => !scoutRun.opened[i]).length : 0, href: "#scout" },
           ]}
         />
+      </div>
 
-        <section className="dash-live">
-      <div className="row between">
-        <h2>Your challenges</h2>
-        {challenges.length > 0 && (
-          <ActionButton action={recapAction} variant="ghost">
-            Read stream recap
-          </ActionButton>
+      <section className="desk-section" aria-labelledby="live-title">
+        <div className="section-head">
+          <h2 id="live-title">Your challenges</h2>
+          {challenges.length > 0 && (
+            <ActionButton action={recapAction} variant="ghost">
+              Read stream recap
+            </ActionButton>
+          )}
+        </div>
+        {challenges.length === 0 && <p className="empty">Nothing yet. Create your first challenge below.</p>}
+        {challenges.length > 0 && live.length === 0 && (
+          <p className="empty">
+            Nothing live. Open a challenge below, or rerun one from <a href="#history">your previous challenges</a>.
+          </p>
         )}
-      </div>
-      {challenges.length === 0 && <p className="empty">Nothing yet. Create your first challenge below.</p>}
-      {challenges.length > 0 && past.length === challenges.length && <p className="empty">Nothing live. Open a challenge below, or rerun one from <a href="#history">your previous challenges</a>.</p>}
-      <div className="list">
-        {live.map((c) => (
-          <section key={c.id} className="card manage">
-            <div className="meta">
-              <span className="tag">{gameOf(c).name}</span>
-              <StatusPill challenge={c} />
-              <span className="mono">{formatUsd(c.totalMicro)}</span>
-              {(c.status === "open" || c.status === "locked") && (
-                <span className="muted small">
-                  <Countdown until={c.deadline} /> left
-                </span>
-              )}
-            </div>
-            <h3>
-              <Link href={`/c/${c.id}`}>{c.title}</Link>
-            </h3>
-
-            {c.status === "open" && (
-              <div className="row">
-                <ActionButton action={lockAction.bind(null, c.id)} confirm="Close pledging and start the attempt?">
-                  Start attempt
-                </ActionButton>
-                <ActionButton action={cancelAction.bind(null, c.id)} variant="danger" confirm="Cancel this challenge and refund every fan?">
-                  Cancel and refund
-                </ActionButton>
-              </div>
-            )}
-
-            {c.status === "locked" && (
-              <>
-                <p className="muted small">{c.verdict?.reason ?? "Waiting for a result"}</p>
-                <div className="row">
-                  <ActionButton action={checkAction.bind(null, c.id)} variant="ghost">
-                    Check now
-                  </ActionButton>
-                  <ActionButton action={cancelAction.bind(null, c.id)} variant="danger" confirm="Give up on this attempt and refund every fan?">
-                    Give up and refund
-                  </ActionButton>
-                  {rehearsal && (
-                    <>
-                      <ActionButton action={simulateAction.bind(null, c.id, true)} variant="ghost">
-                        Rehearse a win
-                      </ActionButton>
-                      <ActionButton action={simulateAction.bind(null, c.id, false)} variant="ghost">
-                        Rehearse a miss
-                      </ActionButton>
-                    </>
-                  )}
-                </div>
-                {c.condition.kind === "optimistic" && !c.claim && <ClaimForm challengeId={c.id} />}
-                {c.claim && <p className="muted small">Clip posted. It settles when the dispute window ends.</p>}
-              </>
-            )}
-
-          </section>
-        ))}
-      </div>
-
-        </section>
+        {live.length > 0 && (
+          <div className="run-list">
+            {live.map((c) => (
+              <RunTicket key={c.id} challenge={c} rehearsal={rehearsal} />
+            ))}
+          </div>
+        )}
+      </section>
 
       {bounties.length > 0 && (
-        <section className="card manage" id="bounties">
-          <h3>Funded requests</h3>
-          <p className="muted small">Fans put this money on things they want to see. Take one on and the money is yours when you start the attempt, whether or not you pull it off. Pass and they get it back.</p>
-          {bounties.map((b) => {
-            const backers = backersOf(b.id);
-            return (
-              <div key={b.id} className="suggestion">
-                <div>
-                  <p>{b.text}</p>
-                  <p className="muted small">
-                    <span className="mono">{formatUsd(bountyTotal(b.id))}</span> from {backers.length} {backers.length === 1 ? "planter" : "planters"} ·{" "}
-                    {b.customGame ?? GAMES.find((g) => g.id === b.gameId)?.name} · closes in <Countdown until={b.expiresAt} />
-                  </p>
-                </div>
-                <div className="row">
-                  <Link href={`/dashboard?bounty=${b.id}#new`} className="btn btn-primary">
-                    Take it on
-                  </Link>
-                  <ActionButton action={declineBountyAction.bind(null, b.id)} variant="ghost" confirm="Pass on this request and refund every fan who funded it?">
-                    Decline
-                  </ActionButton>
-                </div>
-              </div>
-            );
-          })}
+        <section className="desk-section" id="bounties" aria-labelledby="bounties-title">
+          <h2 id="bounties-title">
+            Funded requests <span className="count">{bounties.length}</span>
+          </h2>
+          <p className="section-note">
+            Fans put this money on things they want to see. Take one on and the money is yours when you start the attempt, whether or not you pull it off. Pass and they get it back.
+          </p>
+          <ul className="queue">
+            {bounties.map((b) => {
+              const backers = backersOf(b.id);
+              return (
+                <li key={b.id} className="queue-row">
+                  <div className="queue-what">
+                    <p className="queue-title">{b.text}</p>
+                    <p className="queue-meta">
+                      <span className="amt">{formatUsd(bountyTotal(b.id))}</span> from {backers.length} {backers.length === 1 ? "planter" : "planters"} · {b.customGame ?? GAMES.find((g) => g.id === b.gameId)?.name} ·
+                      closes in <Countdown until={b.expiresAt} />
+                    </p>
+                  </div>
+                  <div className="row">
+                    <Link href={`/dashboard?bounty=${b.id}#new`} className="btn btn-primary">
+                      Take it on
+                    </Link>
+                    <ActionButton action={declineBountyAction.bind(null, b.id)} variant="ghost" confirm="Pass on this request and refund every fan who funded it?">
+                      Decline
+                    </ActionButton>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
       {suggestions.length > 0 && (
-        <section className="card manage" id="ideas">
-          <h3>Ideas from fans</h3>
-          {suggestions.map((s) => (
-            <div key={s.id} className="suggestion">
-              <div>
-                <p>{s.text}</p>
-                <p className="muted small">
-                  {s.fanName} · {s.customGame ?? GAMES.find((g) => g.id === s.gameId)?.name}
-                </p>
-              </div>
-              <div className="row">
-                <Link href={`/dashboard?use=${s.id}#new`} className="btn btn-primary">
-                  Use this
-                </Link>
-                <ActionButton action={dismissSuggestionAction.bind(null, s.id)} variant="ghost">
-                  Dismiss
-                </ActionButton>
-              </div>
-            </div>
-          ))}
+        <section className="desk-section" id="ideas" aria-labelledby="ideas-title">
+          <h2 id="ideas-title">
+            Ideas from fans <span className="count">{suggestions.length}</span>
+          </h2>
+          <ul className="queue">
+            {suggestions.map((s) => (
+              <li key={s.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">{s.text}</p>
+                  <p className="queue-meta">
+                    {s.fanName} · {s.customGame ?? GAMES.find((g) => g.id === s.gameId)?.name}
+                  </p>
+                </div>
+                <div className="row">
+                  <Link href={`/dashboard?use=${s.id}#new`} className="btn btn-primary">
+                    Use this
+                  </Link>
+                  <ActionButton action={dismissSuggestionAction.bind(null, s.id)} variant="ghost">
+                    Dismiss
+                  </ActionButton>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
       {(invites.incoming.length > 0 || invites.outgoing.length > 0) && (
-        <section className="card manage" id="invites">
-          <h3>Collab invites</h3>
-          {invites.incoming.map((i) => (
-            <div key={i.id} className="suggestion">
-              <div>
-                <p>{i.title}</p>
-                <p className="muted small">
-                  From {getUser(i.hostId)?.name}. You get {i.guestPct}% of the pot if it is completed · goal {formatUsd(i.input.goalUsd * 1_000_000)} ·{" "}
-                  {i.input.minutes} minutes once you accept
-                  {i.input.upfrontPct ? ` · ${i.input.upfrontPct}% paid when the attempt starts` : ""}
-                </p>
-              </div>
-              <div className="row">
-                <ActionButton action={respondInviteAction.bind(null, i.id, true)}>Accept and open</ActionButton>
-                <ActionButton action={respondInviteAction.bind(null, i.id, false)} variant="ghost">
-                  Decline
-                </ActionButton>
-              </div>
-            </div>
-          ))}
-          {invites.outgoing.map((i) => (
-            <div key={i.id} className="suggestion">
-              <div>
-                <p>{i.title}</p>
-                <p className="muted small">
-                  Waiting for {getUser(i.guestId)?.name} · their share {i.guestPct}%
-                </p>
-              </div>
-              <ActionButton action={withdrawInviteAction.bind(null, i.id)} variant="ghost">
-                Withdraw
-              </ActionButton>
-            </div>
-          ))}
+        <section className="desk-section" id="invites" aria-labelledby="invites-title">
+          <h2 id="invites-title">Collab invites</h2>
+          <ul className="queue">
+            {invites.incoming.map((i) => (
+              <li key={i.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">{i.title}</p>
+                  <p className="queue-meta">
+                    From {getUser(i.hostId)?.name}. You get {i.guestPct}% of the pot if it is completed · goal {formatUsd(i.input.goalUsd * 1_000_000)} · {i.input.minutes} minutes once you accept
+                    {i.input.upfrontPct ? ` · ${i.input.upfrontPct}% paid when the attempt starts` : ""}
+                  </p>
+                </div>
+                <div className="row">
+                  <ActionButton action={respondInviteAction.bind(null, i.id, true)}>Accept and open</ActionButton>
+                  <ActionButton action={respondInviteAction.bind(null, i.id, false)} variant="ghost">
+                    Decline
+                  </ActionButton>
+                </div>
+              </li>
+            ))}
+            {invites.outgoing.map((i) => (
+              <li key={i.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">{i.title}</p>
+                  <p className="queue-meta">
+                    Waiting for {getUser(i.guestId)?.name} · their share {i.guestPct}%
+                  </p>
+                </div>
+                <div className="row">
+                  <ActionButton action={withdrawInviteAction.bind(null, i.id)} variant="ghost">
+                    Withdraw
+                  </ActionButton>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
       {guesting.length > 0 && (
-        <section className="card manage">
-          <h3>Collabs you are a guest on</h3>
-          {guesting.map((c) => (
-            <div key={c.id} className="suggestion">
-              <div>
-                <p>
-                  <Link href={`/c/${c.id}`}>{c.title}</Link>
-                </p>
-                <p className="muted small">
-                  Hosted by {getUser(c.streamerId)?.name} · your share of the current pot: <span className="mono">{formatUsd(shareOf(c, user.id))}</span>
-                </p>
-              </div>
-              <StatusPill challenge={c} />
-            </div>
-          ))}
+        <section className="desk-section" aria-labelledby="guesting-title">
+          <h2 id="guesting-title">Collabs you are a guest on</h2>
+          <ul className="queue">
+            {guesting.map((c) => (
+              <li key={c.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">
+                    <Link href={`/c/${c.id}`}>{c.title}</Link>
+                  </p>
+                  <p className="queue-meta">
+                    Hosted by {getUser(c.streamerId)?.name} · your share of the current pot: <span className="amt">{formatUsd(shareOf(c, user.id))}</span>
+                  </p>
+                </div>
+                <StatusPill challenge={c} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
       <ScoutPanel run={scoutRun} settings={settingsOf(user)} fanPage={fanPage} grok={usesGrok()} />
 
-      <div id="new">
+      <div id="new" className="desk-section">
         <CreateChallengeForm key={seed?.id ?? (pickedPitch ? `pitch-${pitchParam}-${scoutRun?.at}` : "blank")} warnings={adapterStatus()} suggestion={seed} draft={draft} partners={partners} />
       </div>
 
-        <section id="history">
-          <h2>Previous challenges</h2>
-          {past.length === 0 ? (
-            <p className="empty">Nothing settled yet. Finished challenges collect here, ready to run again.</p>
-          ) : (
-            <GroupedByGame
-              all={<PastGrid list={past} userId={user.id} />}
-              groups={groupByGame(past).map(([label, list]) => ({ label, count: list.length, node: <PastGrid list={list} userId={user.id} /> }))}
-            />
-          )}
-        </section>
-      </div>
+      <section id="history" className="desk-section" aria-labelledby="history-title">
+        <h2 id="history-title">Previous challenges</h2>
+        {past.length === 0 ? (
+          <p className="empty">Nothing settled yet. Finished challenges collect here, ready to run again.</p>
+        ) : (
+          <GroupedByGame rows={past.map((c) => ({ key: c.id, game: gameOf(c).name, node: <PastRow challenge={c} userId={user.id} /> }))} />
+        )}
+      </section>
     </>
-  );
-}
-
-function PastGrid({ list, userId }: { list: Challenge[]; userId: string }) {
-  return (
-    <div className="past-grid">
-      {list.map((c) => (
-        <PastTile key={c.id} challenge={c} userId={userId} />
-      ))}
-    </div>
   );
 }

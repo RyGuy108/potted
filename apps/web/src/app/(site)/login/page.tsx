@@ -43,7 +43,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       )}
       <section className="card signin-panel">
         <div className="signin-pitch">
-          <p className="eyebrow">Welcome back</p>
           <h2>Log in to Potted</h2>
           <p className="muted">Use the account you signed up with. You'll be asked which account to use.</p>
           <p className="muted small signin-links">

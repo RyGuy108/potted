@@ -1,6 +1,7 @@
 import { formatUsd } from "@potted/core";
 import Link from "next/link";
-import { CountUp } from "@/components/Motion";
+import { PageHead } from "@/components/DashHead";
+import { Figures } from "@/components/Figures";
 import { redirect } from "next/navigation";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { AutoRefresh } from "@/components/Live";
@@ -16,55 +17,62 @@ export default async function Reviews() {
   return (
     <>
       <AutoRefresh everyMs={5000} />
-      <p className="eyebrow">Reviews</p>
-      <h1>{stats.waiting.length === 0 ? "No disputes waiting" : `${stats.waiting.length} waiting for a ruling`}</h1>
+      <PageHead
+        title={stats.waiting.length === 0 ? "No disputes waiting" : `${stats.waiting.length} waiting for a ruling`}
+        lede="Clips that planters disputed come here. Watch the clip, then uphold it or reject it."
+      />
 
-      <section className="stats">
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.ruled.length} /></span>
-          <span className="muted small">rulings you made</span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.upheld} /></span>
-          <span className="muted small">clips upheld · {formatUsd(stats.paidOutMicro)} paid out</span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.rejected} /></span>
-          <span className="muted small">clips rejected · {formatUsd(stats.refundedMicro)} refunded</span>
-        </div>
-      </section>
+      <Figures
+        label="Your record"
+        items={[
+          { label: "Rulings", value: String(stats.ruled.length) },
+          { label: "Upheld", value: String(stats.upheld), note: `${formatUsd(stats.paidOutMicro)} paid out` },
+          { label: "Rejected", value: String(stats.rejected), note: `${formatUsd(stats.refundedMicro)} refunded` },
+        ]}
+      />
 
       {stats.waiting.length > 0 && (
-        <>
-          <h2>Waiting</h2>
-          <div className="list">
+        <section className="desk-section" aria-labelledby="waiting-title">
+          <h2 id="waiting-title">Waiting</h2>
+          <div className="pot-grid">
             {stats.waiting.map((c) => (
-              <ChallengeCard key={c.id} challenge={c} />
+              <ChallengeCard key={c.id} challenge={c} showStreamer />
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {stats.ruled.length > 0 && (
-        <>
-          <h2>Your rulings</h2>
-          <div className="card table">
-            <div className="table-row table-head">
-              <span>Challenge</span>
-              <span>Disputes</span>
-              <span>Ruling</span>
-              <span>Pot</span>
-            </div>
-            {stats.ruled.map((c) => (
-              <div key={c.id} className="table-row">
-                <Link href={`/c/${c.id}`}>{c.title}</Link>
-                <span className="mono">{c.claim?.disputedBy.length}</span>
-                <span className={c.claim?.ruling === "upheld" ? "success" : "warn"}>{c.claim?.ruling === "upheld" ? "Upheld" : "Rejected"}</span>
-                <span className="mono"><CountUp value={c.totalMicro} micro format="usd" /></span>
-              </div>
-            ))}
-          </div>
-        </>
+        <section className="desk-section" aria-labelledby="rulings-title">
+          <h2 id="rulings-title">Your rulings</h2>
+          <table className="desk-table">
+            <thead>
+              <tr>
+                <th>Challenge</th>
+                <th className="num wide">Disputes</th>
+                <th>Ruling</th>
+                <th className="num">Pot</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.ruled.map((c) => {
+                const upheld = c.claim?.ruling === "upheld";
+                return (
+                  <tr key={c.id}>
+                    <td>
+                      <Link href={`/c/${c.id}`}>{c.title}</Link>
+                    </td>
+                    <td className="num wide">{c.claim?.disputedBy.length}</td>
+                    <td>
+                      <span className={`pill ${upheld ? "pill-paid" : "pill-failed"}`}>{upheld ? "Upheld" : "Rejected"}</span>
+                    </td>
+                    <td className="num amt">{formatUsd(c.totalMicro)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
       )}
     </>
   );

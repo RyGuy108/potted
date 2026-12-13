@@ -1231,27 +1231,6 @@ a.card:hover {
   transition: width 0.6s var(--ease-out);
 }
 
-.ring-track {
-  stroke: var(--counter-hi);
-}
-
-.ring-fill {
-  filter: none;
-}
-
-.ring-green .ring-fill,
-.ring-blue .ring-fill {
-  stroke: var(--leaf);
-}
-
-.ring-gold .ring-fill {
-  stroke: var(--amber);
-}
-
-.ring-violet .ring-fill {
-  stroke: var(--wood);
-}
-
 /* --------------------------------------------------------------- People */
 
 .avatar {

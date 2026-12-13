@@ -3,7 +3,6 @@ export const SIGNUP = [
   {
     path: "planter",
     role: "fan",
-    stage: 1,
     label: "Planter",
     blurb: "I watch streams and want to back challenges.",
     detail: "Pledge to challenges, earn levels and badges, get refunded on a miss.",
@@ -13,7 +12,6 @@ export const SIGNUP = [
   {
     path: "climber",
     role: "streamer",
-    stage: 4,
     label: "Climber",
     blurb: "I stream and want viewers to fund my challenges.",
     detail: "Open challenges, share your page and overlay, get paid when you deliver.",
@@ -23,7 +21,6 @@ export const SIGNUP = [
   {
     path: "keeper",
     role: "mod",
-    stage: 2,
     label: "Keeper",
     blurb: "I moderate and want to settle disputed clips.",
     detail: "Watch disputed clips and decide whether the pot pays out or goes back.",

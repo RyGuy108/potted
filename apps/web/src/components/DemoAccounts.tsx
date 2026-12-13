@@ -22,7 +22,7 @@ export function DemoAccounts({ accounts }: { accounts: DemoAccount[] }) {
     <div className="demo-accounts">
       {groups.map((group) => (
         <div key={group} className="demo-group">
-          <span className="eyebrow">{group}</span>
+          <span className="label">{group}</span>
           <div className="sample-list">
             {accounts
               .filter((a) => a.group === group)

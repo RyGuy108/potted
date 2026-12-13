@@ -20,15 +20,12 @@ const host = (url: string) => {
  */
 export function ScoutPanel({ run, settings, fanPage, grok }: { run?: ScoutRun; settings: StreamSettings; fanPage: string; /** Whether an xAI key is set. */ grok: boolean }) {
   return (
-    <section className="card scout" id="scout">
-      <div className="row between">
-        <div>
-          <p className="eyebrow">Grok scout</p>
-          <h3>What to pitch next</h3>
-        </div>
+    <section className="desk-section scout" id="scout" aria-labelledby="scout-title">
+      <div className="section-head">
+        <h2 id="scout-title">What to pitch next</h2>
         <ActionButton action={runScoutAction}>{run ? "Scout again" : "Scout now"}</ActionButton>
       </div>
-      <p className="muted small">
+      <p className="section-note">
         {grok
           ? "Grok searches X and the web for what is popular in your games this week, then weighs it against your own record and the pledges QuickNode reported from the chain."
           : "No xAI key is set, so the scout works from your own record and your planters' ideas. Add XAI_API_KEY to let Grok search X for trends."}{" "}
@@ -39,26 +36,26 @@ export function ScoutPanel({ run, settings, fanPage, grok }: { run?: ScoutRun; s
       {run && (
         <>
           <p className="scout-summary">
-            <span className={`tag ${run.source === "grok" ? "tag-grok" : "tag-quiet"}`}>{run.source === "grok" ? "Grok · X and web search" : "Rules"}</span> {run.summary}
+            <span className="tag">{run.source === "grok" ? "Grok · X and web search" : "Rules"}</span> {run.summary}
           </p>
-          <p className="muted small">
+          <p className="scout-when">
             Scouted {clock(run.at)}
             {run.postsRead ? ` · read ${run.postsRead} posts on X` : ""}
             {` · on chain in the last day: ${run.chain.pledges} ${run.chain.pledges === 1 ? "pledge" : "pledges"} ($${run.chain.pledgedUsd.toFixed(2)}), ${run.chain.settled} settled`}
             {run.fallback ? ` · Grok not used: ${run.fallback}` : ""}
           </p>
-          <div className="pitches">
+          <ol className="pitches">
             {run.pitches.map((p, i) => {
               const opened = run.opened[i];
               const gameName = p.fields.game ?? GAMES.find((g) => g.id === p.gameId)?.name ?? p.gameId;
               const post = `https://x.com/intent/post?text=${encodeURIComponent(`${p.hook} ${fanPage}`)}`;
               return (
-                <article key={i} className={`pitch${opened ? " pitch-opened" : ""}`}>
-                  <span className="muted small">{gameName}</span>
-                  <h4>{p.title}</h4>
-                  <p className="mono small">
-                    ${p.goalUsd} goal · ${p.capUsd} per planter · {p.minutes} min{p.upfrontPct ? ` · ${p.upfrontPct}% up front` : ""}
+                <li key={i} className={`pitch${opened ? " pitch-opened" : ""}`}>
+                  <div className="pitch-what">
+                  <p className="queue-meta">
+                    {gameName} · ${p.goalUsd} goal · ${p.capUsd} per planter · {p.minutes} min{p.upfrontPct ? ` · ${p.upfrontPct}% up front` : ""}
                   </p>
+                  <h3 className="pitch-title">{p.title}</h3>
                   <p className="small">{p.why}</p>
                   {p.sources.length > 0 && (
                     <p className="muted small">
@@ -74,7 +71,8 @@ export function ScoutPanel({ run, settings, fanPage, grok }: { run?: ScoutRun; s
                     </p>
                   )}
                   <blockquote className="hook">{p.hook}</blockquote>
-                  <div className="row">
+                  </div>
+                  <div className="row pitch-actions">
                     {opened ? (
                       <Link href={`/c/${opened}`} className="btn btn-ghost">
                         Opened · view
@@ -91,10 +89,10 @@ export function ScoutPanel({ run, settings, fanPage, grok }: { run?: ScoutRun; s
                       Post on X
                     </a>
                   </div>
-                </article>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </>
       )}
     </section>

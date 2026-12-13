@@ -1,45 +1,56 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { User } from "@/lib/store";
 import { Wallet } from "./Wallet";
+import "./Desk.css";
 
-/** The heading of a climber page (Challenges or Channel), with the wallet. */
-export function DashHead({ user, label, title, lede }: { user: User; label: string; title: string; lede: string }) {
+/**
+ * The head of an account page: the title and one line on what the page is
+ * for, with an aside (usually the wallet) on the right. No label above the
+ * title; the masthead already says where you are.
+ */
+export function PageHead({ title, lede, aside }: { title: ReactNode; lede?: ReactNode; aside?: ReactNode }) {
   return (
-    <header className="dash-head">
-      <div className="row between">
-        <p className="eyebrow">{label}</p>
-        <Wallet user={user} />
+    <header className="page-head">
+      <div className="page-head-text">
+        <h1>{title}</h1>
+        {lede && <p className="lede">{lede}</p>}
       </div>
-      <h1>{title}</h1>
-      <p className="muted">{lede}</p>
+      {aside && <div className="page-head-aside">{aside}</div>}
     </header>
   );
+}
+
+/** The heading of a climber page (Challenges or Channel), with the wallet. */
+export function DashHead({ user, title, lede }: { user: User; title: string; lede: string }) {
+  return <PageHead title={title} lede={lede} aside={<Wallet user={user} />} />;
 }
 
 /** Shown on dashboard pages to anyone who isn't a climber. */
 export function NotAClimber({ user }: { user?: User }) {
   return (
     <div className="login">
-      <h1>Climber dashboard</h1>
+      <PageHead
+        title="Climber dashboard"
+        lede={
+          user
+            ? `This page is for climbers. Your account is for ${user.role === "mod" ? "reviewing disputed clips" : "backing challenges"}.`
+            : "Log in to your climber account to open challenges and run attempts."
+        }
+      />
       {user ? (
-        <>
-          <p className="lede">This page is for climbers. Your account is for {user.role === "mod" ? "reviewing disputed clips" : "backing challenges"}.</p>
-          <Link href={user.role === "mod" ? "/reviews" : "/"} className="btn btn-primary">
-            {user.role === "mod" ? "Go to reviews" : "Go to my home"}
-          </Link>
-        </>
+        <Link href={user.role === "mod" ? "/reviews" : "/"} className="btn btn-primary">
+          {user.role === "mod" ? "Go to reviews" : "Go to my home"}
+        </Link>
       ) : (
-        <>
-          <p className="lede">Log in to your climber account to open challenges and run attempts.</p>
-          <div className="row">
-            <Link href="/login" className="btn btn-primary">
-              Log in
-            </Link>
-            <Link href="/signup/climber" className="btn btn-ghost">
-              Sign up as a climber
-            </Link>
-          </div>
-        </>
+        <div className="row">
+          <Link href="/login" className="btn btn-primary">
+            Log in
+          </Link>
+          <Link href="/signup/climber" className="btn btn-ghost">
+            Sign up as a climber
+          </Link>
+        </div>
       )}
     </div>
   );

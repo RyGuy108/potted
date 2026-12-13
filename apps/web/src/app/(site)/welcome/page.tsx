@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHead } from "@/components/DashHead";
 import { RoleChoice } from "@/components/RoleChoice";
 import { ROLES } from "@/lib/roles";
 import { keeperCodeConfigured } from "@/lib/keeper-code";
@@ -14,9 +15,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   if (as === "mod") {
     return (
       <div className="login">
-        <p className="eyebrow">Welcome, {user.name}</p>
-        <h1>Enter your keeper invite code</h1>
-        <p className="lede">Keepers settle disputed clips. The Potted team gives out invite codes.</p>
+        <PageHead title="Enter your keeper invite code" lede={`Welcome, ${user.name}. Keepers settle disputed clips. The Potted team gives out invite codes.`} />
         <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} keeper={ROLES.mod} only="mod" />
       </div>
     );
@@ -24,18 +23,14 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
   if (climber) {
     return (
       <div className="login">
-        <p className="eyebrow">Welcome, {user.name}</p>
-        <h1>Claim your stream address</h1>
-        <p className="lede">This is the page you share with your viewers.</p>
+        <PageHead title="Claim your stream address" lede={`Welcome, ${user.name}. This is the page you share with your viewers.`} />
         <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} only="streamer" />
       </div>
     );
   }
   return (
     <div className="login">
-      <p className="eyebrow">Welcome, {user.name}</p>
-      <h1>What brings you to the garden?</h1>
-      <p className="lede">Pick one. It decides what you see when you sign in.</p>
+      <PageHead title="What brings you to the garden?" lede={`Welcome, ${user.name}. Pick one. It decides what you see when you sign in.`} />
       <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} keeper={keeperCodeConfigured() ? ROLES.mod : undefined} />
     </div>
   );

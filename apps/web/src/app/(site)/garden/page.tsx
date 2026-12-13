@@ -1,30 +1,28 @@
-import { formatUsd, growthOf } from "@potted/core";
+import { formatUsd } from "@potted/core";
 import Link from "next/link";
-import { CountUp, Scramble } from "@/components/Motion";
 import { GroupedByGame } from "@/components/GroupedByGame";
-import { Beanstalk } from "@/components/Beanstalk";
 import { StatusPill } from "@/components/ChallengeCard";
+import { PotTicket } from "@/components/PotTicket";
+import { Countdown } from "@/components/Live";
 import { SignInPanel } from "@/components/SignInPanel";
+import { PageHead } from "@/components/DashHead";
+import { Figures } from "@/components/Figures";
 import { gameOf } from "@/lib/format";
 import { BadgeGrid } from "@/components/BadgeGrid";
 import { allPointsOf } from "@/lib/points";
-import { LevelCard } from "@/components/LevelCard";
 import { Wallet } from "@/components/Wallet";
-import { badgeMintsOf, bountiesBackedBy, expireBounties, gardenOf, planterActivity, planterStats } from "@/lib/service";
+import { type PlanterStats, badgeMintsOf, bountiesBackedBy, expireBounties, fundersOf, gardenOf, planterActivity, planterStats } from "@/lib/service";
 import { badgeExplorerUrl } from "@/lib/badge-mint";
 import { ledger } from "@/lib/ledger";
 import { currentUser } from "@/lib/session";
 
-/** Every beanstalk a fan has helped grow, across all streamers. */
+/** Every pot a planter has backed, across all climbers, with their level and badges. */
 export default async function Garden() {
   const user = await currentUser();
   if (!user) {
     return (
       <>
-        <p className="eyebrow">
-          <Scramble text="Your garden" />
-        </p>
-        <h1>Sign in to see what you have grown</h1>
+        <PageHead title="Sign in to see what you have grown" />
         <SignInPanel />
       </>
     );
@@ -38,171 +36,177 @@ export default async function Garden() {
   await expireBounties();
   const bounties = bountiesBackedBy(user);
   const myPoints = allPointsOf(user);
+  const growing = garden.plots.filter((p) => p.challenge.status === "open" || p.challenge.status === "locked");
+  const settled = garden.plots.filter((p) => p.challenge.status !== "open" && p.challenge.status !== "locked");
   return (
     <>
-      <div className="row between">
-        <p className="eyebrow">
-          <Scramble text="Your garden" />
-        </p>
-        <Wallet user={user} />
-      </div>
-      <h1>
-        <Scramble text={garden.plots.length === 0 ? "Nothing planted yet" : `${garden.plots.length} planted, ${garden.grown} grown`} duration={900} />
-      </h1>
-
-      <div className="home-top">
-        <LevelCard stats={stats} lively />
-        <div className="card next-up">
-          <p className="eyebrow">
-            <Scramble text="Next up" />
-          </p>
-          {nextBadge ? (
-            <>
-              <h3>
-                <Scramble text={nextBadge.name} />
-              </h3>
-              <p className="muted">{nextBadge.how}.</p>
-            </>
-          ) : (
-            <>
-              <h3>
-                <Scramble text="Every badge earned" />
-              </h3>
-              <p className="muted">Keep the streak going.</p>
-            </>
-          )}
-          <p className="muted small">
-            Growth points: 10 for each challenge you back, 15 more when it is completed, 5 for being first in, 10 for the pledge that reaches the goal.
-            Points do not depend on how much you pledge.
-          </p>
-        </div>
-      </div>
-
-      <section className="stats">
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.backed} duration={650} /></span>
-          <span className="muted small">
-            <Scramble text="challenges backed" />
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.grown} duration={650} /></span>
-          <span className="muted small">
-            <Scramble text="completed by the climber" />
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.firstIn} duration={650} /></span>
-          <span className="muted small">
-            <Scramble text="times first to back" />
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.cloudPushes} duration={650} /></span>
-          <span className="muted small">
-            <Scramble text="pots you took to the clouds" />
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={stats.streamersBacked} duration={650} /></span>
-          <span className="muted small">
-            <Scramble text="climbers backed" />
-          </span>
-        </div>
-        <div className="card stat">
-          <span className="mono"><CountUp value={garden.pledgedMicro} micro format="usd" duration={650} /></span>
-          <span className="muted small">pledged · {formatUsd(garden.returnedMicro)} returned</span>
-        </div>
-      </section>
-
-      <h2>
-        Badges <span className="muted small">{earned} of {stats.badges.length}</span>
-      </h2>
-      <BadgeGrid
-        badges={stats.badges}
-        canMint={ledger().kind === "solana"}
-        onChain={Object.fromEntries(Object.entries(badgeMintsOf(user)).map(([id, m]) => [id, badgeExplorerUrl(m.mint)]))}
+      <PageHead
+        title={garden.plots.length === 0 ? "Nothing planted yet" : `${garden.plots.length} planted, ${garden.grown} grown`}
+        lede="Every pot you have backed, across every climber."
+        aside={<Wallet user={user} />}
       />
 
-      {myPoints.length > 0 && (
-        <>
-          <h2>
-            <Scramble text="Channel points" />
-          </h2>
-          <div className="points-list">
-            {myPoints.map((p) => (
-              <Link key={p.streamer.id} href={`/s/${p.streamer.handle}#points`} className="card points-chip">
-                <strong>
-                  <Scramble text={p.streamer.name} />
-                </strong>
-                <span className="mono">
-                  <CountUp value={p.balance} duration={650} />
-                </span>
-                <span className="muted small">points to spend · {p.earned.toLocaleString()} earned</span>
-              </Link>
+      <Level stats={stats} next={nextBadge} />
+
+      <Figures
+        label="What you have grown"
+        items={[
+          { label: "Backed", value: String(stats.backed), note: "challenges" },
+          { label: "Completed", value: String(stats.grown), note: "by the climber" },
+          { label: "First in", value: String(stats.firstIn) },
+          { label: "To the clouds", value: String(stats.cloudPushes) },
+          { label: "Climbers", value: String(stats.streamersBacked) },
+          { label: "Pledged", value: formatUsd(garden.pledgedMicro), note: `${formatUsd(garden.returnedMicro)} returned` },
+        ]}
+      />
+
+      <section className="desk-section" aria-labelledby="growing-title">
+        <h2 id="growing-title">Growing now</h2>
+        {growing.length === 0 ? (
+          <p className="empty">
+            Nothing growing. Back a challenge on any <Link href="/browse">live stream</Link> and it shows up here.
+          </p>
+        ) : (
+          <div className="pot-grid">
+            {growing.map(({ challenge, streamerName, amountMicro }) => (
+              <PotTicket
+                key={challenge.id}
+                challenge={challenge}
+                climber={streamerName}
+                planters={fundersOf(challenge.id).length}
+                foot={
+                  <>
+                    You put in {formatUsd(amountMicro)} · {challenge.status === "open" ? "pledges close in " : "ends in "}
+                    <Countdown until={challenge.deadline} />
+                  </>
+                }
+              />
             ))}
           </div>
-        </>
+        )}
+      </section>
+
+      {settled.length > 0 && (
+        <section className="desk-section" aria-labelledby="settled-title">
+          <h2 id="settled-title">Settled</h2>
+          <GroupedByGame
+            all={<Settled plots={settled} showGame />}
+            groups={byGame(settled).map(([label, plots]) => ({ label, count: plots.length, node: <Settled plots={plots} /> }))}
+          />
+        </section>
       )}
 
-      {activity.length > 0 && (
-        <>
-          <h2>
-            <Scramble text="Recent activity" />
-          </h2>
-          <div className="card table">
-            {activity.map((row, i) => (
-              <div key={i} className="table-row table-activity">
-                <span className={row.kind === "paid" ? "success" : row.kind === "refunded" ? "warn" : undefined}>{row.text}</span>
-                <Link href={`/c/${row.challenge.id}`}>{row.challenge.title}</Link>
-              </div>
+      <section className="desk-section" aria-labelledby="badges-title">
+        <div className="section-head">
+          <h2 id="badges-title">Badges</h2>
+          <span className="count">
+            {earned} of {stats.badges.length}
+          </span>
+        </div>
+        <BadgeGrid
+          badges={stats.badges}
+          canMint={ledger().kind === "solana"}
+          onChain={Object.fromEntries(Object.entries(badgeMintsOf(user)).map(([id, m]) => [id, badgeExplorerUrl(m.mint)]))}
+        />
+      </section>
+
+      {myPoints.length > 0 && (
+        <section className="desk-section" aria-labelledby="points-title">
+          <h2 id="points-title">Channel points</h2>
+          <ul className="queue">
+            {myPoints.map((p) => (
+              <li key={p.streamer.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">
+                    <Link href={`/s/${p.streamer.handle}#points`}>{p.streamer.name}</Link>
+                  </p>
+                  <p className="queue-meta">{p.earned.toLocaleString()} earned in all</p>
+                </div>
+                <span>
+                  <span className="amt">{p.balance.toLocaleString()}</span> <span className="muted small">to spend</span>
+                </span>
+              </li>
             ))}
-          </div>
-        </>
+          </ul>
+        </section>
       )}
 
       {bounties.length > 0 && (
-        <>
-          <h2>
-            <Scramble text="Your requests" />
-          </h2>
-          <div className="card table">
+        <section className="desk-section" aria-labelledby="requests-title">
+          <h2 id="requests-title">Your requests</h2>
+          <ul className="queue">
             {bounties.map(({ bounty, mineMicro, totalMicro, streamerName }) => (
-              <div key={bounty.id} className="table-row table-activity">
-                <span>
-                  {bounty.text}
-                  <span className="muted small"> · for {streamerName}</span>
-                </span>
-                <span>
-                  <span className="mono"><CountUp value={mineMicro} micro format="usd" duration={650} /></span> of <span className="mono"><CountUp value={totalMicro} micro format="usd" duration={650} /></span> ·{" "}
-                  {bounty.status === "open" ? (
-                    <span className="warn">waiting for {streamerName}</span>
-                  ) : bounty.status === "accepted" ? (
-                    <Link href={`/c/${bounty.challengeId}`} className="success">
-                      taken on: paid when they start
-                    </Link>
-                  ) : (
-                    <span className="muted">{bounty.status === "declined" ? "passed" : "expired"}, returned to you</span>
-                  )}
-                </span>
-              </div>
+              <li key={bounty.id} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">{bounty.text}</p>
+                  <p className="queue-meta">
+                    For {streamerName} · yours {formatUsd(mineMicro)} of {formatUsd(totalMicro)} ·{" "}
+                    {bounty.status === "open" ? (
+                      `waiting for ${streamerName}`
+                    ) : bounty.status === "accepted" ? (
+                      <Link href={`/c/${bounty.challengeId}`}>taken on: paid when they start</Link>
+                    ) : (
+                      `${bounty.status === "declined" ? "passed" : "expired"}, returned to you`
+                    )}
+                  </p>
+                </div>
+                <span className="amt">{formatUsd(totalMicro)}</span>
+              </li>
             ))}
-          </div>
-        </>
+          </ul>
+        </section>
       )}
 
-      <h2>Your plots</h2>
-      {garden.plots.length === 0 ? (
-        <p className="empty">
-          Back a challenge on any <Link href="/browse">live stream</Link> and it shows up here.
-        </p>
-      ) : (
-        <GroupedByGame
-          all={<Plots plots={garden.plots} showGame />}
-          groups={byGame(garden.plots).map(([label, plots]) => ({ label, count: plots.length, node: <Plots plots={plots} /> }))}
-        />
+      {activity.length > 0 && (
+        <section className="desk-section" aria-labelledby="activity-title">
+          <h2 id="activity-title">Recent activity</h2>
+          <ul className="queue">
+            {activity.map((row, i) => (
+              <li key={i} className="queue-row">
+                <div className="queue-what">
+                  <p className="queue-title">{row.text}</p>
+                  <p className="queue-meta">
+                    <Link href={`/c/${row.challenge.id}`}>{row.challenge.title}</Link>
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
+  );
+}
+
+/** The planter's level, how far to the next, and the nearest badge to aim for. */
+function Level({ stats, next }: { stats: PlanterStats; next?: PlanterStats["badges"][number] }) {
+  const { level, xp } = stats;
+  const span = level.next ? level.next.at - level.floor : 1;
+  const ratio = level.next ? Math.min(1, (xp - level.floor) / span) : 1;
+  return (
+    <section className="level" aria-labelledby="level-title">
+      <div className="level-main">
+        <p className="label">Level {level.index + 1}</p>
+        <h2 id="level-title">{level.name}</h2>
+        <div className="bar" role="img" aria-label={`${Math.round(ratio * 100)}% of the way to the next level`}>
+          <span style={{ width: `${ratio * 100}%` }} />
+        </div>
+        <p className="level-points">
+          <span className="amt">{xp.toLocaleString()}</span> growth points
+          {level.next ? ` · ${(level.next.at - xp).toLocaleString()} to ${level.next.name}` : " · top level"}
+          {stats.streakDays > 0 && ` · ${stats.streakDays}-day planting streak`}
+        </p>
+      </div>
+      <div className="level-next">
+        <p className="label">Next badge</p>
+        <p className="level-next-name">{next ? next.name : "Every badge earned"}</p>
+        <p className="section-note">{next ? `${next.how}.` : "Keep the streak going."}</p>
+        <p className="section-note">
+          Growth points: 10 for each challenge you back, 15 more when it is completed, 5 for being first in, 10 for the pledge that reaches the goal. Points do not
+          depend on how much you pledge.
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -218,23 +222,18 @@ function byGame(plots: Plot[]): [string, Plot[]][] {
   return [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 }
 
-function Plots({ plots, showGame = false }: { plots: Plot[]; showGame?: boolean }) {
+/** Settled pots as ledger lines: what it was, its stamp, and what you put in. */
+function Settled({ plots, showGame = false }: { plots: Plot[]; showGame?: boolean }) {
   return (
-    <div className="garden">
+    <div className="ledger">
       {plots.map(({ challenge, streamerName, amountMicro, refunded }) => (
-        <Link key={challenge.id} href={`/c/${challenge.id}`} className="card plot">
-          <Beanstalk stage={growthOf(challenge.totalMicro, challenge.goalMicro).index} size={64} />
-          <div>
-            <div className="meta">
-              {showGame && <span className="tag">{gameOf(challenge).name}</span>}
-              <StatusPill challenge={challenge} />
-            </div>
-            <p className="plot-title">{challenge.title}</p>
-            <p className="muted small">
-              {streamerName} · <span className="mono">{formatUsd(amountMicro)}</span>
-              {refunded ? " back" : ""}
-            </p>
-          </div>
+        <Link key={challenge.id} href={`/c/${challenge.id}`} className="ledger-row">
+          <span className="ledger-what">
+            <span className="ledger-title">{challenge.title}</span>
+            <span className="ledger-meta">{[streamerName, showGame ? gameOf(challenge).name : null, refunded ? "yours came back" : "your pledge"].filter(Boolean).join(" · ")}</span>
+          </span>
+          <StatusPill challenge={challenge} />
+          <span className="amt ledger-amt">{formatUsd(amountMicro)}</span>
         </Link>
       ))}
     </div>
