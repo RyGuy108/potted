@@ -8,7 +8,7 @@
   "side_panel": { "default_path": "panel.html" },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["sidePanel", "storage", "tabs", "cookies"],
-  "host_permissions": ["https://potted-production-25981257.up.railway.app/*", "http://localhost:3000/*"],
+  "host_permissions": ["https://potted-production-25981257.up.railway.app/*"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
 }

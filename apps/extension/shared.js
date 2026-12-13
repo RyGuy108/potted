@@ -14,12 +14,59 @@ export async function getSettings() {
 
 /**
  * The connect page puts the account's token after the # in its address.
- * Returns it only when the address really is this server's connect page.
+ * Returns it only when the address really is this server's connect page
+ * and carries the nonce the panel stored when it opened that page, so a
+ * link from anywhere else cannot sign the extension into another account.
  */
-export function tokenFromConnectUrl(url, base) {
-  if (!url || !url.startsWith(`${base}/ext/connect`)) return null;
-  const match = url.match(/#potted-token=([A-Za-z0-9._-]+)$/);
+export function tokenFromConnectUrl(url, base, nonce) {
+  if (!url || !nonce) return null;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (`${parsed.origin}${parsed.pathname}` !== `${base}/ext/connect`) return null;
+  if (parsed.searchParams.get("nonce") !== nonce) return null;
+  const match = parsed.hash.match(/^#potted-token=([A-Za-z0-9._-]+)$/);
   return match ? match[1] : null;
+}
+
+/**
+ * Starts the connect flow: remembers a fresh nonce for this browser session
+ * and returns the connect page address that carries it.
+ */
+export async function startConnect(base) {
+  const nonce = crypto.randomUUID();
+  await chrome.storage.session.set({ connectNonce: nonce });
+  return `${base}/ext/connect?nonce=${nonce}`;
+}
+
+/**
+ * Keeps the token from a connect page address when it matches the flow the
+ * panel started, then forgets the nonce. Returns the token, or null.
+ */
+export async function takeConnectToken(url) {
+  const { base } = await getSettings();
+  const { connectNonce } = await chrome.storage.session.get("connectNonce");
+  const token = tokenFromConnectUrl(url, base, connectNonce);
+  if (!token) return null;
+  await chrome.storage.session.remove("connectNonce");
+  await chrome.storage.local.set({ token });
+  return token;
+}
+
+/**
+ * Points the extension at another server. The saved token belongs to the
+ * old server, so it is dropped rather than sent to the new one. Returns
+ * whether the address changed.
+ */
+export async function saveBase(next) {
+  const { base } = await getSettings();
+  if (next === base) return false;
+  await chrome.storage.local.set({ base: next });
+  await chrome.storage.local.remove("token");
+  return true;
 }
 
 /** Works out which stream a tab is showing, from its address alone. */
