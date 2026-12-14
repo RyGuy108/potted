@@ -6,7 +6,7 @@ game's tile, in place of the built-in illustration:
     chess.mp4   fortnite.webm   gta6.jpg   cooking.png
 
 Ids are the `id` values in `packages/core/src/conditions.ts` (chess,
-brawlstars, fortnite, steam, gta6, speedrun, minecraft, fitness, cooking,
+brawlstars, fortnite, steam, gta6, speedrun, minecraft, cooking,
 music, art, study, other). Video is tried first (mp4, webm), then images
 (webp, jpg, jpeg, png). Videos play muted on a loop.
 
