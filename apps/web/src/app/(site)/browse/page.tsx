@@ -6,7 +6,8 @@ import { StreamRow } from "@/components/StreamCard";
 import { forYou, trending } from "@/lib/discover";
 import { liveCountsByGame, liveStreams } from "@/lib/service";
 import { currentUser } from "@/lib/session";
-import { type TwitchLiveStream, liveOnTwitch } from "@/lib/twitch-live";
+import { TwitchTile } from "@/components/TwitchTile";
+import { fillFromTwitch, liveOnTwitch } from "@/lib/twitch-live";
 import "./browse.css";
 
 /** Every stream with a live challenge, then every game and stream type. */
@@ -14,10 +15,21 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
   const { surprise } = await searchParams;
   const user = await currentUser();
   const live = liveStreams();
-  const picks = user?.role === "fan" ? forYou(user, live) : [];
   const hot = trending(live);
+  const ownPicks = user?.role === "fan" ? forYou(user, live) : [];
+  // A planter with little history still gets a full row: popular pots first.
+  const picks =
+    ownPicks.length >= 2
+      ? ownPicks
+      : [...ownPicks, ...hot.filter((h) => !ownPicks.some((p) => p.streamer.id === h.streamer.id)).slice(0, 2).map((h) => ({ ...h, reason: "Popular on Potted" }))];
   const counts = liveCountsByGame();
   const onTwitch = await liveOnTwitch();
+  // Rows with few pots are topped up with live Twitch streams, marked as not on Potted.
+  const used = new Set<string>();
+  const pickedGames = [...new Set(picks.map((p) => p.headline.gameId))];
+  const forYouTwitch = fillFromTwitch(onTwitch, { want: 6 - Math.min(picks.length, 4), games: pickedGames, used });
+  const hotTwitch = fillFromTwitch(onTwitch, { want: 6 - Math.min(hot.length, 4), used, topFirst: true });
+  const allTwitch = fillFromTwitch(onTwitch, { want: Math.max(0, 12 - live.length), used });
   // Games with live streams first, then the rest in their usual order.
   const games = [...GAMES].sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
   // Every number here is counted from the live challenges themselves.
@@ -55,29 +67,31 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
             <h2 id="for-you">For you</h2>
             <span className="muted small">From the climbers you follow and back, and the games you play along with</span>
           </div>
-          <StreamRow listings={picks.slice(0, 4)} label="Streams for you" empty="Follow or back a few climbers and streams picked for you show up here." />
+          <StreamRow listings={picks.slice(0, 4)} twitch={forYouTwitch} label="Streams for you" empty="Follow or back a few climbers and streams picked for you show up here." />
         </section>
       )}
 
-      {hot.length > 0 && (
+      {hot.length + hotTwitch.length > 0 && (
         <section className="directory-row" aria-labelledby="trending">
           <div className="section-head">
             <h2 id="trending">Trending</h2>
-            <span className="muted small">Most pledges and new planters in the last hour</span>
+            <span className="muted small">Most pledges and new planters in the last hour{hotTwitch.length > 0 ? ", then the most watched on Twitch" : ""}</span>
           </div>
-          <StreamRow listings={hot.slice(0, 4)} label="Trending streams" empty="" ranked />
+          <StreamRow listings={hot.slice(0, 4)} twitch={hotTwitch} label="Trending streams" empty="" ranked />
         </section>
       )}
 
       <section className="directory-row" aria-labelledby="all-live">
         <div className="section-head">
           <h2 id="all-live">Every live stream</h2>
-          <span className="muted small">{live.length} with a live challenge</span>
+          <span className="muted small">
+            {live.length} with a live challenge{allTwitch.length > 0 ? `, plus ${allTwitch.length} live on Twitch that aren't on Potted yet` : ""}
+          </span>
         </div>
-        {live.length === 0 ? (
+        {live.length === 0 && allTwitch.length === 0 ? (
           <EmptySpot art="can">No challenges are live right now. Streams appear here the moment a climber opens one.</EmptySpot>
         ) : (
-          <StreamRow listings={live} label="All live streams" empty="" />
+          <StreamRow listings={live} twitch={allTwitch} label="All live streams" empty="" />
         )}
       </section>
 
@@ -129,36 +143,6 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
       </section>
     </>
   );
-}
-
-/** A live Twitch stream from a channel not on Potted: what Twitch's directory shows, and a link out. */
-function TwitchTile({ stream }: { stream: TwitchLiveStream }) {
-  return (
-    <li>
-      <a href={stream.url} target="_blank" rel="noopener noreferrer">
-        <span className="twitch-live-name">
-          <strong>{stream.displayName}</strong>
-          <span className="twitch-live-viewers">
-            <span className="live-dot" aria-hidden="true" />
-            {viewerCount(stream.viewers)} watching
-          </span>
-        </span>
-        <span className="twitch-live-title">{stream.title}</span>
-        <span className="twitch-live-foot">
-          <span>{stream.gameName}</span>
-          <span className="twitch-live-out">
-            Watch on Twitch <span aria-hidden="true">↗</span>
-          </span>
-        </span>
-      </a>
-    </li>
-  );
-}
-
-function viewerCount(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
-  return String(n);
 }
 
 /** A die, for the surprise button. */

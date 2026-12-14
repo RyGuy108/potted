@@ -1400,7 +1400,17 @@ export async function signInWith(provider: string, profile: import("./oauth").Pr
   return user;
 }
 
-const RESERVED_HANDLES = new Set(["ryan", "kai", "admin", "potted", "api", "login", "welcome", "dashboard", "garden", "activity", "about"]);
+const RESERVED_HANDLES = new Set(["ryan", "kai", "admin", "potted", "api", "login", "welcome", "dashboard", "garden", "activity", "about", "invite"]);
+
+/** A free stream address to suggest to a new climber: their Twitch name if they signed in with Twitch, else their name. "" when none fits. */
+export function suggestedHandle(user: User): string {
+  const base = (user.profile?.twitch?.login ?? user.name).toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 17);
+  if (base.length < 3) return "";
+  const free = (h: string) => !RESERVED_HANDLES.has(h) && !db().users.some((u) => u.handle === h);
+  if (free(base)) return base;
+  for (let i = 2; i < 100; i++) if (free(`${base}${i}`)) return `${base}${i}`;
+  return "";
+}
 
 /** A new account picks what it is here to do. Climbers also claim their stream's address. */
 /** Checks a stream address and returns it cleaned, or throws. */

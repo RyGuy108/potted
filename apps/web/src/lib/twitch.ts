@@ -124,7 +124,6 @@ const CATEGORY_FOR: Record<string, string> = {
   gta6: "grand-theft-auto-vi",
   brawlstars: "brawl-stars",
   cooking: "food-drink",
-  fitness: "fitness-health",
   study: "software-and-game-development",
   music: "music",
   art: "art",

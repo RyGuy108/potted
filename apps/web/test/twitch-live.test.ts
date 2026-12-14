@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetTwitchCache } from "../src/lib/twitch";
-import { type TwitchLiveStream, liveOnTwitch, pickBoard, resetTwitchLive } from "../src/lib/twitch-live";
+import { type TwitchLiveStream, fillFromTwitch, liveOnTwitch, pickBoard, resetTwitchLive } from "../src/lib/twitch-live";
 import { resetForTests } from "../src/lib/store";
 
 const env = { TWITCH_CLIENT_ID: "id", TWITCH_CLIENT_SECRET: "secret" };
@@ -12,6 +12,7 @@ const s = (login: string, viewers: number, gameName = "Chess"): TwitchLiveStream
   gameName,
   viewers,
   url: `https://www.twitch.tv/${login}`,
+  thumbnail: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-640x360.jpg`,
 });
 const sizes = { top: 2, perGame: 2 };
 
@@ -49,6 +50,7 @@ function fakeTwitch(opts: {
       viewer_count: viewers,
       type: "live",
       tags,
+      thumbnail_url: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-{width}x{height}.jpg`,
     });
     const gameId = new URL(url).searchParams.get("game_id");
     if (!gameId) return Response.json({ data: opts.top.map((t) => row(t.login, t.viewers, t.game)) });
@@ -93,6 +95,7 @@ describe("live on Twitch", () => {
     const byGame = Object.fromEntries(board.rows.map((r) => [r.gameId, r.streams.map((x) => x.login)]));
     expect(byGame).toEqual({ chess: ["magnus"], speedrun: ["starrun", "runner"], minecraft: ["builder"] });
     expect(board.top[0]!.url).toBe("https://www.twitch.tv/famous");
+    expect(board.top[0]!.thumbnail).toBe("https://static-cdn.jtvnw.net/previews-ttv/live_user_famous-640x360.jpg?t=16");
   });
 
   it("leaves out gambling and other flagged channels and fills their places", async () => {
@@ -129,5 +132,21 @@ describe("live on Twitch", () => {
     expect(await liveOnTwitch(undefined, { fetch: globalThis.fetch, env: { ...env, POTTED_TWITCH_LIVE: "off" }, now: Date.now })).toEqual(empty);
     const failing = (async () => new Response("no", { status: 500 })) as typeof globalThis.fetch;
     expect(await liveOnTwitch(undefined, { fetch: failing, env, now: Date.now })).toEqual(empty);
+  });
+
+  it("tops up rows from the fan's games, then the rest, using each channel once", () => {
+    const board = {
+      top: [s("big", 90000, "Just Chatting"), s("big2", 80000, "Just Chatting")],
+      rows: [
+        { gameId: "chess", name: "Chess", streams: [s("c1", 900), s("c2", 800)] },
+        { gameId: "fortnite", name: "Fortnite", streams: [s("f1", 5000, "Fortnite"), s("f2", 4000, "Fortnite")] },
+        { gameId: "music", name: "Music", streams: [s("m1", 300, "Music")] },
+      ],
+    };
+    const used = new Set<string>();
+    expect(fillFromTwitch(board, { want: 3, used, games: ["chess"] }).map((x) => x.login)).toEqual(["c1", "c2", "f1"]);
+    expect(fillFromTwitch(board, { want: 2, used, topFirst: true }).map((x) => x.login)).toEqual(["big", "big2"]);
+    expect(fillFromTwitch(board, { want: 5, used }).map((x) => x.login)).toEqual(["m1", "f2"]);
+    expect(fillFromTwitch(board, { want: 0, used: new Set() })).toEqual([]);
   });
 });

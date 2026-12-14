@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkCode, sendCode } from "../src/lib/email-auth";
-import { DEMO_RESETS, demoSeedMode, ensureDemoSeed, needsFreshLive, rebuildSample } from "../src/lib/demo-seed";
+import { DEMO_RESETS, KEPT_ACCOUNT_CLEANUPS, clearKeptAccount, demoSeedMode, ensureDemoSeed, needsFreshLive, rebuildSample } from "../src/lib/demo-seed";
 import { DEMO_LOGINS, isSampleId } from "../src/lib/sample-data";
 import * as service from "../src/lib/service";
 import { db, resetForTests } from "../src/lib/store";
@@ -16,7 +16,7 @@ describe("demo seed", () => {
     process.env.POTTED_DEMO_SEED = "on";
     await ensureDemoSeed(() => {});
     const state = db();
-    expect(state.demoResets).toEqual([...DEMO_RESETS]);
+    expect(state.demoResets).toEqual([...DEMO_RESETS, ...KEPT_ACCOUNT_CLEANUPS]);
     const moss = service.getUser("u_s_moss")!;
     expect(moss.profile?.history?.length).toBeGreaterThan(10);
     expect(service.climberStats(moss).total).toBeGreaterThan(15);
@@ -38,11 +38,46 @@ describe("demo seed", () => {
     expect(db().pledges.length).toBeLessThan(pledges);
 
     // A server that loaded the sample before resets existed runs the reset once on its next check.
-    delete db().demoResets;
+    db().demoResets = [...KEPT_ACCOUNT_CLEANUPS];
     await ensureDemoSeed(() => {});
-    expect(db().demoResets).toEqual([...DEMO_RESETS]);
+    expect(db().demoResets).toEqual([...KEPT_ACCOUNT_CLEANUPS, ...DEMO_RESETS]);
     expect(service.getUser("u_s_moss")?.settings?.twitchChannel).toBe("psychedterror");
     expect(db().challenges.some((c) => db().sample!.challengeIds.includes(c.id) && c.status === "open")).toBe(true);
+  });
+
+  it("takes a tester's sign-ins, photo and Twitch off the demo climber once, keeping the sample", async () => {
+    process.env.POTTED_DEMO_SEED = "on";
+    await ensureDemoSeed(() => {});
+    const state = db();
+    const moss = service.getUser("u_s_moss")!;
+    const history = moss.profile?.history?.length ?? 0;
+    // A tester connected their Twitch to Moss.
+    Object.assign(moss, {
+      identities: [{ provider: "twitch", subject: "123" }],
+      email: "someone@example.com",
+      emailVerified: true,
+      settings: { ...moss.settings, twitchChannel: "psychedterror" },
+      profile: { ...moss.profile, avatarUrl: "https://example.com/me.png", source: "twitch", bio: "mine", twitch: { subject: "123", login: "psychedterror", syncedAt: 1, schedule: [], history: [] } },
+    });
+    state.demoResets = [...DEMO_RESETS];
+    const logs: string[] = [];
+    await ensureDemoSeed((line) => logs.push(line));
+    const after = service.getUser("u_s_moss")!;
+    expect(after.identities).toEqual([]);
+    expect(after.email).toBeUndefined();
+    expect(after.settings?.twitchChannel).toBe("");
+    expect(after.profile?.avatarUrl).toBeUndefined();
+    expect(after.profile?.twitch).toBeUndefined();
+    expect(after.profile?.bio).not.toBe("mine");
+    expect(after.profile?.history?.length).toBe(history);
+    expect(after.handle).toBe("mossbyte");
+    expect(db().demoResets).toEqual([...DEMO_RESETS, ...KEPT_ACCOUNT_CLEANUPS]);
+    expect(logs.some((l) => l.startsWith("cleared the demo climber"))).toBe(true);
+    // It runs once: a second check leaves a new connection alone.
+    after.settings!.twitchChannel = "later";
+    await ensureDemoSeed(() => {});
+    expect(service.getUser("u_s_moss")!.settings?.twitchChannel).toBe("later");
+    expect(clearKeptAccount({ ...state, users: [] })).toBe(false);
   });
 
   it("is on by default only on Railway production", () => {
@@ -77,7 +112,9 @@ describe("demo seed", () => {
     expect(db().sample!.challengeIds.length).toBeGreaterThan(live.length);
 
     process.env.POTTED_DEMO_SEED = "remove";
-    await ensureDemoSeed(() => {});
+    const lines: string[] = [];
+    await ensureDemoSeed((line) => lines.push(line));
+    expect(lines.join("\n")).toMatch(/removed the demo sample .*backup at .*pre-purge-demo-remove\.json/);
     expect(db().sample).toBeUndefined();
     expect(db().users.some((u) => isSampleId(u.id))).toBe(false);
     expect(db().challenges.some((c) => isSampleId(c.streamerId))).toBe(false);

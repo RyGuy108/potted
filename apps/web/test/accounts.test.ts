@@ -488,3 +488,27 @@ describe("email-based account matching", () => {
     expect(google.identities).toHaveLength(2);
   });
 });
+
+describe("streamer sign-up from an invite", () => {
+  it("suggests a free stream address from the Twitch login or the name", async () => {
+    const kira = await service.signInWith("twitch", { subject: "t-50", name: "Kira Plays!", login: "kiraplays" });
+    expect(service.suggestedHandle(kira)).toBe("kiraplays");
+    const taken = await service.signInWith("twitch", { subject: "t-51", name: "Other", login: "otherone" });
+    await service.chooseRole(taken, "streamer", "kiraplays");
+    expect(service.suggestedHandle(kira)).toBe("kiraplays2");
+    const email = await service.signInWith("google", { subject: "g-50", name: "Jo Bo", email: "jo@gmail.com", emailVerified: true });
+    expect(service.suggestedHandle(email)).toBe("jobo");
+    const short = await service.signInWith("google", { subject: "g-51", name: "Al", email: "al@gmail.com", emailVerified: true });
+    expect(service.suggestedHandle(short)).toBe("");
+    const reserved = await service.signInWith("google", { subject: "g-52", name: "Invite", email: "inv@gmail.com", emailVerified: true });
+    expect(service.suggestedHandle(reserved)).toBe("invite2");
+  });
+
+  it("links the Twitch channel when a Twitch sign-up becomes a climber, without the fuller sync", async () => {
+    const kira = await service.signInWith("twitch", { subject: "t-60", name: "KiraPlays", login: "kiraplays" });
+    expect(service.streamerByChannel("twitch", "kiraplays")).toBeUndefined();
+    await service.chooseRole(kira, "streamer", service.suggestedHandle(kira));
+    expect(kira.handle).toBe("kiraplays");
+    expect(service.streamerByChannel("twitch", "kiraplays")?.id).toBe(kira.id);
+  });
+});

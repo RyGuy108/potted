@@ -7,8 +7,9 @@ import { listStreamers, settingsOf } from "./service";
  * that have not joined Potted. One row of Twitch's most watched streams
  * overall, then a row for each Potted game and stream type. It shows only
  * what Twitch's public directory shows (name, title, game, viewers) and links
- * out to the channel on Twitch. No player, no thumbnails, no pages or pledges
- * in their name: those wait until the streamer joins and links their channel.
+ * out to the channel on Twitch, with Twitch's own live preview picture. No
+ * player, no pages or pledges in their name: those wait until the streamer
+ * joins and links their channel.
  *
  * POTTED_TWITCH_LIVE=off hides it. Otherwise it is on wherever the Twitch
  * keys are set.
@@ -22,6 +23,8 @@ export interface TwitchLiveStream {
   gameName: string;
   viewers: number;
   url: string;
+  /** Twitch's live preview picture of the stream, 640 by 360. */
+  thumbnail: string;
 }
 
 export interface TwitchLiveRow {
@@ -54,13 +57,19 @@ export const TWITCH_FOR_GAME: Record<string, { categories: string[]; match?: Reg
   gta6: { categories: ["Grand Theft Auto VI", "Grand Theft Auto V"] },
   speedrun: { categories: ["Super Mario 64", "Celeste", "Hollow Knight", "Minecraft"], match: /speed ?run/i },
   minecraft: { categories: ["Minecraft"] },
-  fitness: { categories: ["Fitness & Health"] },
   cooking: { categories: ["Food & Drink"] },
   music: { categories: ["Music"] },
   art: { categories: ["Art", "Makers & Crafting"] },
   study: { categories: ["Software and Game Development", "Science & Technology"] },
   other: { categories: ["IRL", "Travel & Outdoors"] },
 };
+
+/** Formats a viewer count: 950, 12.4K, 1.2M. */
+export function viewerCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(n);
+}
 
 /** Content labels and categories Potted doesn't send fans to. */
 const BLOCKED_LABELS = new Set(["Gambling", "SexualThemes", "DrugsIntoxication", "ViolentGraphic"]);
@@ -132,9 +141,10 @@ interface HelixStream {
   viewer_count: number;
   type: string;
   tags: string[] | null;
+  thumbnail_url: string;
 }
 
-function toStream(s: HelixStream): RawStream {
+function toStream(s: HelixStream, at: number): RawStream {
   return {
     login: s.user_login,
     userId: s.user_id,
@@ -143,6 +153,8 @@ function toStream(s: HelixStream): RawStream {
     gameName: s.game_name,
     viewers: s.viewer_count,
     url: `https://www.twitch.tv/${s.user_login}`,
+    // Twitch caches previews; the stamp asks for a fresh frame each time the list is read.
+    thumbnail: `${(s.thumbnail_url ?? "").replace("{width}", "640").replace("{height}", "360")}?t=${Math.floor(at / 60_000)}`,
     tags: s.tags ?? [],
   };
 }
@@ -159,7 +171,7 @@ async function readDirectory(deps: Deps): Promise<Directory> {
     helix<HelixStream>("streams?type=live&first=40", deps),
     ...gameIds.ids.map((game) => helix<HelixStream>(`streams?game_id=${game.id}&type=live&first=${deep.has(game.name.toLowerCase()) ? 100 : 20}`, deps)),
   ]);
-  const live = (list: HelixStream[]) => list.filter((s) => s.type === "live" && !BLOCKED_CATEGORIES.has((s.game_name ?? "").toLowerCase())).map(toStream);
+  const live = (list: HelixStream[]) => list.filter((s) => s.type === "live" && !BLOCKED_CATEGORIES.has((s.game_name ?? "").toLowerCase())).map((s) => toStream(s, deps.now()));
   const byCategory = new Map<string, RawStream[]>();
   gameIds.ids.forEach((game, i) => byCategory.set(game.name.toLowerCase(), live(lists[i] ?? [])));
   return { at: deps.now(), top: live(top ?? []), byCategory };
@@ -220,6 +232,34 @@ export async function liveOnTwitch(sizes = { top: 8, perGame: 6 }, deps: Deps = 
     console.warn("Twitch live list failed:", err instanceof Error ? err.message : err);
     return EMPTY;
   }
+}
+
+/**
+ * Live Twitch streams to top up a Browse row that has few pots: from the
+ * fan's games first when given, else Twitch's most watched (topFirst) or the
+ * game rows. Skips channels in `used` and adds the ones it picks, so a
+ * channel fills one row only.
+ */
+export function fillFromTwitch(
+  board: TwitchLiveBoard,
+  opts: { want: number; used: Set<string>; games?: string[]; topFirst?: boolean },
+): TwitchLiveStream[] {
+  if (opts.want <= 0) return [];
+  const games = new Set(opts.games ?? []);
+  const fromGames = board.rows.filter((r) => games.has(r.gameId)).flatMap((r) => r.streams);
+  const others = board.rows.filter((r) => !games.has(r.gameId));
+  // Take turns across the other games so one game can't fill the row.
+  const turns: TwitchLiveStream[] = [];
+  for (let i = 0; others.some((r) => r.streams[i]); i++) for (const r of others) if (r.streams[i]) turns.push(r.streams[i]!);
+  const order = opts.topFirst ? [...fromGames, ...board.top, ...turns] : [...fromGames, ...turns, ...board.top];
+  const out: TwitchLiveStream[] = [];
+  for (const s of order) {
+    if (out.length >= opts.want) break;
+    if (opts.used.has(s.login)) continue;
+    opts.used.add(s.login);
+    out.push(s);
+  }
+  return out;
 }
 
 /** For tests. */
