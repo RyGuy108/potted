@@ -1,6 +1,7 @@
 import { formatUsd } from "@potted/core";
 import Link from "next/link";
 import { type ClimberRow, type PlanterRow, climberBoard, planterBoard } from "@/lib/leaderboard";
+import { LEVELS } from "@/lib/planter-stats";
 import { currentUser } from "@/lib/session";
 import { Spot } from "@/components/Spot";
 import "../browse/browse.css";
@@ -51,6 +52,7 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
         signedIn={Boolean(user)}
         role={user?.role}
       />
+      {board === "planters" && <LevelTrack current={(mine as PlanterRow | undefined)?.level.index} />}
 
       {rows.length === 0 ? (
         <p className="empty">Nobody on this board yet.</p>
@@ -123,6 +125,20 @@ export default async function Leaderboard({ searchParams }: { searchParams: Prom
         </table>
       )}
     </>
+  );
+}
+
+/** The planter levels in order, with the XP each starts at; yours is marked. */
+function LevelTrack({ current }: { current?: number }) {
+  return (
+    <ol className="lb-levels" aria-label="Planter levels">
+      {LEVELS.map((l, i) => (
+        <li key={l.name} className={i === current ? "on" : undefined} aria-current={i === current ? "step" : undefined}>
+          <span className="lb-level-name">{l.name}</span>
+          <span className="lb-level-at mono">{xp(l.at)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

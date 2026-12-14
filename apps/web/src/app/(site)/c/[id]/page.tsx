@@ -275,7 +275,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                   </div>
                 </dl>
               </div>
-              {open && (canBack || !user || owner) && (
+              {((open && (canBack || !user)) || (live && owner)) && (
                 <div className="ticket-stub">
                   {canBack && user && (
                     <>

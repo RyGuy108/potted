@@ -26,7 +26,8 @@ export interface CarouselStream {
 const pageOf = (s: CarouselStream) => s.twitch?.url ?? `/s/${s.handle}`;
 
 /**
- * Live streams on a turning ring, the one rotating display on the site. The card in front is named underneath,
+ * Live streams on a turning ring, the one rotating display on the site. It
+ * stops on keyboard focus, on touch, or with its Pause button. The card in front is named underneath,
  * with a link to it; clicking the front card opens the stream, clicking
  * another turns it to the front. A plain list of links is there for screen
  * readers and keyboards.
@@ -34,33 +35,51 @@ const pageOf = (s: CarouselStream) => s.twitch?.url ?? `/s/${s.handle}`;
 export function LiveCarousel({ streams, label, ranked = false }: { streams: CarouselStream[]; label: string; ranked?: boolean }) {
   const router = useRouter();
   const [active, setActive] = useState(0);
+  // The ring stops while it has keyboard focus, after a touch, or when paused.
+  const [held, setHeld] = useState(false);
+  const [focused, setFocused] = useState(false);
   const front = streams[active] ?? streams[0]!;
   return (
     <div className="live-carousel">
       <div className="live-carousel-ring">
-        <CircularCarousel
-          items={streams.map((s) => ({ src: s.src, alt: `${s.streamer}: ${s.title}`, title: s.title, subtitle: s.streamer }))}
-          preset="cylinder"
-          intro="rise"
-          cardWidth={340}
-          aspectRatio={1.5}
-          gap={22}
-          speed={9}
-          tilt={-6}
-          depthFade={0.7}
-          fadeColor="#17120e"
-          innerShade={0.75}
-          cornerRadius={6}
-          onChange={setActive}
-          onItemClick={(_item, index) => {
-            if (index !== active) return;
-            const s = streams[index]!;
-            if (s.twitch) window.open(s.twitch.url, "_blank", "noopener,noreferrer");
-            else router.push(pageOf(s));
+        <div
+          className="live-carousel-stage"
+          onFocus={() => setFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
           }}
-        />
+          onPointerDown={(e) => {
+            if (e.pointerType !== "mouse") setHeld(true);
+          }}
+        >
+          <CircularCarousel
+            items={streams.map((s) => ({ src: s.src, alt: `${s.streamer}: ${s.title}`, title: s.title, subtitle: s.streamer }))}
+            preset="cylinder"
+            intro="rise"
+            autoplay={held || focused ? "off" : "drift"}
+            cardWidth={340}
+            aspectRatio={1.5}
+            gap={22}
+            speed={9}
+            tilt={-6}
+            depthFade={0.7}
+            fadeColor="#17120e"
+            innerShade={0.75}
+            cornerRadius={6}
+            onChange={setActive}
+            onItemClick={(_item, index) => {
+              if (index !== active) return;
+              const s = streams[index]!;
+              if (s.twitch) window.open(s.twitch.url, "_blank", "noopener,noreferrer");
+              else router.push(pageOf(s));
+            }}
+          />
+        </div>
+        <button type="button" className="btn btn-ghost live-carousel-pause" aria-label={`${held ? "Play" : "Pause"} ${label.toLowerCase()}`} onClick={() => setHeld((h) => !h)}>
+          {held ? "Play" : "Pause"}
+        </button>
       </div>
-      <div className="live-carousel-caption" aria-live="polite">
+      <div className="live-carousel-caption">
         <div className="live-carousel-text">
           <p className="live-carousel-meta">
             {ranked && !front.twitch && <span className="live-carousel-rank">#{active + 1}</span>}

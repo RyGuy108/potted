@@ -56,7 +56,6 @@
   /* Teal: the third accent. Highlights, what is new or featured, and the
      drawings. Never a state colour. */
   --teal: #6cc4bd;
-  --teal-ink: #1d5c57;
   --teal-soft: rgba(108, 196, 189, 0.15);
 
   /* Type. Big Shoulders is the printed face: amounts and page titles. */
@@ -272,14 +271,6 @@ hr {
   color: var(--stone-muted);
 }
 
-/* Kept quiet until each page drops its label-above-heading. */
-.eyebrow {
-  margin: 0 0 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--stone-muted);
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -407,6 +398,7 @@ hr {
 
 .search input {
   width: 100%;
+  max-width: none;
   min-height: 36px;
   padding-left: 34px;
   font-size: 0.875rem;
@@ -508,6 +500,24 @@ hr {
 
 .site-footer-row a:hover {
   color: var(--stone);
+}
+
+/* Between phone and wide desktop, a signed-in climber's stubs and session
+   leave no room for search, so it takes its own row under them. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .masthead-row {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .session {
+    margin-left: auto;
+  }
+  .search {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 960px) {

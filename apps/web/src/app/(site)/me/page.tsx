@@ -114,6 +114,14 @@ function planterEntries(user: User): Entry[] {
       href: "/garden",
       value: growing.length ? formatUsd(growingMicro) : undefined,
     },
+    ...growing.slice(0, 3).map((p) => ({
+      id: `pot-${p.challenge.id}`,
+      label: p.challenge.status === "locked" ? "Attempt on" : "Growing",
+      title: p.challenge.title,
+      note: `${p.streamerName} · ${gameOf(p.challenge).name} · your pledge`,
+      href: `/c/${p.challenge.id}`,
+      value: formatUsd(p.amountMicro),
+    })),
     {
       id: "live",
       label: "Browse",

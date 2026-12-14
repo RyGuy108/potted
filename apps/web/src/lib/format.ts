@@ -49,6 +49,20 @@ export function tierLabel(challenge: Challenge): string {
   return tierOf(challenge.condition.kind) === "data" ? "Data-verified" : "Clip + dispute window";
 }
 
+/** How long ago, as "3h ago". Relative, so a server in another time zone can't shift the day. */
+export function timeAgo(at: number, now = Date.now()): string {
+  const mins = Math.round((now - at) / 60_000);
+  if (mins < 60) return `${Math.max(1, mins)}m ago`;
+  const hours = Math.round(mins / 60);
+  return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
+}
+
+/** The absolute moment in UTC, as "Dec 13, 2026, 21:04 UTC", so the server's time zone can't shift it. */
+export function utcStamp(at: number): string {
+  const d = new Date(at).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return `${d} UTC`;
+}
+
 export function clock(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
