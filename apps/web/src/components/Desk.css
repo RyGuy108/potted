@@ -858,3 +858,20 @@ main > .desk-section {
 .settings-notice {
   border-left-color: var(--wood);
 }
+
+/* Delete account: one field and one danger button, kept apart from Save. */
+.settings-delete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.settings-delete label {
+  flex: 1 1 220px;
+}
+
+.settings-delete .settings-warning {
+  flex-basis: 100%;
+  margin: 0;
+}

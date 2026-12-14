@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { isDeleted } from "./delete-account";
 import { getUser } from "./service";
 import { type User, sessionSecret } from "./store";
 
@@ -56,14 +57,20 @@ export function readExtToken(token: string | undefined | null, now = Date.now())
  * is the session cookie, sent by the browser or read by the extension.
  */
 export function extTokenFromSession(cookieValue: string | undefined | null): { token: string; user: User } | undefined {
-  const user = getUser(readSessionToken(cookieValue ?? undefined));
+  const user = activeUser(readSessionToken(cookieValue ?? undefined));
   return user ? { token: extToken(user.id), user } : undefined;
 }
 
 export const SESSION_COOKIE = COOKIE;
 
+/** The signed-in user, unless the account was deleted (its old cookies and tokens stop working). */
+export function activeUser(id: string | undefined): User | undefined {
+  const user = getUser(id);
+  return user && !isDeleted(user) ? user : undefined;
+}
+
 export async function currentUser(): Promise<User | undefined> {
-  return getUser(readSessionToken((await cookies()).get(COOKIE)?.value));
+  return activeUser(readSessionToken((await cookies()).get(COOKIE)?.value));
 }
 
 export async function startSession(userId: string): Promise<void> {

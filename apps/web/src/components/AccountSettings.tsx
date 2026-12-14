@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { DeleteAccount } from "./DeleteAccount";
 import { EmailSignIn } from "./EmailSignIn";
 import { Avatar } from "./Avatar";
 import "./Desk.css";
@@ -117,6 +118,7 @@ export function AccountSettings({
     ["connections", "Connected accounts", "02"],
     ...(streamer ? [["broadcasts", "Schedule & streams", "03"]] : []),
     ["preferences", "Preferences", streamer ? "04" : "03"],
+    ["delete", "Delete account", streamer ? "05" : "04"],
   ];
   return (
     <div className="account-settings">
@@ -644,6 +646,7 @@ export function AccountSettings({
             </div>
           )}
         </section>
+        <DeleteAccount streamer={streamer} />
         <div className="settings-save">
           <span
             role={result?.ok === false ? "alert" : "status"}

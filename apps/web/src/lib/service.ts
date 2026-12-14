@@ -23,6 +23,7 @@ import {
   refundReason,
   toMicro,
 } from "@potted/core";
+import { isDeleted } from "./delete-account";
 import { keeperCodeConfigured, keeperCodeOk } from "./keeper-code";
 import { planterStats } from "./planter-stats";
 import { type Deps as CoordinatorDeps, type PledgeFacts, type RecapFacts, commentOnPledge, defaultDeps as coordinatorDeps, draftRecap, usesGrok } from "@potted/coordinator";
@@ -76,7 +77,7 @@ export function getUser(id: string | undefined): User | undefined {
 }
 
 export function getStreamer(handle: string): User | undefined {
-  return db().users.find((u) => u.role === "streamer" && u.handle === handle.toLowerCase());
+  return db().users.find((u) => u.role === "streamer" && u.handle === handle.toLowerCase() && !isDeleted(u));
 }
 
 const CHANNEL_KEYS = { twitch: "twitchChannel", youtube: "youtubeChannel", kick: "kickChannel" } as const;
