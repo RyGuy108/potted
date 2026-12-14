@@ -894,7 +894,8 @@ const CircularCarousel = ({
           </span>
         </div>
       )}
-      <div className="circular-carousel__live" aria-live="polite" aria-atomic="true">
+      {/* Announce the front card only while the ring stands still, so a turning ring stays quiet. */}
+      <div className="circular-carousel__live" aria-live={settings.autoplay === 'off' ? 'polite' : 'off'} aria-atomic="true">
         {`${label}, ${active + 1} of ${count}`}
       </div>
     </div>

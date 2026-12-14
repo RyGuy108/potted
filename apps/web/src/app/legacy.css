@@ -846,10 +846,6 @@ textarea:focus-visible {
   font-size: 1.05rem;
 }
 
-.row.between > .eyebrow {
-  margin: 0;
-}
-
 .connect .row input {
   flex: 1;
   min-width: 0;

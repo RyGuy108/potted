@@ -47,7 +47,7 @@ export function RunTicket({ challenge: c, rehearsal }: { challenge: Challenge; r
             <ActionButton action={lockAction.bind(null, c.id)} confirm="Close pledging and start the attempt?">
               Start attempt
             </ActionButton>
-            <ActionButton action={cancelAction.bind(null, c.id)} variant="ghost" confirm="Cancel this challenge and refund every fan?">
+            <ActionButton action={cancelAction.bind(null, c.id)} variant="danger" confirm="Cancel this challenge and refund every fan?">
               Cancel and refund
             </ActionButton>
           </>
@@ -68,7 +68,7 @@ export function RunTicket({ challenge: c, rehearsal }: { challenge: Challenge; r
                 </ActionButton>
               </div>
             )}
-            <ActionButton action={cancelAction.bind(null, c.id)} variant="ghost" confirm="Give up on this attempt and refund every fan?">
+            <ActionButton action={cancelAction.bind(null, c.id)} variant="danger" confirm="Give up on this attempt and refund every fan?">
               Give up and refund
             </ActionButton>
           </>

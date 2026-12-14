@@ -1,6 +1,7 @@
 import { formatUsd } from "@potted/core";
 import Link from "next/link";
 import { endCampaignAction } from "@/app/actions";
+import { timeAgo } from "@/lib/format";
 import { explorerTxUrl, isSimTx } from "@/lib/ledger";
 import { type PayoutRow, activeCampaign, campaignStats, campaignsOf, payoutsFor } from "@/lib/service";
 import type { User } from "@/lib/store";
@@ -130,7 +131,7 @@ export function PayoutsPanel({ user }: { user: User }) {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={`${r.kind}-${r.at}-${i}`}>
-                  <td className="muted">{new Date(r.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</td>
+                  <td className="muted">{timeAgo(r.at)}</td>
                   <td>{r.href ? <Link href={r.href}>{r.label}</Link> : r.label}</td>
                   <td className="muted">{KIND[r.kind]}</td>
                   <td className="num amt">{formatUsd(r.amountMicro)}</td>

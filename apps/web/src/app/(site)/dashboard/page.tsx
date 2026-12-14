@@ -149,7 +149,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                     </p>
                   </div>
                   <div className="row">
-                    <Link href={`/dashboard?bounty=${b.id}#new`} className="btn btn-primary">
+                    <Link href={`/dashboard?bounty=${b.id}#new`} className="btn btn-ghost">
                       Take it on
                     </Link>
                     <ActionButton action={declineBountyAction.bind(null, b.id)} variant="ghost" confirm="Pass on this request and refund every fan who funded it?">
@@ -178,7 +178,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   </p>
                 </div>
                 <div className="row">
-                  <Link href={`/dashboard?use=${s.id}#new`} className="btn btn-primary">
+                  <Link href={`/dashboard?use=${s.id}#new`} className="btn btn-ghost">
                     Use this
                   </Link>
                   <ActionButton action={dismissSuggestionAction.bind(null, s.id)} variant="ghost">

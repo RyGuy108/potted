@@ -1,7 +1,7 @@
 import { type Challenge, formatUsd } from "@potted/core";
 import Link from "next/link";
 import { runAgainAction } from "@/app/actions";
-import { gameOf, splitText } from "@/lib/format";
+import { gameOf, splitText, timeAgo } from "@/lib/format";
 import { challengeStats } from "@/lib/service";
 import { ActionButton } from "./ActionButton";
 import { StatusPill } from "./ChallengeCard";
@@ -14,7 +14,7 @@ import { StatusPill } from "./ChallengeCard";
 export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId: string }) {
   const stats = challengeStats(c, userId);
   const paid = c.status === "paid";
-  const when = new Date(c.settledAt ?? c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const when = timeAgo(c.settledAt ?? c.createdAt);
   const meta = [
     gameOf(c).name,
     when,

@@ -44,6 +44,39 @@
   background: var(--leaf);
 }
 
+/* The level ladder: every planter level in one row, yours marked by a leaf rule. */
+.lb-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  max-width: 820px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-levels li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 10px 0;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+  color: var(--stone-muted);
+}
+
+.lb-levels li.on {
+  border-top-color: var(--leaf);
+  color: var(--stone);
+}
+
+.lb-level-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lb-level-at {
+  font-size: 0.75rem;
+}
+
 .lb-table {
   width: 100%;
   margin-top: 40px;

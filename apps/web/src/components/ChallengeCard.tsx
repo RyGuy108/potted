@@ -1,6 +1,6 @@
 import { type Challenge, formatUsd } from "@potted/core";
 import Link from "next/link";
-import { STATUS_LABEL, gameOf } from "@/lib/format";
+import { STATUS_LABEL, gameOf, timeAgo } from "@/lib/format";
 import { Countdown } from "./Live";
 import { fundersOf, getUser } from "@/lib/service";
 import { PotTicket } from "./PotTicket";
@@ -33,7 +33,7 @@ export function ChallengeCard({ challenge, showStreamer = false }: { challenge: 
 
 /** A settled challenge as one line of the ledger: its stamp, what it was, and the amount. */
 export function SettledRow({ challenge, climber }: { challenge: Challenge; climber?: string }) {
-  const when = new Date(challenge.settledAt ?? challenge.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const when = timeAgo(challenge.settledAt ?? challenge.createdAt);
   return (
     <Link href={`/c/${challenge.id}`} className="ledger-row">
       <span className="ledger-what">

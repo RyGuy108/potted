@@ -6,9 +6,9 @@ import { svgString } from "@/lib/svg-string";
 
 /**
  * A live stream's card as an SVG image: the game's illustration, the live
- * badge, and what is riding on the stream. The site itself no longer draws
- * it, since browse lists pots as tickets; it stays so links from outside
- * the site to /api/stream-card/<handle> keep working.
+ * badge, and what is riding on the stream. Browse uses it as the card
+ * image on the live ring (StreamRow in components/StreamCard.tsx), and links
+ * from outside the site to /api/stream-card/<handle> keep working.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;

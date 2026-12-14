@@ -45,7 +45,7 @@ Older names (`--blue`, `--green`, `--gold`, `--glass` and the rest) are aliases 
 | --- | --- |
 | Page title, lede and one side item | `PageHead` (`components/DashHead.tsx`), with `art` for a drawing. `DashHead` adds the wallet for climbers. |
 | A drawing | `Spot` (`components/Spot.tsx`): sprout, ask, flag, jar, trophy, stamp, mic, seeds, lens, coins, receipt, screen, can. `EmptySpot` for an empty state, `.with-spot` on a section heading. |
-| Live streams on Browse | `StreamRow`: the turning ring (`LiveCarousel`) from three streams up, tickets below that |
+| Live streams on Browse | `StreamRow`: the turning ring (`LiveCarousel`) from three streams up, tickets below that. The ring stops on keyboard focus, on touch, or with its Pause button, and announces the front card only while still |
 | Two to four headline numbers | `Figures` |
 | A live pot | `PotTicket` with its `StalkGauge`. Climber's own running pots: `RunTicket`. |
 | A settled pot | `.ledger-row` (`PastRow` on the dashboard) with a `.stamp-paid` or `.stamp-refunded` |
