@@ -84,8 +84,13 @@ function userView(user: User) {
 }
 
 export async function handleExt(method: string, path: string[], query: URLSearchParams, body: Record<string, unknown>, token: string | null): Promise<ApiResult> {
+  return handleExtAs(method, path, query, body, activeUser(readExtToken(token)));
+}
+
+/** The same API for a caller already known some other way, such as the OBS dock's link. */
+export async function handleExtAs(method: string, path: string[], query: URLSearchParams, body: Record<string, unknown>, user: User | undefined): Promise<ApiResult> {
   try {
-    return await route(method, path, query, body, activeUser(readExtToken(token)));
+    return await route(method, path, query, body, user);
   } catch (error) {
     if (error instanceof ApiError) return { status: error.status, json: { error: error.message } };
     // Service errors are written for people: wrong role, over the limit, already settled.

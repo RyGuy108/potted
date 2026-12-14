@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { resetDockKey } from "@/lib/dock";
 import { checkCode, sendCode } from "@/lib/email-auth";
 import { cloneVoice, deleteVoice } from "@/lib/elevenlabs";
 import * as service from "@/lib/service";
@@ -408,4 +409,9 @@ export async function startCampaignAction(name: string, goalUsd: string): Promis
 
 export async function endCampaignAction(campaignId: string): Promise<ActionResult> {
   return run(async () => service.endCampaign(await requireUser(), String(campaignId)));
+}
+
+/** A new OBS dock link; the old one stops working. */
+export async function newDockLinkAction(): Promise<ActionResult> {
+  return run(async () => resetDockKey(await requireUser()));
 }

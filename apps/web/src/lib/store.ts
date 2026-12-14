@@ -166,6 +166,8 @@ export interface User {
   onboarded?: boolean;
   /** Awards this user has already been told about, so each is announced once. */
   awarded?: { badges: string[]; level: number; milestones: string[] };
+  /** Climbers only: the secret in their OBS control dock link. A new one turns the old link off. */
+  dockKey?: string;
 }
 
 export type EventType = "created" | "pledged" | "locked" | "claimed" | "disputed" | "paid" | "failed" | "refunded" | "milestone" | "recap" | "bounty" | "redeemed" | "gift" | "charity" | "comment";
