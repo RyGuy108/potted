@@ -96,14 +96,6 @@ const ART: Record<string, ReactNode> = {
       ))}
     </g>
   ),
-  fitness: (
-    <g>
-      <path d="M50 150 q160 -90 320 0 M50 128 q160 -84 320 0 M50 106 q160 -78 320 0" {...line} stroke={L} opacity="0.35" />
-      <path d="M80 86 h60 l14 -26 18 52 16 -40 12 14 h130" {...line} stroke={G} strokeWidth="4" />
-      <circle cx="330" cy="86" r="6" fill={G} />
-      <text x="84" y="50" fontFamily="monospace" fontSize="15" fill={W}>5.0 km</text>
-    </g>
-  ),
   cooking: (
     <g>
       <ellipse cx="200" cy="112" rx="62" ry="16" fill="#2a221b" stroke={W} strokeWidth="3" />

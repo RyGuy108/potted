@@ -57,7 +57,6 @@ export const TWITCH_FOR_GAME: Record<string, { categories: string[]; match?: Reg
   gta6: { categories: ["Grand Theft Auto VI", "Grand Theft Auto V"] },
   speedrun: { categories: ["Super Mario 64", "Celeste", "Hollow Knight", "Minecraft"], match: /speed ?run/i },
   minecraft: { categories: ["Minecraft"] },
-  fitness: { categories: ["Fitness & Health"] },
   cooking: { categories: ["Food & Drink"] },
   music: { categories: ["Music"] },
   art: { categories: ["Art", "Makers & Crafting"] },

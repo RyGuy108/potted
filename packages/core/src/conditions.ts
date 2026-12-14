@@ -237,7 +237,6 @@ export const GAMES: GameInfo[] = [
   // change `verifier` here.
   { id: "speedrun", name: "Speedruns", verifier: "optimistic", how: CLIP, example: "Beat my personal best in any% tonight" },
   { id: "minecraft", name: "Minecraft", verifier: "optimistic", how: CLIP, example: "Beat the Ender Dragon in hardcore" },
-  { id: "fitness", name: "Fitness and IRL", verifier: "optimistic", how: CLIP, example: "Finish a 5k on the treadmill without stopping" },
   { id: "cooking", name: "Cooking", verifier: "optimistic", how: CLIP, example: "Plate a three-course dinner in 45 minutes" },
   { id: "music", name: "Music", verifier: "optimistic", how: CLIP, example: "Learn and play a requested song by the end of stream" },
   { id: "art", name: "Art and making", verifier: "optimistic", how: CLIP, example: "Finish the commission live in one sitting" },
