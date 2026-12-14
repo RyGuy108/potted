@@ -62,7 +62,10 @@ export function CreateChallengeForm({
   suggestion,
   draft,
   partners = [],
+  parkedGames = [],
 }: {
+  /** Games paused for new challenges on this server. */
+  parkedGames?: string[];
   /** Other streamers who can be invited to share the challenge. */
   partners?: { handle: string; name: string }[];
   warnings: Record<string, string | null>;
@@ -80,6 +83,7 @@ export function CreateChallengeForm({
   const [sent, setSent] = useState<string | null>(null);
   const [open, setOpen] = useState(draft?.fields?.open === "true");
   const game = GAMES.find((g) => g.id === gameId)!;
+  const shown = GAMES.filter((g) => !parkedGames.includes(g.id) || g.id === gameId);
   const warning = warnings[game.verifier];
 
   const input = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -160,7 +164,7 @@ export function CreateChallengeForm({
       )}
       <div className="create-group">
         <div className="game-tabs" role="tablist" aria-label="Game">
-          {GAMES.filter((g) => g.featured || g.id === gameId).map((g) => (
+          {shown.filter((g) => g.featured || g.id === gameId).map((g) => (
             <button
               key={g.id}
               type="button"
@@ -173,12 +177,12 @@ export function CreateChallengeForm({
             </button>
           ))}
         </div>
-        {GAMES.some((g) => !g.featured) && (
+        {shown.some((g) => !g.featured) && (
           <label className="field more-types">
             <span>More stream types</span>
             <select value={game.featured ? "" : gameId} onChange={(e) => e.target.value && setGameId(e.target.value)}>
               <option value="">Choose…</option>
-              {GAMES.filter((g) => !g.featured).map((g) => (
+              {shown.filter((g) => !g.featured).map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
                 </option>

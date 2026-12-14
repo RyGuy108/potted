@@ -1,4 +1,4 @@
-import { GAMES } from "@potted/core";
+import { offeredGames } from "./parked";
 import { type Deps, defaults, helix, twitchConfigured } from "./twitch";
 import { listStreamers, settingsOf } from "./service";
 
@@ -178,7 +178,7 @@ async function readDirectory(deps: Deps): Promise<Directory> {
 }
 
 function rowsFrom(dir: Directory): { gameId: string; name: string; streams: RawStream[] }[] {
-  return GAMES.filter((game) => TWITCH_FOR_GAME[game.id]).map((game) => {
+  return offeredGames().filter((game) => TWITCH_FOR_GAME[game.id]).map((game) => {
     const { categories, match } = TWITCH_FOR_GAME[game.id]!;
     const streams = categories
       .flatMap((name) => dir.byCategory.get(name.toLowerCase()) ?? [])

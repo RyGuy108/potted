@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { createTreeV2, findLeafAssetIdPda, mintV2, mplBubblegum, parseLeafFromMintV2Transaction } from "@metaplex-foundation/mpl-bubblegum";
 import { createCollection, mplCore } from "@metaplex-foundation/mpl-core";
 import { type Umi, generateSigner, keypairIdentity, publicKey, some } from "@metaplex-foundation/umi";
@@ -24,7 +25,7 @@ export function badgeUmi(rpcUrl: string, server: Keypair): Umi {
 }
 
 export function compressedBadgesOn(env: Record<string, string | undefined> = process.env): boolean {
-  return env.POTTED_BADGES === "compressed" && Boolean(env.BADGE_TREE && env.BADGE_COLLECTION);
+  return unparked("badges") && env.POTTED_BADGES === "compressed" && Boolean(env.BADGE_TREE && env.BADGE_COLLECTION);
 }
 
 /** BubblegumV2 lets the collection hold compressed assets; the permanent freeze, set to frozen, makes every badge in it soulbound. */

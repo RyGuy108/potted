@@ -1,3 +1,4 @@
+import { parkedGames } from "@/lib/parked";
 import { DashHead, NotAClimber } from "@/components/DashHead";
 import { ActionButton } from "@/components/ActionButton";
 import { CopyField } from "@/components/Live";
@@ -53,7 +54,7 @@ export default async function Channel({ searchParams }: { searchParams: Promise<
       <section className="desk-section" id="settings" aria-labelledby="settings-title">
         <h2 id="settings-title">Settings and connections</h2>
         <div className="desk-panels">
-          <SettingsForm initial={settingsOf(user)} bounties={bountiesSupported()} />
+          <SettingsForm initial={settingsOf(user)} bounties={bountiesSupported()} parkedGames={parkedGames()} />
           <ChatBotCard status={botStatus(user)} />
           <KickCard status={kickStatus(user, now)} flash={bot} now={now} />
           <VoiceCard own={Boolean(settingsOf(user).ownVoice)} consentAt={settingsOf(user).ownVoice?.consentAt ?? null} ready={Boolean(elevenLabsKey())} />

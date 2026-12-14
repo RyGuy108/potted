@@ -124,6 +124,8 @@ every change back, so it survives redeploys and serverless hosts.
 
 ## Optional
 
+Some services are parked for the launch and stay off even with their keys set: X posts, Brawl Stars, Fortnite, the YouTube and Kick bots, Privy, Resend, Blinks, compressed badges, the charity Stream and the demo seed. [parked.md](parked.md) lists them and how `POTTED_UNPARK` brings each back.
+
 | Variable | What it does |
 | --- | --- |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord sign-in. discord.com/developers → New Application → OAuth2. Redirect: `http://localhost:3000/api/auth/discord/callback`. |

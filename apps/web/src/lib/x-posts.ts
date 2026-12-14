@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { createHmac, randomBytes } from "node:crypto";
 import { type ChainMoment, draftPost } from "@potted/coordinator";
 import { db, save } from "./store";
@@ -35,8 +36,13 @@ function xKeys() {
     : undefined;
 }
 
+/** Parked: no drafts, no Grok calls, no posts until POTTED_UNPARK names x-posts. */
+export function xPostsOn(): boolean {
+  return unparked("x-posts");
+}
+
 export function autoPosting(): boolean {
-  return process.env.POTTED_X_POSTS === "auto" && Boolean(xKeys());
+  return xPostsOn() && process.env.POTTED_X_POSTS === "auto" && Boolean(xKeys());
 }
 
 const enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
@@ -94,6 +100,7 @@ export async function postToX(text: string, doFetch: typeof fetch = fetch): Prom
  * with its error for the activity page.
  */
 export async function postMoment(challengeId: string, moment: ChainMoment, doFetch: typeof fetch = fetch): Promise<XPost | undefined> {
+  if (!xPostsOn()) return undefined;
   const state = db();
   state.xPosts ??= [];
   const key = `${challengeId}:${moment.kind}`;

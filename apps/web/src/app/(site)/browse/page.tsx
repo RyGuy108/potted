@@ -1,9 +1,10 @@
-import { GAMES, formatUsd } from "@potted/core";
+import { formatUsd } from "@potted/core";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/Live";
 import { EmptySpot, Spot } from "@/components/Spot";
 import { StreamRow } from "@/components/StreamCard";
 import { forYou, trending } from "@/lib/discover";
+import { offeredGames } from "@/lib/parked";
 import { liveCountsByGame, liveStreams } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import { TwitchTile } from "@/components/TwitchTile";
@@ -31,7 +32,7 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
   const hotTwitch = fillFromTwitch(onTwitch, { want: 6 - Math.min(hot.length, 4), used, topFirst: true });
   const allTwitch = fillFromTwitch(onTwitch, { want: Math.max(0, 12 - live.length), used });
   // Games with live streams first, then the rest in their usual order.
-  const games = [...GAMES].sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
+  const games = offeredGames().sort((a, b) => (counts[b.id] ?? 0) - (counts[a.id] ?? 0));
   // Every number here is counted from the live challenges themselves.
   const potMicro = live.reduce((sum, l) => sum + l.potMicro, 0);
   const planters = live.reduce((sum, l) => sum + l.planters, 0);

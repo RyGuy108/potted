@@ -17,6 +17,7 @@ import { explorerTxUrl, isSimTx } from "@/lib/ledger";
 import * as service from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import { actionUrl, solanaLedger } from "@/lib/blinks";
+import { unparked } from "@/lib/parked";
 import { publicBase } from "@/lib/url";
 import { Spot } from "@/components/Spot";
 
@@ -445,7 +446,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
  * unfurls into a card where anyone can pledge from their own wallet.
  */
 async function BlinkShare({ challenge }: { challenge: Challenge }) {
-  if (!solanaLedger()) return null;
+  if (!unparked("blinks") || !solanaLedger()) return null;
   const base = await publicBase();
   const page = `${base}/c/${challenge.id}`;
   const post = `https://x.com/intent/post?text=${encodeURIComponent(`Back "${challenge.title}" on Potted. It only pays if they pull it off:`)}&url=${encodeURIComponent(page)}`;

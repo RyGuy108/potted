@@ -11,9 +11,12 @@ export function SuggestForm({
   bounties = false,
   ideas = true,
   games,
+  parkedGames = [],
 }: {
   /** Game ids this climber takes. Every game when omitted or empty. */
   games?: string[];
+  /** Games paused for new ideas on this server. */
+  parkedGames?: string[];
   handle: string;
   streamerName: string;
   /** The streamer takes bounties: ideas with money on them. */
@@ -24,7 +27,8 @@ export function SuggestForm({
   const [withMoney, setWithMoney] = useState(!ideas);
   const [amount, setAmount] = useState("5");
   const [hours, setHours] = useState("24");
-  const offered = games && games.length > 0 ? GAMES.filter((g) => games.includes(g.id)) : GAMES;
+  const open = GAMES.filter((g) => !parkedGames.includes(g.id));
+  const offered = games && games.length > 0 ? open.filter((g) => games.includes(g.id)) : open;
   const [gameId, setGameId] = useState(offered[0]!.id);
   const [text, setText] = useState("");
   const [customGame, setCustomGame] = useState("");

@@ -61,7 +61,7 @@ history never claims to be on-chain.
 
 | Variable | Effect |
 | --- | --- |
-| `POTTED_DEMO_SEED=on` | Load it once; reopen live pots daily. Default on Railway production. |
+| `POTTED_DEMO_SEED=on` | Load it once; reopen live pots daily. Default on Railway production. Parked for the launch: also needs `POTTED_UNPARK=demo-seed` (see [parked.md](parked.md)). |
 | `POTTED_DEMO_SEED=remove` | Take every seeded record back out on the next start. Real accounts are untouched. |
 | `POTTED_DEMO_SEED=off` | Leave things as they are. Default everywhere else. |
 | `POTTED_DEMO_CODE` | The sign-in code for the demo logins below. Unset, they cannot sign in. |

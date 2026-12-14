@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { onRailwayProduction } from "./demo-mode";
 import { ledger } from "./ledger";
 import { addSampleHistory, isSampleId, removeSample } from "./sample-data";
@@ -23,7 +24,10 @@ export type SeedMode = "on" | "off" | "remove";
 
 export function demoSeedMode(env: Record<string, string | undefined> = process.env): SeedMode {
   const set = env.POTTED_DEMO_SEED;
-  if (set === "on" || set === "off" || set === "remove") return set;
+  if (set === "remove" || set === "off") return set;
+  // Parked for the launch: no sample unless POTTED_UNPARK names demo-seed.
+  if (!unparked("demo-seed")) return "off";
+  if (set === "on") return set;
   return onRailwayProduction(env) ? "on" : "off";
 }
 

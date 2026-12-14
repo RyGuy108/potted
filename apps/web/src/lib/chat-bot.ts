@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { type AnnouncementKind, announcementKind, botOn, fitChat, publicBaseUrl, replyTo } from "./chat-replies";
 import * as kick from "./kick";
 import * as service from "./service";
@@ -230,7 +231,7 @@ const YT = "https://www.googleapis.com/youtube/v3";
 export const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
 
 export function youtubeConfigured(env = process.env): boolean {
-  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  return unparked("youtube-bot") && Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
 export function youtubeAuthorizeUrl(redirectUri: string, state: string): string {
