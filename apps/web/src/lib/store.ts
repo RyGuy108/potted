@@ -265,6 +265,8 @@ export interface Db {
   emailCodes?: Record<string, { hash: string; expires: number; tries: number; sentAt: number }>;
   /** Kick chat messages waiting to be sent (replies, announcements). See kick.ts. */
   kickOutbox?: import("./kick").KickOutboxItem[];
+  /** The Potted bot's own Twitch sign-in, sealed, so its token can be refreshed. */
+  twitchBot?: import("./twitch-bot").TwitchBotRecord;
   /** Kick webhook message ids already accepted, with when, so a redelivery is handled once. */
   kickSeen?: Record<string, number>;
   /** Wallets Privy holds: address to Privy wallet id. */

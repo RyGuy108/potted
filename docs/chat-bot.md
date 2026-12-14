@@ -12,7 +12,7 @@ Channel page.
 
 | Platform | How it connects |
 | --- | --- |
-| Twitch | One Potted bot account joins each streamer's linked Twitch channel over Twitch's chat connection. The streamer only fills in their Twitch channel. Mod the bot (`/mod <bot name>`) so its links are never held back. |
+| Twitch | One Potted bot account joins each streamer's linked Twitch channel over Twitch's chat connection. The streamer only fills in their Twitch channel. The bot account is connected once at `/twitch-bot`, and the server renews its sign-in (`lib/twitch-bot.ts`). Mod the bot (`/mod <bot name>`) so its links are never held back. |
 | Kick | The streamer connects their Kick account on the Channel page's Kick card. Kick sends their chat and live status to `/api/webhooks/kick` (signed; checked against Kick's public key) and the bot replies through Kick's chat API with the streamer's own token. Announcements on Kick are off until the streamer turns each one on. Details: `docs/kick.md`. |
 | YouTube | The streamer connects with Google (YouTube permission). While they are live on YouTube (Go live with their YouTube link), the server reads the live chat every 8 seconds and replies. |
 

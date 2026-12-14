@@ -2,6 +2,7 @@ import { unparked } from "./parked";
 import { type AnnouncementKind, announcementKind, botOn, fitChat, publicBaseUrl, replyTo } from "./chat-replies";
 import * as kick from "./kick";
 import * as service from "./service";
+import { botAccessToken, botHasToken, botLogin, checkBotToken, refreshBotToken } from "./twitch-bot";
 import { type User, save } from "./store";
 
 export { botOn, fitChat, replyTo } from "./chat-replies";
@@ -17,7 +18,8 @@ export { botOn, fitChat, replyTo } from "./chat-replies";
  * messages in and out:
  *
  * - Twitch: one Potted bot account joins every linked channel over Twitch's
- *   chat connection (TWITCH_BOT_USERNAME, TWITCH_BOT_TOKEN).
+ *   chat connection (TWITCH_BOT_USERNAME, connected at /twitch-bot; its
+ *   token is refreshed in twitch-bot.ts).
  * - Kick: the streamer connects their Kick account (OAuth with PKCE); chat
  *   arrives as signed webhooks and replies go through Kick's chat API. All
  *   of it lives in kick.ts.
@@ -127,7 +129,7 @@ export async function sendChat(platform: ChatPlatform, streamer: User, text: str
 // ---------------------------------------------------------------------------
 
 export function twitchBotConfigured(env = process.env): boolean {
-  return Boolean(env.TWITCH_BOT_USERNAME && env.TWITCH_BOT_TOKEN);
+  return botHasToken(env);
 }
 
 type SocketLike = { send(data: string): void; close(): void; onopen: (() => void) | null; onmessage: ((e: { data: unknown }) => void) | null; onclose: (() => void) | null };
@@ -141,19 +143,23 @@ export class TwitchChat {
   private joined = new Set<string>();
   private ready = false;
   private queue: string[] = [];
+  private authFailed = false;
 
   constructor(
     private readonly username: string,
-    private readonly token: string,
+    /** Read at every login, so a refreshed token is used on the next connection. */
+    private readonly token: string | (() => string),
     private readonly onMessage: (channel: string, user: string, text: string) => void,
     private readonly open: (url: string) => SocketLike = (url) => new WebSocket(url) as unknown as SocketLike,
+    private readonly onAuthFailed?: () => Promise<unknown>,
   ) {}
 
   connect(): void {
     const socket = this.open("wss://irc-ws.chat.twitch.tv:443");
     this.socket = socket;
     socket.onopen = () => {
-      socket.send(`PASS ${this.token.startsWith("oauth:") ? this.token : `oauth:${this.token}`}`);
+      const token = typeof this.token === "function" ? this.token() : this.token;
+      socket.send(`PASS ${token.startsWith("oauth:") ? token : `oauth:${token}`}`);
       socket.send(`NICK ${this.username.toLowerCase()}`);
       this.ready = true;
       for (const channel of this.joined) socket.send(`JOIN #${channel}`);
@@ -165,7 +171,10 @@ export class TwitchChat {
     socket.onclose = () => {
       this.ready = false;
       // Reconnect after a pause; Twitch closes idle or restarted connections.
-      setTimeout(() => this.connect(), 5000).unref?.();
+      // After a refused login, wait longer so a dead token does not hammer Twitch.
+      const pause = this.authFailed ? 60_000 : 5000;
+      this.authFailed = false;
+      setTimeout(() => this.connect(), pause).unref?.();
     };
   }
 
@@ -173,6 +182,12 @@ export class TwitchChat {
     if (!line) return;
     if (line.startsWith("PING")) {
       this.socket?.send(line.replace("PING", "PONG"));
+      return;
+    }
+    if (/^:tmi\.twitch\.tv NOTICE \* :(Login authentication failed|Improperly formatted auth)/.test(line)) {
+      // Twitch closes the connection next; fetch a new token before the reconnect.
+      this.authFailed = true;
+      void this.onAuthFailed?.().catch((error) => console.warn("[chat-bot] Twitch token refresh failed:", error instanceof Error ? error.message : error));
       return;
     }
     const m = line.match(/^(?:@\S+ )?:(\w+)!\S+ PRIVMSG #(\w+) :(.*)$/);
@@ -192,24 +207,47 @@ export class TwitchChat {
     this.raw(`PRIVMSG #${channel.toLowerCase()} :${text.replace(/[\r\n]+/g, " ")}`);
   }
 
+  /** Logs in again, with the current token. */
+  restart(): void {
+    this.socket?.close();
+  }
+
   private raw(line: string): void {
     if (this.ready && this.socket) this.socket.send(line);
     else this.queue.push(line);
   }
 }
 
-const g = globalThis as { __pottedTwitch?: TwitchChat; __pottedBots?: boolean };
+const g = globalThis as { __pottedTwitch?: TwitchChat; __pottedBots?: boolean; __pottedBotCheckedAt?: number };
+
+/** After the bot account is connected at /twitch-bot: log in again with the new token. */
+export function restartTwitchBot(): void {
+  g.__pottedTwitch?.restart();
+}
+
+/** Validates the bot's token at start and hourly, as Twitch asks, refreshing it when needed. */
+async function checkTwitchToken(now = Date.now()): Promise<void> {
+  if (g.__pottedBotCheckedAt && now - g.__pottedBotCheckedAt < 3_600_000) return;
+  g.__pottedBotCheckedAt = now;
+  await checkBotToken().catch((error) => console.warn("[chat-bot] Twitch token check failed:", error instanceof Error ? error.message : error));
+}
 
 function twitch(): TwitchChat {
   if (!g.__pottedTwitch) {
-    if (!twitchBotConfigured()) throw new Error("The Twitch bot is not set up (TWITCH_BOT_USERNAME, TWITCH_BOT_TOKEN)");
-    g.__pottedTwitch = new TwitchChat(process.env.TWITCH_BOT_USERNAME!, process.env.TWITCH_BOT_TOKEN!, (channel, user, text) => {
-      if (user.toLowerCase() === process.env.TWITCH_BOT_USERNAME!.toLowerCase()) return;
-      const streamer = service.streamerByChannel("twitch", channel);
-      if (!streamer || !botOn(streamer)) return;
-      const reply = replyTo(streamer, text);
-      if (reply) void g.__pottedTwitch!.say(channel, fitChat(`@${user} ${reply}`));
-    });
+    if (!twitchBotConfigured()) throw new Error("The Twitch bot is not set up (TWITCH_BOT_USERNAME, then connect it at /twitch-bot)");
+    g.__pottedTwitch = new TwitchChat(
+      botLogin(),
+      () => botAccessToken() ?? "",
+      (channel, user, text) => {
+        if (user.toLowerCase() === botLogin()) return;
+        const streamer = service.streamerByChannel("twitch", channel);
+        if (!streamer || !botOn(streamer)) return;
+        const reply = replyTo(streamer, text);
+        if (reply) void g.__pottedTwitch!.say(channel, fitChat(`@${user} ${reply}`));
+      },
+      undefined,
+      () => refreshBotToken(),
+    );
     g.__pottedTwitch.connect();
   }
   return g.__pottedTwitch;
@@ -354,7 +392,10 @@ export function startChatBots(): void {
   g.__pottedBots = true;
   const tick = async () => {
     try {
-      if (twitchBotConfigured()) twitch().sync(twitchChannels());
+      if (twitchBotConfigured()) {
+        await checkTwitchToken();
+        twitch().sync(twitchChannels());
+      }
       await kick.drainKickOutbox().catch(() => undefined);
       for (const s of service.listStreamers()) {
         if (linksOf(s).youtube && botOn(s) && service.liveSessionOf(s)?.platform === "youtube") await pollYouTube(s).catch(() => undefined);

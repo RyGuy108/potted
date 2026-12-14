@@ -46,7 +46,7 @@ export function ChatBotCard({ status }: { status: Status }) {
       <ul className="chat-bot-list">
         {row(
           "Twitch",
-          !status.twitch.ready ? "Needs the Potted bot account on the server (TWITCH_BOT_USERNAME, TWITCH_BOT_TOKEN)" : status.twitch.channel ? `In twitch.tv/${status.twitch.channel}` : "Add your Twitch channel in the settings above",
+          !status.twitch.ready ? "The Potted bot is not set up on this server yet" : status.twitch.channel ? `In twitch.tv/${status.twitch.channel}` : "Add your Twitch channel in the settings above",
         )}
         {row("Kick", status.kick.connected ? `Connected: kick.com/${status.kick.connected}` : "Not connected", <a className="btn btn-ghost" href="#kick">Kick settings</a>)}
         {row(
