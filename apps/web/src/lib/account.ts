@@ -43,6 +43,11 @@ export function importProfile(
     p.bio = profile.bio.slice(0, 500);
   if (!p.manual?.avatar && safeImage(profile.avatarUrl))
     p.avatarUrl = safeImage(profile.avatarUrl);
+  if (provider === "twitch" && profile.login) {
+    // Keep the Twitch login from sign-in, so a new climber's channel links even if the fuller sync fails.
+    const t = p.twitch;
+    p.twitch = { subject: profile.subject, login: profile.login, syncedAt: t?.syncedAt ?? 0, schedule: t?.schedule ?? [], history: t?.history ?? [], warnings: t?.warnings ?? [] };
+  }
   if (provider === "twitch" && profile.login && user.role === "streamer") {
     user.settings = { ...user.settings, twitchChannel: profile.login };
   }
