@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { startOffsite } from "./offsite";
 import { dataDir, lastSavedAt } from "./store";
 import { supabaseConfigured } from "./supabase";
 
@@ -13,6 +14,7 @@ import { supabaseConfigured } from "./supabase";
  * - claims the data folder with a lock file and a heartbeat, and warns
  *   loudly if another live server keeps using it past a redeploy's overlap;
  * - snapshots the data file and wallet keys every hour, keeping 48;
+ * - starts the encrypted off-site copy (offsite.ts) when a bucket is set;
  * - reports both on /api/health.
  *
  * With Supabase set up, every save is also mirrored there and loaded back
@@ -40,9 +42,11 @@ interface OpsState {
   conflict: Lock | null;
   conflictSince: { id: string; at: number } | null;
   lastBackup: string | null;
+  lastBackupAt: number | null;
+  lastBackupError: string | null;
 }
 const g = globalThis as { __pottedOps?: OpsState };
-const state = (g.__pottedOps ??= { started: false, conflict: null, conflictSince: null, lastBackup: null });
+const state = (g.__pottedOps ??= { started: false, conflict: null, conflictSince: null, lastBackup: null, lastBackupAt: null, lastBackupError: null });
 
 const lockFile = () => path.join(dataDir(), "server.lock");
 
@@ -120,6 +124,10 @@ export function backup(now = new Date()): string | null {
     for (const f of old.slice(0, Math.max(0, old.length - KEEP_BACKUPS))) fs.rmSync(path.join(out, f));
   }
   state.lastBackup = made ? path.basename(made) : state.lastBackup;
+  if (made) {
+    state.lastBackupAt = now.getTime();
+    state.lastBackupError = null;
+  }
   return made;
 }
 
@@ -128,14 +136,18 @@ export function startOps(): void {
   state.started = true;
   claimDataDir();
   setInterval(() => beat(), BEAT_MS).unref?.();
-  backup();
-  setInterval(() => {
+  const hourly = () => {
     try {
       backup();
     } catch (error) {
-      console.error("[potted] backup failed:", error instanceof Error ? error.message : error);
+      state.lastBackupError = error instanceof Error ? error.message : String(error);
+      console.error("[potted] backup failed:", state.lastBackupError);
     }
-  }, 60 * 60_000).unref?.();
+  };
+  hourly();
+  setInterval(hourly, 60 * 60_000).unref?.();
+  // A copy off the volume too, when a bucket is set up (offsite.ts).
+  startOffsite();
 }
 
 export function opsStatus() {
@@ -143,6 +155,8 @@ export function opsStatus() {
     store: supabaseConfigured() ? "file, mirrored to Supabase" : "file",
     lastSavedAt: lastSavedAt(),
     lastBackup: state.lastBackup,
+    lastBackupAt: state.lastBackupAt,
+    lastBackupError: state.lastBackupError,
     otherServer: state.conflict ? { host: state.conflict.host, pid: state.conflict.pid, lastSeen: state.conflict.beat } : null,
   };
 }

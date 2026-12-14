@@ -19,6 +19,7 @@ const FEATURES: [string, string[], string?][] = [
   ["Email sign-in codes", ["RESEND_API_KEY", "EMAIL_FROM"]],
   ["Privy wallets", ["PRIVY_APP_ID", "PRIVY_APP_SECRET"]],
   ["Supabase storage", ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]],
+  ["Off-site backups", ["POTTED_BACKUP_BUCKET", "POTTED_BACKUP_ENDPOINT", "POTTED_BACKUP_ACCESS_KEY_ID", "POTTED_BACKUP_SECRET_ACCESS_KEY", "POTTED_BACKUP_KEY"]],
 ];
 
 let missing = 0;
