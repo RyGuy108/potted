@@ -58,7 +58,7 @@ export function deleteAccount(user: User, now = Date.now(), state: Db = db()): v
   u.name = DELETED_NAME;
   u.deletedAt = now;
   if (u.handle) u.handle = `deleted-${id.replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase()}`;
-  for (const key of ["email", "emailVerified", "identities", "disconnectedProviders", "profile", "settings", "liveSession", "awarded", "chatLinks"] as const) {
+  for (const key of ["email", "emailVerified", "identities", "disconnectedProviders", "profile", "settings", "liveSession", "awarded", "chatLinks", "dockKey"] as const) {
     delete (u as unknown as Record<string, unknown>)[key];
   }
   u.onboarded = true;

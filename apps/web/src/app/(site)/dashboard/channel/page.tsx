@@ -1,5 +1,8 @@
 import { DashHead, NotAClimber } from "@/components/DashHead";
+import { ActionButton } from "@/components/ActionButton";
 import { CopyField } from "@/components/Live";
+import { newDockLinkAction } from "@/app/actions";
+import { dockPath } from "@/lib/dock";
 import { PointsPanel } from "@/components/PointsPanel";
 import { SettingsForm } from "@/components/SettingsForm";
 import { VoiceCard } from "@/components/VoiceCard";
@@ -30,10 +33,17 @@ export default async function Channel({ searchParams }: { searchParams: Promise<
         <div className="link-fields">
           <CopyField label="Fan page (put this in chat)" value={`/s/${user.handle}`} />
           <CopyField label="Overlay (OBS browser source)" value={`/overlay/${user.handle}`} />
+          <CopyField label="Control dock (OBS custom browser dock)" value={dockPath(user)} />
         </div>
         <p className="section-note">
           Add <code>?bg=1</code> to preview the overlay on a dark background, or <code>?muted=1</code> to silence the announcer.
         </p>
+        <p className="section-note">
+          The control dock lets you start attempts, check results and answer redemptions from inside OBS. In OBS, open Docks, then Custom Browser Docks, and paste the link. Keep it private: anyone with it can run your pots.
+        </p>
+        <ActionButton action={newDockLinkAction} variant="ghost" confirm="Make a new dock link? The old one stops working, so you'll need to paste the new one into OBS.">
+          Make a new dock link
+        </ActionButton>
       </section>
 
       <CampaignPanel user={user} />

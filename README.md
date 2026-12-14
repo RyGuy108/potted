@@ -33,7 +33,7 @@ To reproduce, run `pnpm install`, `pnpm --filter @potted/web sample` and `pnpm d
 
 ## How it works
 
-The [Next.js app](apps/web) serves the viewer pages, streamer dashboard, and OBS overlay. It uses a local JSON store by default. [Supabase migrations](supabase/migrations) define the hosted store for profiles, challenges, and off-chain records.
+The [Next.js app](apps/web) serves the viewer pages, streamer dashboard, OBS overlay, and OBS control dock ([docs/obs-dock.md](docs/obs-dock.md)). It uses a local JSON store by default. [Supabase migrations](supabase/migrations) define the hosted store for profiles, challenges, and off-chain records.
 
 The [Anchor program](programs/escrow) holds USDC on Solana devnet and enforces payout and refund rules. A verifier key signs the outcome. [Verifier adapters](packages/verifier) check game or stream data where available. For clip-based claims, backers can dispute the result during a review window. [The chain package](packages/chain) decodes escrow events delivered by QuickNode so the app can update the overlay. [The coordinator](packages/coordinator) uses Grok to draft challenge terms and recaps. Settlement authority stays with the verifier and escrow program.
 

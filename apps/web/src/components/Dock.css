@@ -1,0 +1,260 @@
+/* The OBS control dock: a narrow panel docked beside the OBS preview,
+   often 300 to 400px wide. Set straight on the counter like the site; only
+   the pots are card stock (the Ticket Rule). Risky actions ask again inline,
+   because OBS docks show no confirm dialogs. */
+
+.dock {
+  display: grid;
+  gap: 14px;
+  padding: 12px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.dock .btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+}
+
+.dock a {
+  color: var(--wood-light);
+}
+
+.dock-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dock-brand {
+  margin: 0;
+  font-family: var(--print);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--wood);
+}
+
+.dock-name {
+  margin-left: 6px;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--stone);
+}
+
+.dock-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.dock-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.dock-note {
+  margin: 0;
+  color: var(--stone-muted);
+}
+
+.dock-offline {
+  color: var(--amber);
+}
+
+.dock-error {
+  margin: 0;
+  color: var(--brick);
+}
+
+.dock-section {
+  display: grid;
+  gap: 10px;
+}
+
+.dock-section h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--stone-faint);
+}
+
+/* A pot: card stock with the stalk gauge, as on the overlay. */
+.dock-pot {
+  --fill-ink: var(--leaf-ink);
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--card-ink);
+}
+
+.dock-pot-top {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.dock-pot .stalk {
+  --track: rgba(29, 23, 18, 0.12);
+  --tick: rgba(29, 23, 18, 0.4);
+
+  min-height: 56px;
+}
+
+.dock-pot-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dock-pot-main p,
+.dock-pot > p {
+  margin: 0;
+}
+
+.dock-pot .dock-note {
+  color: var(--card-muted);
+}
+
+.dock-pot-title {
+  font-weight: 600;
+}
+
+.dock-pot-amount .amt {
+  font-family: var(--print);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-pot-state {
+  font-size: 0.8125rem;
+  color: var(--card-muted);
+}
+
+.dock-locked {
+  color: var(--amber-ink);
+}
+
+.dock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Buttons on card stock: ink the ghost and danger outlines for the light ground. */
+.dock-pot .btn-ghost {
+  border-color: var(--card-rule);
+  color: var(--card-ink);
+}
+
+.dock-pot .btn-ghost:hover:not(:disabled) {
+  background: var(--card-raise);
+}
+
+.dock-pot .btn-danger {
+  border-color: rgba(140, 55, 33, 0.45);
+  color: var(--brick-ink);
+}
+
+.dock-pot .btn-primary {
+  background: var(--card-ink);
+  color: var(--card);
+}
+
+.dock-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.dock-ask > span {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.dock-clip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  width: 100%;
+}
+
+.dock-clip label {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  color: var(--card-muted);
+}
+
+.dock-clip input {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--card-rule);
+  border-radius: var(--r-sm);
+  background: var(--card-raise);
+  color: var(--card-ink);
+  font: inherit;
+}
+
+.dock-queue {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dock-queue li {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dock-queue p {
+  margin: 0;
+}
+
+.dock-controls {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.dock-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.dock-toggle input {
+  accent-color: var(--wood);
+}
+
+.dock-foot {
+  font-size: 0.8125rem;
+}
+
+.dock-gone {
+  max-width: 360px;
+}
+
+.dock-gone p {
+  margin: 0;
+}
