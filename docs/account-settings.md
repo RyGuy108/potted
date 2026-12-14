@@ -60,3 +60,7 @@ Live provider OAuth, chat delivery and Solana integration have not been verified
 - https://developers.google.com/youtube/v3/docs/channels
 - https://developers.google.com/youtube/v3/live/docs/liveBroadcasts
 - https://docs.kick.com/apis/channels
+
+## Deleting an account
+
+Settings ends with **Delete account** (`lib/delete-account.ts`). The person types DELETE; the server refuses while money is still in play (a running challenge, a pledge waiting on a result, refunds still being sent, an open funded request, a pending channel reward) and says which. Otherwise the account is emptied in place: name becomes "Deleted account", and email, sign-in methods, profile, settings, stream and chat links, follows, notices, suggestions and points are removed. Settled challenges, pledges and tips stay so other people's history and pot totals still add up. A climber's stream address is released, old session cookies and extension tokens stop working, and custodial wallet keys are kept so no funds are stranded. Hourly backups age out after 2 days.

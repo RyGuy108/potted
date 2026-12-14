@@ -1,8 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { deleteAccount } from "@/lib/delete-account";
 import { checkCode } from "@/lib/email-auth";
 import { profilePhoto } from "@/lib/profile-photo";
-import { currentUser } from "@/lib/session";
+import { currentUser, endSession } from "@/lib/session";
 import {
   addEmailIdentity,
   updateAccount,
@@ -69,4 +71,19 @@ export async function disconnectAccount(provider: string) {
 
 export async function connectEmail(email: string, code: string) {
   return act(user => addEmailIdentity(user, checkCode(email, code)));
+}
+
+/** Deletes the signed-in account after the person typed DELETE, then signs them out. */
+export async function deleteMyAccount(confirm: string): Promise<SettingsResult> {
+  const user = await currentUser();
+  if (!user) return { ok: false, message: "Please sign in again." };
+  if (confirm.trim().toUpperCase() !== "DELETE") return { ok: false, message: "Type DELETE to confirm." };
+  try {
+    deleteAccount(user);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not delete your account. Try again." };
+  }
+  await endSession();
+  revalidatePath("/", "layout");
+  redirect("/");
 }

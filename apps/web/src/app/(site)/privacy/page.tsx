@@ -8,7 +8,7 @@ export default function Privacy() {
   return (
     <article className="legal">
       <h1>Privacy policy</h1>
-      <p className="muted small">Last updated December 6, 2026</p>
+      <p className="muted small">Last updated December 14, 2026</p>
       <p>
         Potted is a pilot. It runs on the Solana devnet, so no real money
         moves through it. This page says what we keep about you and why.
@@ -71,9 +71,10 @@ export default function Privacy() {
         Potted.
       </p>
       <p>
-        <strong>Retention and deletion.</strong> We keep your account data while your account exists. Ask us to delete your account (see
-        Contact) and we delete your account, your Google id, name and email within 30 days, except records already written to the public
-        blockchain, which cannot be erased. You can also revoke Potted&rsquo;s access at any time at{" "}
+        <strong>Retention and deletion.</strong> We keep your account data while your account exists. Delete your account in Settings and your
+        name, email, sign-in methods and profile are removed at once; settled challenges and pledges stay in other people&rsquo;s history as
+        &ldquo;Deleted account&rdquo;, and records already written to the public blockchain cannot be erased. Server backups that still hold the old
+        data are replaced within 2 days. You can also revoke Potted&rsquo;s access at any time at{" "}
         <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
       </p>
       <p>
@@ -100,7 +101,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <p>
         You can edit or remove your photo, change your bio and profile visibility, and choose in-app notifications in Settings. Disconnect Google, Twitch or Discord there after connecting another sign-in method. Custom edits remain; imported profile data from the disconnected source is removed. You can disconnect Kick or YouTube from your Channel page, and revoke Potted from your Google, Twitch,
-        Discord or Kick account settings at any time. You can ask for a copy of your data or for its deletion through Contact below.
+        Discord or Kick account settings at any time. You can delete your account in Settings, or ask for a copy of your data through Contact below.
       </p>
 
       <h2>Children</h2>

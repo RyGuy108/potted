@@ -2,7 +2,7 @@ import { type Challenge, GAMES, toUsd } from "@potted/core";
 import { forYou, trending } from "./discover";
 import { gameOf } from "./format";
 import * as service from "./service";
-import { extToken, readExtToken } from "./session";
+import { activeUser, extToken, readExtToken } from "./session";
 import { give } from "./gifts";
 import { pointsConfig, pointsOf, redeem, redemptionsFor, resolveRedemption } from "./points";
 import { SAMPLE_SIGN_INS } from "./sample-data";
@@ -85,7 +85,7 @@ function userView(user: User) {
 
 export async function handleExt(method: string, path: string[], query: URLSearchParams, body: Record<string, unknown>, token: string | null): Promise<ApiResult> {
   try {
-    return await route(method, path, query, body, service.getUser(readExtToken(token)));
+    return await route(method, path, query, body, activeUser(readExtToken(token)));
   } catch (error) {
     if (error instanceof ApiError) return { status: error.status, json: { error: error.message } };
     // Service errors are written for people: wrong role, over the limit, already settled.
