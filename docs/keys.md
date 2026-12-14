@@ -136,11 +136,11 @@ Some services are parked for the launch and stay off even with their keys set: X
 
 **Exactly one server.** All data lives in `POTTED_DATA_DIR` (`potted.json` and the custodial wallet keys `wallets.json`). On Railway: one service, a volume at `/data`, `POTTED_DATA_DIR=/data`, replicas = 1. On start the server claims the folder (`server.lock`, refreshed every 15s). A redeploy overlaps the old and new server for a few seconds, which is logged as a note; if two servers keep using the folder for 30 seconds, the older one logs an error and `/api/health` shows a warning until the other stops. Supabase, if set, is a mirror that the server loads back on start, not a second writer.
 
-**Backups.** Every hour, `potted.json` and `wallets.json` are copied to `/data/backups/` (the newest 48 of each are kept; wallet copies are owner-only). To restore: stop the service, copy a backup over `potted.json`, start it.
+**Backups.** Every hour, `potted.json` and `wallets.json` are copied to `/data/backups/` (the newest 48 of each are kept; wallet copies are owner-only). To restore: stop the service, copy a backup over `potted.json`, start it. These copies share the volume, so also turn on the encrypted off-site copies in a bucket: [backups.md](backups.md).
 
 **Background job.** Every 20s the server expires old requests, refunds challenges past their deadline, checks results, and releases held overlay lines, with no page load needed. `POTTED_TICK_MS` changes the interval; `POTTED_SCHEDULER=off` turns it off.
 
-**Health.** `GET /api/health` shows the background job, last save, last backup, and a warning if a second server shares the data. Point Railway's health check at it.
+**Health.** `GET /api/health` shows the background job, last save, the hourly and off-site backups, and anything wrong in `issues`. Point Railway's health check at it (always 200), and an uptime checker at `/api/health?strict=1` (503 when `issues` is not empty): [backups.md](backups.md).
 
 **Blink limits** (each Blink pledge costs the server a fee and may top the wallet up with test USDC):
 

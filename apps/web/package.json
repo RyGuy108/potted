@@ -13,7 +13,8 @@
     "sample": "node --env-file-if-exists=.env.local --import tsx scripts/sample-data.ts",
     "quicknode": "node --env-file-if-exists=.env.local --import tsx scripts/quicknode.ts",
     "keys": "node --env-file-if-exists=.env.local --import tsx scripts/keys.ts",
-    "badges:setup": "node --env-file-if-exists=.env.local --import tsx scripts/badges-setup.ts"
+    "badges:setup": "node --env-file-if-exists=.env.local --import tsx scripts/badges-setup.ts",
+    "backup": "node --env-file-if-exists=.env.local --import tsx scripts/backup.ts"
   },
   "dependencies": {
     "@coral-xyz/anchor": "0.32.1",
