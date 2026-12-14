@@ -106,7 +106,7 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
               <h3 className="twitch-group-head">Most watched on Twitch</h3>
               <ul className="twitch-live">
                 {onTwitch.top.map((stream) => (
-                  <TwitchTile key={stream.login} stream={stream} invite />
+                  <TwitchTile key={stream.login} stream={stream} />
                 ))}
               </ul>
             </div>
@@ -118,7 +118,7 @@ export default async function Browse({ searchParams }: { searchParams: Promise<{
               </h3>
               <ul className="twitch-live twitch-strip" aria-label={`${row.name} live on Twitch`}>
                 {row.streams.map((stream) => (
-                  <TwitchTile key={stream.login} stream={stream} invite />
+                  <TwitchTile key={stream.login} stream={stream} />
                 ))}
               </ul>
             </div>

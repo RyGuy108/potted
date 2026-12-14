@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetTwitchCache } from "../src/lib/twitch";
-import { type TwitchLiveStream, fillFromTwitch, liveOnTwitch, pickBoard, pottedGameFor, resetTwitchLive } from "../src/lib/twitch-live";
+import { type TwitchLiveStream, fillFromTwitch, liveOnTwitch, pickBoard, resetTwitchLive } from "../src/lib/twitch-live";
 import { resetForTests } from "../src/lib/store";
 
 const env = { TWITCH_CLIENT_ID: "id", TWITCH_CLIENT_SECRET: "secret" };
@@ -12,6 +12,7 @@ const s = (login: string, viewers: number, gameName = "Chess"): TwitchLiveStream
   gameName,
   viewers,
   url: `https://www.twitch.tv/${login}`,
+  thumbnail: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-640x360.jpg`,
 });
 const sizes = { top: 2, perGame: 2 };
 
@@ -49,6 +50,7 @@ function fakeTwitch(opts: {
       viewer_count: viewers,
       type: "live",
       tags,
+      thumbnail_url: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-{width}x{height}.jpg`,
     });
     const gameId = new URL(url).searchParams.get("game_id");
     if (!gameId) return Response.json({ data: opts.top.map((t) => row(t.login, t.viewers, t.game)) });
@@ -93,6 +95,7 @@ describe("live on Twitch", () => {
     const byGame = Object.fromEntries(board.rows.map((r) => [r.gameId, r.streams.map((x) => x.login)]));
     expect(byGame).toEqual({ chess: ["magnus"], speedrun: ["starrun", "runner"], minecraft: ["builder"] });
     expect(board.top[0]!.url).toBe("https://www.twitch.tv/famous");
+    expect(board.top[0]!.thumbnail).toBe("https://static-cdn.jtvnw.net/previews-ttv/live_user_famous-640x360.jpg?t=16");
   });
 
   it("leaves out gambling and other flagged channels and fills their places", async () => {
@@ -145,11 +148,5 @@ describe("live on Twitch", () => {
     expect(fillFromTwitch(board, { want: 2, used, topFirst: true }).map((x) => x.login)).toEqual(["big", "big2"]);
     expect(fillFromTwitch(board, { want: 5, used }).map((x) => x.login)).toEqual(["m1", "f2"]);
     expect(fillFromTwitch(board, { want: 0, used: new Set() })).toEqual([]);
-  });
-
-  it("matches a Twitch category to Potted's art for its card", () => {
-    expect(pottedGameFor("Chess")).toBe("chess");
-    expect(pottedGameFor("food & drink")).toBe("cooking");
-    expect(pottedGameFor("Some Other Game")).toBe("other");
   });
 });

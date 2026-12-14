@@ -91,7 +91,7 @@ export function StreamRow({
   if (listings.length + twitch.length < 3) return <StreamGrid listings={listings} empty={empty} ranked={ranked} twitch={twitch} />;
   const fromTwitch: CarouselStream[] = twitch.map((t) => ({
     handle: `twitch-${t.login}`,
-    src: `/api/twitch-card?${new URLSearchParams({ name: t.displayName, game: t.gameName, viewers: String(t.viewers) })}`,
+    src: t.thumbnail,
     title: t.title || `${t.displayName} is live`,
     streamer: t.displayName,
     game: t.gameName,

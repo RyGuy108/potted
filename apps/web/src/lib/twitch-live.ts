@@ -7,8 +7,9 @@ import { listStreamers, settingsOf } from "./service";
  * that have not joined Potted. One row of Twitch's most watched streams
  * overall, then a row for each Potted game and stream type. It shows only
  * what Twitch's public directory shows (name, title, game, viewers) and links
- * out to the channel on Twitch. No player, no thumbnails, no pages or pledges
- * in their name: those wait until the streamer joins and links their channel.
+ * out to the channel on Twitch, with Twitch's own live preview picture. No
+ * player, no pages or pledges in their name: those wait until the streamer
+ * joins and links their channel.
  *
  * POTTED_TWITCH_LIVE=off hides it. Otherwise it is on wherever the Twitch
  * keys are set.
@@ -22,6 +23,8 @@ export interface TwitchLiveStream {
   gameName: string;
   viewers: number;
   url: string;
+  /** Twitch's live preview picture of the stream, 640 by 360. */
+  thumbnail: string;
 }
 
 export interface TwitchLiveRow {
@@ -61,15 +64,6 @@ export const TWITCH_FOR_GAME: Record<string, { categories: string[]; match?: Reg
   study: { categories: ["Software and Game Development", "Science & Technology"] },
   other: { categories: ["IRL", "Travel & Outdoors"] },
 };
-
-/** The Potted game whose art fits a Twitch category, for cards. "other" when none does. */
-export function pottedGameFor(twitchGame: string): string {
-  const name = twitchGame.toLowerCase();
-  for (const [gameId, { categories, match }] of Object.entries(TWITCH_FOR_GAME)) {
-    if (!match && categories.some((c) => c.toLowerCase() === name)) return gameId;
-  }
-  return "other";
-}
 
 /** Formats a viewer count: 950, 12.4K, 1.2M. */
 export function viewerCount(n: number): string {
@@ -148,9 +142,10 @@ interface HelixStream {
   viewer_count: number;
   type: string;
   tags: string[] | null;
+  thumbnail_url: string;
 }
 
-function toStream(s: HelixStream): RawStream {
+function toStream(s: HelixStream, at: number): RawStream {
   return {
     login: s.user_login,
     userId: s.user_id,
@@ -159,6 +154,8 @@ function toStream(s: HelixStream): RawStream {
     gameName: s.game_name,
     viewers: s.viewer_count,
     url: `https://www.twitch.tv/${s.user_login}`,
+    // Twitch caches previews; the stamp asks for a fresh frame each time the list is read.
+    thumbnail: `${(s.thumbnail_url ?? "").replace("{width}", "640").replace("{height}", "360")}?t=${Math.floor(at / 60_000)}`,
     tags: s.tags ?? [],
   };
 }
@@ -175,7 +172,7 @@ async function readDirectory(deps: Deps): Promise<Directory> {
     helix<HelixStream>("streams?type=live&first=40", deps),
     ...gameIds.ids.map((game) => helix<HelixStream>(`streams?game_id=${game.id}&type=live&first=${deep.has(game.name.toLowerCase()) ? 100 : 20}`, deps)),
   ]);
-  const live = (list: HelixStream[]) => list.filter((s) => s.type === "live" && !BLOCKED_CATEGORIES.has((s.game_name ?? "").toLowerCase())).map(toStream);
+  const live = (list: HelixStream[]) => list.filter((s) => s.type === "live" && !BLOCKED_CATEGORIES.has((s.game_name ?? "").toLowerCase())).map((s) => toStream(s, deps.now()));
   const byCategory = new Map<string, RawStream[]>();
   gameIds.ids.forEach((game, i) => byCategory.set(game.name.toLowerCase(), live(lists[i] ?? [])));
   return { at: deps.now(), top: live(top ?? []), byCategory };

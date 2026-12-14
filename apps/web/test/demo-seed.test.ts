@@ -112,7 +112,9 @@ describe("demo seed", () => {
     expect(db().sample!.challengeIds.length).toBeGreaterThan(live.length);
 
     process.env.POTTED_DEMO_SEED = "remove";
-    await ensureDemoSeed(() => {});
+    const lines: string[] = [];
+    await ensureDemoSeed((line) => lines.push(line));
+    expect(lines.join("\n")).toMatch(/removed the demo sample .*backup at .*pre-purge-demo-remove\.json/);
     expect(db().sample).toBeUndefined();
     expect(db().users.some((u) => isSampleId(u.id))).toBe(false);
     expect(db().challenges.some((c) => isSampleId(c.streamerId))).toBe(false);
