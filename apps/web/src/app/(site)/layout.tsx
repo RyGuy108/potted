@@ -6,6 +6,7 @@ import { unreadCount } from "@/lib/notifications";
 import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
 import { PotMark } from "@/components/PotMark";
+import { hasPublicRecord } from "@/lib/chain";
 import { ledger } from "@/lib/ledger";
 import { currentUser } from "@/lib/session";
 
@@ -67,7 +68,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <span>A pilot that runs on test money</span>
           <nav aria-label="Footer">
             <Link href="/about">How it works</Link>
-            <Link href="/activity">Public record</Link>
+            {hasPublicRecord() && <Link href="/activity">Public record</Link>}
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </nav>
