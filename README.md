@@ -49,5 +49,3 @@ pnpm dev
 Open <http://localhost:3000>. The default simulated ledger runs without API keys or a wallet. To seed demo history, run `pnpm --filter @potted/web sample` before starting the dev server.
 
 For external integrations, copy [`.env.example`](.env.example) to `apps/web/.env.local`. See the [Solana setup](docs/solana.md) for devnet configuration and the [architecture notes](docs/architecture.md) for settlement and dispute rules. Run `pnpm test` for the TypeScript suite. Program tests use `pnpm test:program` and require Rust, the Solana CLI, and Anchor 0.32.
-
-Built for the University Blockchain Conference 2026 hackathon.

@@ -21,6 +21,11 @@ export function chainEvents(limit = 100): ChainEvent[] {
   return db().chain.slice(-limit).reverse();
 }
 
+/** Whether the public record has anything to show yet; links to it stay hidden until it does. */
+export function hasPublicRecord(): boolean {
+  return db().chain.length > 0;
+}
+
 export function explorerUrl(signature: string): string {
   const cluster = process.env.SOLANA_CLUSTER || "devnet";
   return `https://explorer.solana.com/tx/${signature}${cluster === "mainnet-beta" ? "" : `?cluster=${cluster}`}`;

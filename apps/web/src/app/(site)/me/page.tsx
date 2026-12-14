@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasPublicRecord } from "@/lib/chain";
 import { Avatar } from "@/components/StreamHeader";
 import { formatUsd } from "@potted/core";
 import { redirect } from "next/navigation";
@@ -242,7 +243,7 @@ function climberEntries(user: User): Entry[] {
       note: `${challenges.filter((c) => c.settledAt).length} settled · receipts from the escrow program`,
       href: "/activity",
     },
-  ];
+  ].filter((entry) => entry.id !== "record" || hasPublicRecord());
 }
 
 function keeperEntries(): Entry[] {

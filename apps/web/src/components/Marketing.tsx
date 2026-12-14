@@ -4,6 +4,7 @@ import { GAMES, formatUsd, growthOf } from "@potted/core";
 import { Icon } from "@/components/Icon";
 import { PotTicket, StalkGauge } from "@/components/PotTicket";
 import { Spot, type SpotName } from "@/components/Spot";
+import { hasPublicRecord } from "@/lib/chain";
 import { fundersOf, liveStreams, pledgesFor } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import "./Marketing.css";
@@ -215,10 +216,11 @@ export async function Marketing() {
         <p className="flow-after">Just want to support someone? Send a tip from their page. A tip goes straight to the streamer and is not refundable.</p>
       </section>
 
-      <p className="colophon small muted">
-        Every pledge, payout and refund has a receipt in the <Link href="/activity">public record</Link>. Built on Solana, QuickNode Streams, Grok and
-        ElevenLabs.
-      </p>
+      {hasPublicRecord() && (
+        <p className="colophon small muted">
+          Every pledge, payout and refund has a receipt in the <Link href="/activity">public record</Link>.
+        </p>
+      )}
     </div>
   );
 }

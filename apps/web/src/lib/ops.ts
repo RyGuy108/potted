@@ -11,7 +11,7 @@ import { supabaseConfigured } from "./supabase";
  * volume and one replica. This module:
  *
  * - claims the data folder with a lock file and a heartbeat, and warns
- *   loudly if another live server already holds it;
+ *   loudly if another live server keeps using it past a redeploy's overlap;
  * - snapshots the data file and wallet keys every hour, keeping 48;
  * - reports both on /api/health.
  *
@@ -22,6 +22,8 @@ import { supabaseConfigured } from "./supabase";
 
 const BEAT_MS = 15_000;
 const STALE_MS = 45_000;
+/** How long two servers may overlap before it counts as a conflict (redeploys overlap for seconds). */
+const OVERLAP_MS = 30_000;
 const KEEP_BACKUPS = 48;
 
 interface Lock {
@@ -33,8 +35,14 @@ interface Lock {
 }
 
 const me: Lock = { id: `${os.hostname()}:${process.pid}:${Date.now()}`, host: os.hostname(), pid: process.pid, startedAt: Date.now(), beat: Date.now() };
-const g = globalThis as { __pottedOps?: { started: boolean; conflict: Lock | null; lastBackup: string | null } };
-const state = (g.__pottedOps ??= { started: false, conflict: null, lastBackup: null });
+interface OpsState {
+  started: boolean;
+  conflict: Lock | null;
+  conflictSince: { id: string; at: number } | null;
+  lastBackup: string | null;
+}
+const g = globalThis as { __pottedOps?: OpsState };
+const state = (g.__pottedOps ??= { started: false, conflict: null, conflictSince: null, lastBackup: null });
 
 const lockFile = () => path.join(dataDir(), "server.lock");
 
@@ -55,31 +63,39 @@ function writeLock(): void {
 }
 
 /**
- * Claims the data folder. If another server's heartbeat is fresh, both are
- * writing the same file and one of them will lose saves: say so loudly.
- * The newest server takes the lock either way (during a redeploy the old
- * one is about to stop).
+ * Claims the data folder. The newest server always takes the lock. A fresh
+ * lock held by someone else at start is normal during a redeploy (the old
+ * server stops a few seconds later), so it is only a note here.
  */
 export function claimDataDir(now = Date.now()): Lock | null {
   const held = readLock();
-  state.conflict = held && held.id !== me.id && now - held.beat < STALE_MS ? held : null;
-  if (state.conflict) {
-    console.error(
-      `[potted] Another server (${state.conflict.host}, pid ${state.conflict.pid}) is using the data folder ${dataDir()}. Run exactly one server per data folder, or saves will be lost.`,
-    );
+  const previous = held && held.id !== me.id && now - held.beat < STALE_MS ? held : null;
+  if (previous) {
+    console.log(`[potted] Taking over the data folder ${dataDir()} from the previous server (${previous.host}, pid ${previous.pid}); normal during a redeploy.`);
   }
   writeLock();
-  return state.conflict;
+  return previous;
 }
 
-/** Heartbeat: keeps our claim fresh, and notices if another server took the folder over. */
-function beat(): void {
+/**
+ * Heartbeat: keeps our claim fresh. If a newer server took the folder over,
+ * we stop writing the lock. If we are still running OVERLAP_MS after that,
+ * this is not a redeploy: two servers share the data and saves will be lost.
+ */
+export function beat(now = Date.now()): void {
   const held = readLock();
-  if (held && held.id !== me.id && Date.now() - held.beat < STALE_MS) {
-    if (state.conflict?.id !== held.id) console.error(`[potted] Another server (${held.host}, pid ${held.pid}) started using ${dataDir()}.`);
-    state.conflict = held;
+  if (held && held.id !== me.id && now - held.beat < STALE_MS) {
+    if (state.conflictSince?.id !== held.id) state.conflictSince = { id: held.id, at: now };
+    if (now - state.conflictSince.at >= OVERLAP_MS && state.conflict?.id !== held.id) {
+      state.conflict = held;
+      console.error(
+        `[potted] Another server (${held.host}, pid ${held.pid}) is using the data folder ${dataDir()}. Run exactly one server per data folder, or saves will be lost.`,
+      );
+    }
     return;
   }
+  state.conflictSince = null;
+  state.conflict = null;
   writeLock();
 }
 
@@ -111,7 +127,7 @@ export function startOps(): void {
   if (state.started || process.env.VITEST) return;
   state.started = true;
   claimDataDir();
-  setInterval(beat, BEAT_MS).unref?.();
+  setInterval(() => beat(), BEAT_MS).unref?.();
   backup();
   setInterval(() => {
     try {

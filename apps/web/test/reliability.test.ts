@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clientAddress, recordTopUp, resetBlinkLimitsForTests, takeBlinkSlot, topUpLeft } from "../src/lib/blink-limits";
-import { backup, claimDataDir } from "../src/lib/ops";
+import { backup, beat, claimDataDir, opsStatus } from "../src/lib/ops";
 import { runPass } from "../src/lib/scheduler";
 import * as service from "../src/lib/service";
 import { DEMO_STREAMER_ID, db, resetForTests } from "../src/lib/store";
@@ -105,5 +105,40 @@ describe("one server per data folder", () => {
     expect(files.filter((f) => f.startsWith("wallets-"))).toHaveLength(48);
     expect(fs.statSync(path.join(dir, "backups", files.find((f) => f.startsWith("wallets-"))!)).mode & 0o777).toBe(0o600);
     delete process.env.POTTED_DATA_DIR;
+  });
+
+  it("treats a redeploy's short overlap as normal, and only a lasting second server as a conflict", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "potted-ops-"));
+    process.env.POTTED_DATA_DIR = dir;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const notes = vi.spyOn(console, "log").mockImplementation(() => {});
+    const t0 = Date.now();
+    const newer = (at: number) =>
+      fs.writeFileSync(path.join(dir, "server.lock"), JSON.stringify({ id: "newer", host: "box3", pid: 7, startedAt: t0, beat: at }));
+    try {
+      // Starting while the old server still holds the folder: a note, not an error.
+      fs.writeFileSync(path.join(dir, "server.lock"), JSON.stringify({ id: "old", host: "box2", pid: 9, startedAt: 0, beat: t0 }));
+      claimDataDir(t0);
+      expect(notes).toHaveBeenCalledWith(expect.stringContaining("normal during a redeploy"));
+      expect(errors).not.toHaveBeenCalled();
+      // A newer server takes over from us; for a few seconds that's a redeploy.
+      newer(t0);
+      beat(t0);
+      beat(t0 + 15_000);
+      expect(errors).not.toHaveBeenCalled();
+      expect(opsStatus().otherServer).toBeNull();
+      // Still both running 30 seconds on: two servers share the data.
+      newer(t0 + 30_000);
+      beat(t0 + 30_000);
+      expect(errors).toHaveBeenCalledTimes(1);
+      expect(opsStatus().otherServer).toMatchObject({ host: "box3" });
+      // Once the other server is gone, we take the folder back.
+      beat(t0 + 30_000 + 60_000);
+      expect(opsStatus().otherServer).toBeNull();
+    } finally {
+      errors.mockRestore();
+      notes.mockRestore();
+      delete process.env.POTTED_DATA_DIR;
+    }
   });
 });
