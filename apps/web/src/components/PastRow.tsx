@@ -1,10 +1,11 @@
 import { type Challenge, formatUsd } from "@potted/core";
 import Link from "next/link";
 import { runAgainAction } from "@/app/actions";
-import { gameOf, splitText, timeAgo } from "@/lib/format";
+import { gameOf, splitText } from "@/lib/format";
 import { challengeStats } from "@/lib/service";
 import { ActionButton } from "./ActionButton";
 import { StatusPill } from "./ChallengeCard";
+import { TimeAgo } from "./TimeAgo";
 
 /**
  * One of the climber's settled challenges as a line of the ledger: its
@@ -14,10 +15,7 @@ import { StatusPill } from "./ChallengeCard";
 export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId: string }) {
   const stats = challengeStats(c, userId);
   const paid = c.status === "paid";
-  const when = timeAgo(c.settledAt ?? c.createdAt);
   const meta = [
-    gameOf(c).name,
-    when,
     `${stats.planters} ${stats.planters === 1 ? "planter" : "planters"}`,
     stats.pctOfGoal === null ? "open pot" : `${stats.pctOfGoal}% of goal`,
     paid ? `you took home ${formatUsd(stats.shareMicro)}` : "refunded",
@@ -29,7 +27,9 @@ export function PastRow({ challenge: c, userId }: { challenge: Challenge; userId
         <Link href={`/c/${c.id}`} className="ledger-title" title={c.title}>
           {c.title}
         </Link>
-        <span className="ledger-meta">{meta.filter(Boolean).join(" · ")}</span>
+        <span className="ledger-meta">
+          {gameOf(c).name} · <TimeAgo at={c.settledAt ?? c.createdAt} /> · {meta.filter(Boolean).join(" · ")}
+        </span>
         {c.verdict?.reason && <span className="ledger-reason">{c.verdict.reason}</span>}
       </span>
       <StatusPill challenge={c} />

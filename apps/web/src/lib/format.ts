@@ -57,6 +57,12 @@ export function timeAgo(at: number, now = Date.now()): string {
   return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
 
+/** The absolute moment in UTC, as "Dec 13, 2026, 21:04 UTC", so the server's time zone can't shift it. */
+export function utcStamp(at: number): string {
+  const d = new Date(at).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  return `${d} UTC`;
+}
+
 export function clock(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }

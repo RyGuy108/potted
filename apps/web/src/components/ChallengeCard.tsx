@@ -1,9 +1,10 @@
 import { type Challenge, formatUsd } from "@potted/core";
 import Link from "next/link";
-import { STATUS_LABEL, gameOf, timeAgo } from "@/lib/format";
+import { STATUS_LABEL, gameOf } from "@/lib/format";
 import { Countdown } from "./Live";
 import { fundersOf, getUser } from "@/lib/service";
 import { PotTicket } from "./PotTicket";
+import { TimeAgo } from "./TimeAgo";
 
 export function StatusPill({ challenge }: { challenge: Challenge }) {
   return <span className={`pill pill-${challenge.status}`}>{STATUS_LABEL[challenge.status]}</span>;
@@ -33,12 +34,13 @@ export function ChallengeCard({ challenge, showStreamer = false }: { challenge: 
 
 /** A settled challenge as one line of the ledger: its stamp, what it was, and the amount. */
 export function SettledRow({ challenge, climber }: { challenge: Challenge; climber?: string }) {
-  const when = timeAgo(challenge.settledAt ?? challenge.createdAt);
   return (
     <Link href={`/c/${challenge.id}`} className="ledger-row">
       <span className="ledger-what">
         <span className="ledger-title" title={challenge.title}>{challenge.title}</span>
-        <span className="ledger-meta">{[climber, gameOf(challenge).name, when].filter(Boolean).join(" · ")}</span>
+        <span className="ledger-meta">
+          {[climber, gameOf(challenge).name].filter(Boolean).join(" · ")} · <TimeAgo at={challenge.settledAt ?? challenge.createdAt} />
+        </span>
       </span>
       <StatusPill challenge={challenge} />
       <span className="amt ledger-amt">{formatUsd(challenge.totalMicro)}</span>
