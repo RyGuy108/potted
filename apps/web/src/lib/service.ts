@@ -1,3 +1,4 @@
+import { gameParked } from "./parked";
 import { accountEmail, accountsWithEmail, EmailLinkRequired, importProfile, verifiedAccountEmail } from "./account";
 import {
   type Challenge,
@@ -460,6 +461,7 @@ export async function updateSettings(actor: User, input: Partial<Record<keyof St
 
 /** Whether a streamer takes ideas, bounties and scout pitches for a game. An empty list means every game. */
 export function takesGame(settings: StreamSettings, gameId: string): boolean {
+  if (gameParked(gameId)) return false;
   return settings.acceptedGames.length === 0 || settings.acceptedGames.includes(gameId);
 }
 
@@ -534,6 +536,7 @@ export interface NewChallenge {
 function validate(actor: User, input: NewChallenge) {
   if (actor.role !== "streamer") fail("Only the streamer can create challenges");
   const game = GAMES.find((g) => g.id === input.gameId) ?? fail("Unknown game");
+  if (gameParked(game.id)) fail(`${game.name} challenges are paused on Potted for now`);
   const condition = parseCondition(input.condition);
   if (condition.kind !== game.verifier) fail("That condition does not match the game");
   if (!(input.minutes >= 1 && input.minutes <= 24 * 60)) fail("Deadline must be 1 minute to 24 hours away");
@@ -1563,7 +1566,7 @@ export interface SearchResults {
 export function search(query: string, limit = 12): SearchResults {
   const q = query.trim().toLowerCase().replace(/^@/, "");
   if (q.length < 2) return { games: [], streamers: [], challenges: [] };
-  const games = GAMES.filter((g) => g.name.toLowerCase().includes(q) || g.id.includes(q));
+  const games = GAMES.filter((g) => !gameParked(g.id) && (g.name.toLowerCase().includes(q) || g.id.includes(q)));
   const gameIds = new Set(games.map((g) => g.id));
   const streamers = listStreamers()
     .map((streamer) => {

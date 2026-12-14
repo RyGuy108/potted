@@ -1,3 +1,4 @@
+import { parkedGames } from "@/lib/parked";
 import { AccountProfile } from "@/components/AccountProfile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -177,7 +178,7 @@ export default async function StreamerPage({ params, searchParams }: { params: P
               {bounties.length > 0 ? "Requests from fans" : "Got an idea?"}
             </h2>
             {bounties.length > 0 && <BountyBoard bounties={bounties} canBack={user?.role === "fan"} minUsd={cause.minPledgeUsd} />}
-            {canSuggest && <SuggestForm handle={streamer.handle!} streamerName={streamer.name} bounties={takesBounties} ideas={cause.acceptingSuggestions} games={cause.acceptedGames} />}
+            {canSuggest && <SuggestForm handle={streamer.handle!} streamerName={streamer.name} bounties={takesBounties} ideas={cause.acceptingSuggestions} games={cause.acceptedGames} parkedGames={parkedGames()} />}
           </div>
         )}
         <div className="support-tip" id="give">

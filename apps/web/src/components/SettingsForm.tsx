@@ -15,7 +15,17 @@ const POSITIONS: [StreamSettings["overlayPosition"], string][] = [
 ];
 
 /** The streamer's controls for pledges, suggestions and the overlay. */
-export function SettingsForm({ initial, bounties = true }: { initial: StreamSettings; /** Whether this ledger can hold bounty money. */ bounties?: boolean }) {
+export function SettingsForm({
+  initial,
+  bounties = true,
+  parkedGames = [],
+}: {
+  initial: StreamSettings;
+  /** Whether this ledger can hold bounty money. */
+  bounties?: boolean;
+  /** Games paused for new challenges on this server. */
+  parkedGames?: string[];
+}) {
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
   const [blocked, setBlocked] = useState(initial.blockedWords.join(", "));
@@ -109,7 +119,7 @@ export function SettingsForm({ initial, bounties = true }: { initial: StreamSett
       <h3 className="settings-sub">Challenge types you take</h3>
       <p className="muted small">Fans can only send ideas and bounties for these, and the scout only pitches them. Leave all off to take everything.</p>
       <div className="chip-picks" role="group" aria-label="Challenge types you take">
-        {GAMES.map((g) => {
+        {GAMES.filter((g) => !parkedGames.includes(g.id)).map((g) => {
           const on = settings.acceptedGames.includes(g.id);
           return (
             <label key={g.id} className={`chip-pick${on ? " on" : ""}`}>

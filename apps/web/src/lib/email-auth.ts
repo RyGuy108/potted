@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { checkDemoCode, demoCodeReady, isDemoLogin } from "./demo-login";
 import { db, save } from "./store";
@@ -32,7 +33,8 @@ export function normalizeEmail(raw: string): string {
 const hash = (email: string, code: string) => createHash("sha256").update(`${email}:${code}`).digest("hex");
 
 export function emailConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.BREVO_API_KEY || env.RESEND_API_KEY);
+  // Resend is parked for the launch; Brevo sends the codes.
+  return Boolean(env.BREVO_API_KEY || (env.RESEND_API_KEY && unparked("resend")));
 }
 
 /** Splits "Name <a@b.co>" or "a@b.co" into its parts. */

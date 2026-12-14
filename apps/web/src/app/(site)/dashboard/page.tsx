@@ -1,3 +1,4 @@
+import { parkedGames } from "@/lib/parked";
 import { type Draft, draftTerms, usesGrok } from "@potted/coordinator";
 
 import { GAMES, formatUsd } from "@potted/core";
@@ -255,7 +256,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <ScoutPanel run={scoutRun} settings={settingsOf(user)} fanPage={fanPage} grok={usesGrok()} />
 
       <div id="new" className="desk-section">
-        <CreateChallengeForm key={seed?.id ?? (pickedPitch ? `pitch-${pitchParam}-${scoutRun?.at}` : "blank")} warnings={adapterStatus()} suggestion={seed} draft={draft} partners={partners} />
+        <CreateChallengeForm key={seed?.id ?? (pickedPitch ? `pitch-${pitchParam}-${scoutRun?.at}` : "blank")} warnings={adapterStatus()} suggestion={seed} draft={draft} partners={partners} parkedGames={parkedGames()} />
       </div>
 
       <section id="history" className="desk-section" aria-labelledby="history-title">

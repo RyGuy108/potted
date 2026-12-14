@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { CopyField } from "@/components/Live";
 import { TechTag } from "@/components/TechTag";
 import { actionCard, actionUrl, blinkAmounts, solanaPayUrl } from "@/lib/blinks";
+import { unparked } from "@/lib/parked";
 import * as service from "@/lib/service";
 import { publicBase } from "@/lib/url";
 
@@ -18,6 +19,7 @@ export const dynamic = "force-dynamic";
  * any other.
  */
 export default async function BlinkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ amount?: string }> }) {
+  if (!unparked("blinks")) notFound();
   const { id } = await params;
   let challenge: Challenge;
   try {

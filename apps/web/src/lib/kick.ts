@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { createHash, createPublicKey, randomBytes, randomUUID, timingSafeEqual, verify as verifySignature } from "node:crypto";
 import { type AnnouncementKind, botOn, commandOf, fitKick, replyTo } from "./chat-replies";
 import { isSealed, open, seal } from "./secret-box";
@@ -75,7 +76,7 @@ export interface KickOutboxItem {
 type Fetch = typeof fetch;
 
 export function kickConfigured(env = process.env): boolean {
-  return Boolean(env.KICK_CLIENT_ID && env.KICK_CLIENT_SECRET);
+  return unparked("kick") && Boolean(env.KICK_CLIENT_ID && env.KICK_CLIENT_SECRET);
 }
 
 // ---------------------------------------------------------------------------

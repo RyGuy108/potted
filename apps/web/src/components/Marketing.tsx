@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { GAMES, formatUsd, growthOf } from "@potted/core";
+import { formatUsd, growthOf } from "@potted/core";
 import { Icon } from "@/components/Icon";
 import { PotTicket, StalkGauge } from "@/components/PotTicket";
 import { Spot, type SpotName } from "@/components/Spot";
 import { hasPublicRecord } from "@/lib/chain";
+import { offeredGames } from "@/lib/parked";
 import { fundersOf, liveStreams, pledgesFor } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 import "./Marketing.css";
@@ -79,7 +80,7 @@ export async function Marketing() {
       }
     : { ...EXAMPLE, id: null, locked: false };
   const growth = growthOf(pot.totalMicro, pot.goalMicro);
-  const dataGames = GAMES.filter((g) => g.verifier !== "optimistic");
+  const dataGames = offeredGames().filter((g) => g.verifier !== "optimistic");
 
   return (
     <div className="landing">

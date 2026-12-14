@@ -1,6 +1,7 @@
 import { type Challenge, GAMES, toUsd } from "@potted/core";
 import { forYou, trending } from "./discover";
 import { gameOf } from "./format";
+import { offeredGames } from "./parked";
 import * as service from "./service";
 import { activeUser, extToken, readExtToken } from "./session";
 import { give } from "./gifts";
@@ -111,7 +112,7 @@ async function route(method: string, path: string[], query: URLSearchParams, bod
   switch (key) {
     case "GET config":
       return ok({
-        games: GAMES.map((g) => ({ id: g.id, name: g.name, how: g.how, featured: Boolean(g.featured), fields: termFields(g.id) })),
+        games: offeredGames().map((g) => ({ id: g.id, name: g.name, how: g.how, featured: Boolean(g.featured), fields: termFields(g.id) })),
         potFields: POT_FIELDS,
         rehearsal: service.simulatedResultsAllowed(),
         // Ready-made planters from the demo sample, when it is loaded.

@@ -1,3 +1,4 @@
+import { unparked } from "./parked";
 import { db, save } from "./store";
 
 /**
@@ -16,7 +17,7 @@ export interface PrivyDeps {
 const defaults = (): PrivyDeps => ({ fetch: globalThis.fetch, env: process.env });
 
 export function privyConfigured(env: Record<string, string | undefined> = process.env): boolean {
-  return Boolean(env.PRIVY_APP_ID && env.PRIVY_APP_SECRET);
+  return unparked("privy") && Boolean(env.PRIVY_APP_ID && env.PRIVY_APP_SECRET);
 }
 
 async function call<T>(deps: PrivyDeps, path: string, body: unknown): Promise<T> {

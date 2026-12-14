@@ -1,3 +1,4 @@
+import { unparked } from "@/lib/parked";
 import { readDelivery } from "@/lib/quicknode-delivery";
 import * as service from "@/lib/service";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
  * own security token; see docs/quicknode.md.
  */
 export async function POST(request: Request) {
+  if (!unparked("charity-stream")) return Response.json({ error: "The charity Stream is parked on this server" }, { status: 404 });
   const secret = process.env.QUICKNODE_CAUSES_SECRET;
   if (!secret) return Response.json({ error: "Set QUICKNODE_CAUSES_SECRET to accept the charity Stream" }, { status: 503 });
   const read = await readDelivery(request, secret);

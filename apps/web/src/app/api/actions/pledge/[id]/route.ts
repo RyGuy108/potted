@@ -1,3 +1,4 @@
+import { unparked } from "@/lib/parked";
 import { PublicKey } from "@solana/web3.js";
 import { formatUsd, toMicro } from "@potted/core";
 import { actionCard, actionError, actionHeaders, actionJson, actionUrl, baseOf, solanaLedger } from "@/lib/blinks";
@@ -18,6 +19,7 @@ function find(id: string) {
 
 /** The card: title, description and pledge buttons. */
 export async function GET(request: Request, { params }: Context) {
+  if (!unparked("blinks")) return actionError("Blinks are off on this server", 404);
   const challenge = find((await params).id);
   if (!challenge) return actionError("No such challenge", 404);
   return actionJson(actionCard(challenge, baseOf(request)));
@@ -25,6 +27,7 @@ export async function GET(request: Request, { params }: Context) {
 
 /** A pledge from a wallet: checks it against the same rules as any pledge, then returns the transaction to sign. */
 export async function POST(request: Request, { params }: Context) {
+  if (!unparked("blinks")) return actionError("Blinks are off on this server", 404);
   const challenge = find((await params).id);
   if (!challenge) return actionError("No such challenge", 404);
   const chain = solanaLedger();
