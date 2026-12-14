@@ -1,31 +1,35 @@
 import Link from "next/link";
 import { type TwitchLiveStream, viewerCount } from "@/lib/twitch-live";
 
-/** A live Twitch stream from a channel not on Potted: what Twitch's directory shows, and a link out. */
-export function TwitchTile({ stream, invite = false }: { stream: TwitchLiveStream; /** Add a link to the streamer's Potted invite. */ invite?: boolean }) {
+/**
+ * A live Twitch stream from a channel not on Potted: Twitch's preview picture,
+ * the channel, title and game, all opening the stream on Twitch. Under it, a
+ * quiet line saying it isn't on Potted, with a link to invite them.
+ */
+export function TwitchTile({ stream }: { stream: TwitchLiveStream }) {
   return (
-    <li className={invite ? "has-invite" : undefined}>
-      <a href={stream.url} target="_blank" rel="noopener noreferrer">
-        <span className="twitch-live-name">
-          <strong>{stream.displayName}</strong>
-          <span className="twitch-live-viewers">
-            <span className="live-dot" aria-hidden="true" />
-            {viewerCount(stream.viewers)} watching
-          </span>
+    <li className="twitch-tile">
+      <a className="twitch-tile-watch" href={stream.url} target="_blank" rel="noopener noreferrer" aria-label={`${stream.displayName} live on Twitch: ${stream.title}`}>
+        <span className="twitch-tile-shot">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Twitch's own preview, shown as Twitch serves it */}
+          <img src={stream.thumbnail} alt="" loading="lazy" decoding="async" width={640} height={360} />
+          <span className="twitch-tile-badge">Live</span>
+          <span className="twitch-tile-viewers">{viewerCount(stream.viewers)} watching</span>
         </span>
-        <span className="twitch-live-title">{stream.title}</span>
-        <span className="twitch-live-foot">
-          <span>{stream.gameName}</span>
-          <span className="twitch-live-out">
-            Not on Potted · Watch on Twitch <span aria-hidden="true">↗</span>
+        <span className="twitch-tile-body">
+          <strong className="twitch-tile-name">{stream.displayName}</strong>
+          <span className="twitch-tile-title" title={stream.title}>
+            {stream.title}
           </span>
+          <span className="twitch-tile-game">{stream.gameName}</span>
         </span>
       </a>
-      {invite && (
-        <Link className="twitch-invite" href={`/invite/${stream.login}`}>
-          Invite {stream.displayName} to Potted
+      <span className="twitch-tile-foot">
+        <span>Not on Potted yet</span>
+        <Link className="twitch-tile-invite" href={`/invite/${stream.login}`} aria-label={`Invite ${stream.displayName} to Potted`}>
+          Invite <span aria-hidden="true">→</span>
         </Link>
-      )}
+      </span>
     </li>
   );
 }

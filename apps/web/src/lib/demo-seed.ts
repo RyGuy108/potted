@@ -152,9 +152,10 @@ export async function ensureDemoSeed(log: (line: string) => void = (line) => con
   try {
     if (mode === "remove") {
       if (!state.sample && !state.users.some((u) => isSampleId(u.id))) return;
+      const backup = writeBackup(state, "demo-remove");
       const removed = removeSample(state);
       save();
-      log(`removed the demo sample (${removed} accounts, challenges and pledges)`);
+      log(`removed the demo sample (${removed} accounts, challenges and pledges; backup at ${backup})`);
       return;
     }
     const cleanups = state.sample ? pendingCleanups(state) : [];
