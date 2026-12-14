@@ -14,7 +14,7 @@ const FEATURES: [string, string[], string?][] = [
   ["ElevenLabs voices, sounds, cloning", ["ELEVENLABS_API_KEY"]],
   ["Google sign-in (and YouTube chat bot)", ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]],
   ["Twitch sign-in and live status", ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"]],
-  ["Twitch chat bot", ["TWITCH_BOT_USERNAME", "TWITCH_BOT_TOKEN"]],
+  ["Twitch chat bot (then connect the bot account at /twitch-bot)", ["TWITCH_BOT_USERNAME", "TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"]],
   ["Kick chat bot", ["KICK_CLIENT_ID", "KICK_CLIENT_SECRET"]],
   ["Email sign-in codes", ["RESEND_API_KEY", "EMAIL_FROM"]],
   ["Privy wallets", ["PRIVY_APP_ID", "PRIVY_APP_SECRET"]],
