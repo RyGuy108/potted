@@ -51,6 +51,52 @@ export const DEMO_RESETS = ["2026-11-20-fresh-demo"] as const;
 /** The sample account whose own setup survives a reset: the climber demo login. */
 export const KEPT_ACCOUNT = "u_s_moss";
 
+/**
+ * One-time clean-ups of the demo climber's account. Each id runs once
+ * (recorded in `demoResets`) and takes off everything a person connected to
+ * Moss while testing: sign-ins, email, photo, Twitch link and channels, so
+ * Moss shows only its sample data again. Nothing else in the sample changes
+ * and no pots are reopened.
+ */
+export const KEPT_ACCOUNT_CLEANUPS = ["2026-12-14-moss-sample-only"] as const;
+
+const SAMPLE_BIO = "Blitz and rapid every week, climbing toward 2000. Send me your games and I'll review them live.";
+
+/** Takes the demo climber back to sample-only data. Returns true when the account was found. */
+export function clearKeptAccount(state: Db): boolean {
+  const moss = state.users.find((u) => u.id === KEPT_ACCOUNT);
+  if (!moss) return false;
+  moss.identities = [];
+  delete moss.disconnectedProviders;
+  if (moss.email && !moss.email.endsWith("@demo.potted")) {
+    delete moss.email;
+    delete moss.emailVerified;
+  }
+  delete moss.liveSession;
+  moss.name = "Moss";
+  moss.handle = "mossbyte";
+  const p = moss.profile;
+  if (p) {
+    delete p.avatarUrl;
+    delete p.twitch;
+    delete p.source;
+    delete p.importedAt;
+    delete p.manual;
+    delete p.website;
+    p.bio = SAMPLE_BIO;
+  }
+  if (moss.settings) {
+    moss.settings.twitchChannel = "";
+    moss.settings.youtubeChannel = "";
+    moss.settings.kickChannel = "";
+  }
+  return true;
+}
+
+export function pendingCleanups(state: Db): string[] {
+  return KEPT_ACCOUNT_CLEANUPS.filter((id) => !(state.demoResets ?? []).includes(id));
+}
+
 export function pendingResets(state: Db): string[] {
   return DEMO_RESETS.filter((id) => !(state.demoResets ?? []).includes(id));
 }
@@ -111,6 +157,14 @@ export async function ensureDemoSeed(log: (line: string) => void = (line) => con
       log(`removed the demo sample (${removed} accounts, challenges and pledges)`);
       return;
     }
+    const cleanups = state.sample ? pendingCleanups(state) : [];
+    if (cleanups.length > 0) {
+      const backup = writeBackup(state, `demo-cleanup-${cleanups.at(-1)}`);
+      clearKeptAccount(state);
+      state.demoResets = [...(state.demoResets ?? []), ...cleanups];
+      save();
+      log(`cleared the demo climber back to sample data (backup at ${backup})`);
+    }
     // On devnet the server key pays rent for every account the seed makes; top it up first.
     await ledger().ensureFeeFunds?.();
     const resets = state.sample ? pendingResets(state) : [];
@@ -128,7 +182,7 @@ export async function ensureDemoSeed(log: (line: string) => void = (line) => con
     if (!state.sample) {
       const history = addSampleHistory(state);
       // A fresh state needs no reset later.
-      state.demoResets = [...(state.demoResets ?? []), ...pendingResets(state)];
+      state.demoResets = [...(state.demoResets ?? []), ...pendingResets(state), ...pendingCleanups(state)];
       save();
       log(`added ${history.users.length} sample accounts, ${history.challenges.length} past challenges, ${history.pledges.length} pledges`);
       await fundSampleWallets(history.balances, log);

@@ -62,6 +62,22 @@ export const TWITCH_FOR_GAME: Record<string, { categories: string[]; match?: Reg
   other: { categories: ["IRL", "Travel & Outdoors"] },
 };
 
+/** The Potted game whose art fits a Twitch category, for cards. "other" when none does. */
+export function pottedGameFor(twitchGame: string): string {
+  const name = twitchGame.toLowerCase();
+  for (const [gameId, { categories, match }] of Object.entries(TWITCH_FOR_GAME)) {
+    if (!match && categories.some((c) => c.toLowerCase() === name)) return gameId;
+  }
+  return "other";
+}
+
+/** Formats a viewer count: 950, 12.4K, 1.2M. */
+export function viewerCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}K`;
+  return String(n);
+}
+
 /** Content labels and categories Potted doesn't send fans to. */
 const BLOCKED_LABELS = new Set(["Gambling", "SexualThemes", "DrugsIntoxication", "ViolentGraphic"]);
 const BLOCKED_CATEGORIES = new Set(["slots", "virtual casino", "pools, hot tubs, and beaches"]);
@@ -220,6 +236,34 @@ export async function liveOnTwitch(sizes = { top: 8, perGame: 6 }, deps: Deps = 
     console.warn("Twitch live list failed:", err instanceof Error ? err.message : err);
     return EMPTY;
   }
+}
+
+/**
+ * Live Twitch streams to top up a Browse row that has few pots: from the
+ * fan's games first when given, else Twitch's most watched (topFirst) or the
+ * game rows. Skips channels in `used` and adds the ones it picks, so a
+ * channel fills one row only.
+ */
+export function fillFromTwitch(
+  board: TwitchLiveBoard,
+  opts: { want: number; used: Set<string>; games?: string[]; topFirst?: boolean },
+): TwitchLiveStream[] {
+  if (opts.want <= 0) return [];
+  const games = new Set(opts.games ?? []);
+  const fromGames = board.rows.filter((r) => games.has(r.gameId)).flatMap((r) => r.streams);
+  const others = board.rows.filter((r) => !games.has(r.gameId));
+  // Take turns across the other games so one game can't fill the row.
+  const turns: TwitchLiveStream[] = [];
+  for (let i = 0; others.some((r) => r.streams[i]); i++) for (const r of others) if (r.streams[i]) turns.push(r.streams[i]!);
+  const order = opts.topFirst ? [...fromGames, ...board.top, ...turns] : [...fromGames, ...turns, ...board.top];
+  const out: TwitchLiveStream[] = [];
+  for (const s of order) {
+    if (out.length >= opts.want) break;
+    if (opts.used.has(s.login)) continue;
+    opts.used.add(s.login);
+    out.push(s);
+  }
+  return out;
 }
 
 /** For tests. */

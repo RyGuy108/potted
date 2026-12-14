@@ -19,7 +19,11 @@ export interface CarouselStream {
   reason?: string;
   /** Where they're streaming, when they said. */
   platform?: string;
+  /** A live Twitch stream from a channel not on Potted: opens on Twitch, with no pot. */
+  twitch?: { url: string; viewers: string };
 }
+
+const pageOf = (s: CarouselStream) => s.twitch?.url ?? `/s/${s.handle}`;
 
 /**
  * Live streams on a turning ring, the one rotating display on the site. The card in front is named underneath,
@@ -49,35 +53,58 @@ export function LiveCarousel({ streams, label, ranked = false }: { streams: Caro
           cornerRadius={6}
           onChange={setActive}
           onItemClick={(_item, index) => {
-            if (index === active) router.push(`/s/${streams[index]!.handle}`);
+            if (index !== active) return;
+            const s = streams[index]!;
+            if (s.twitch) window.open(s.twitch.url, "_blank", "noopener,noreferrer");
+            else router.push(pageOf(s));
           }}
         />
       </div>
       <div className="live-carousel-caption" aria-live="polite">
         <div className="live-carousel-text">
           <p className="live-carousel-meta">
-            {ranked && <span className="live-carousel-rank">#{active + 1}</span>}
+            {ranked && !front.twitch && <span className="live-carousel-rank">#{active + 1}</span>}
             <span>{front.streamer}</span>
             <span className="muted">· {front.game}</span>
-            {front.platform && <span className="muted">· On {front.platform}</span>}
-            <span className="muted">
-              · {front.pot} · {front.planters} {front.planters === 1 ? "planter" : "planters"}
-            </span>
+            {front.twitch ? (
+              <span className="muted">
+                · Live on Twitch · {front.twitch.viewers} watching · Not on Potted yet
+              </span>
+            ) : (
+              <>
+                {front.platform && <span className="muted">· On {front.platform}</span>}
+                <span className="muted">
+                  · {front.pot} · {front.planters} {front.planters === 1 ? "planter" : "planters"}
+                </span>
+              </>
+            )}
           </p>
           <strong key={active} className="live-carousel-title">{front.title}</strong>
           {front.reason && <span className="live-carousel-reason">{front.reason}</span>}
         </div>
-        <Link href={`/s/${front.handle}`} className="btn btn-primary">
-          {front.status === "locked" ? "Watch the attempt" : "Watch and back"}
-        </Link>
+        {front.twitch ? (
+          <a href={front.twitch.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            Watch on Twitch <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <Link href={`/s/${front.handle}`} className="btn btn-primary">
+            {front.status === "locked" ? "Watch the attempt" : "Watch and back"}
+          </Link>
+        )}
       </div>
       <ul className="sr-only" aria-label={label}>
         {streams.map((s, i) => (
           <li key={s.handle}>
-            <Link href={`/s/${s.handle}`}>
-              {ranked ? `#${i + 1} ` : ""}
-              {s.streamer}: {s.title}, {s.pot} in the pot
-            </Link>
+            {s.twitch ? (
+              <a href={s.twitch.url} target="_blank" rel="noopener noreferrer">
+                {s.streamer}: {s.title}, live on Twitch, not on Potted
+              </a>
+            ) : (
+              <Link href={`/s/${s.handle}`}>
+                {ranked ? `#${i + 1} ` : ""}
+                {s.streamer}: {s.title}, {s.pot} in the pot
+              </Link>
+            )}
           </li>
         ))}
       </ul>
