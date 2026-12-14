@@ -17,6 +17,7 @@ export function RoleChoice({
   climber,
   keeper,
   only,
+  suggested,
 }: {
   planter: RoleText;
   climber: RoleText;
@@ -24,10 +25,12 @@ export function RoleChoice({
   keeper?: RoleText;
   /** Skip the choice: the person already picked on the sign-up page. */
   only?: Choice;
+  /** A free stream address to start the field with. */
+  suggested?: string;
 }) {
   const router = useRouter();
   const [role, setRole] = useState<Choice>(only ?? "fan");
-  const [handle, setHandle] = useState("");
+  const [handle, setHandle] = useState(suggested ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

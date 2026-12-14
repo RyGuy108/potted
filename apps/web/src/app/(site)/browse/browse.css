@@ -203,3 +203,23 @@
 .twitch-strip > li {
   scroll-snap-align: start;
 }
+
+.twitch-live li.has-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.twitch-live li.has-invite > a:first-child {
+  flex: 1;
+}
+
+.twitch-invite {
+  font-size: 0.8125rem;
+  color: var(--stone-muted);
+  padding-left: 2px;
+}
+
+.twitch-invite:hover {
+  color: var(--wood);
+}

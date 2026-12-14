@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetTwitchCache } from "../src/lib/twitch";
-import { type TwitchLiveStream, liveOnTwitch, pickBoard, resetTwitchLive } from "../src/lib/twitch-live";
+import { type TwitchLiveStream, fillFromTwitch, liveOnTwitch, pickBoard, pottedGameFor, resetTwitchLive } from "../src/lib/twitch-live";
 import { resetForTests } from "../src/lib/store";
 
 const env = { TWITCH_CLIENT_ID: "id", TWITCH_CLIENT_SECRET: "secret" };
@@ -129,5 +129,27 @@ describe("live on Twitch", () => {
     expect(await liveOnTwitch(undefined, { fetch: globalThis.fetch, env: { ...env, POTTED_TWITCH_LIVE: "off" }, now: Date.now })).toEqual(empty);
     const failing = (async () => new Response("no", { status: 500 })) as typeof globalThis.fetch;
     expect(await liveOnTwitch(undefined, { fetch: failing, env, now: Date.now })).toEqual(empty);
+  });
+
+  it("tops up rows from the fan's games, then the rest, using each channel once", () => {
+    const board = {
+      top: [s("big", 90000, "Just Chatting"), s("big2", 80000, "Just Chatting")],
+      rows: [
+        { gameId: "chess", name: "Chess", streams: [s("c1", 900), s("c2", 800)] },
+        { gameId: "fortnite", name: "Fortnite", streams: [s("f1", 5000, "Fortnite"), s("f2", 4000, "Fortnite")] },
+        { gameId: "music", name: "Music", streams: [s("m1", 300, "Music")] },
+      ],
+    };
+    const used = new Set<string>();
+    expect(fillFromTwitch(board, { want: 3, used, games: ["chess"] }).map((x) => x.login)).toEqual(["c1", "c2", "f1"]);
+    expect(fillFromTwitch(board, { want: 2, used, topFirst: true }).map((x) => x.login)).toEqual(["big", "big2"]);
+    expect(fillFromTwitch(board, { want: 5, used }).map((x) => x.login)).toEqual(["m1", "f2"]);
+    expect(fillFromTwitch(board, { want: 0, used: new Set() })).toEqual([]);
+  });
+
+  it("matches a Twitch category to Potted's art for its card", () => {
+    expect(pottedGameFor("Chess")).toBe("chess");
+    expect(pottedGameFor("food & drink")).toBe("cooking");
+    expect(pottedGameFor("Some Other Game")).toBe("other");
   });
 });

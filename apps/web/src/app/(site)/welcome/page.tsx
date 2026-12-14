@@ -3,6 +3,7 @@ import { PageHead } from "@/components/DashHead";
 import { RoleChoice } from "@/components/RoleChoice";
 import { ROLES } from "@/lib/roles";
 import { keeperCodeConfigured } from "@/lib/keeper-code";
+import { suggestedHandle } from "@/lib/service";
 import { currentUser } from "@/lib/session";
 
 /** A new account says what it is here to do. */
@@ -24,14 +25,14 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
     return (
       <div className="login">
         <PageHead title="Claim your stream address" lede={`Welcome, ${user.name}. This is the page you share with your viewers.`} />
-        <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} only="streamer" />
+        <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} only="streamer" suggested={suggestedHandle(user)} />
       </div>
     );
   }
   return (
     <div className="login">
       <PageHead title="What brings you to the garden?" lede={`Welcome, ${user.name}. Pick one. It decides what you see when you sign in.`} />
-      <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} keeper={keeperCodeConfigured() ? ROLES.mod : undefined} />
+      <RoleChoice planter={ROLES.fan} climber={ROLES.streamer} keeper={keeperCodeConfigured() ? ROLES.mod : undefined} suggested={suggestedHandle(user)} />
     </div>
   );
 }
