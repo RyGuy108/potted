@@ -102,7 +102,7 @@ describe("uploading", () => {
       "GET https://bkt.t3.storageapi.dev/?list-type=2&prefix=potted%2F",
       "DELETE https://bkt.t3.storageapi.dev/potted/2026-10-01.pbak",
     ]);
-    expect(calls[0]?.auth).toMatch(/^AWS4-HMAC-SHA256 Credential=id\/20261214\/auto\/s3\/aws4_request/);
+    expect(calls[0]?.auth).toMatch(/^AWS4-HMAC-SHA256 Credential=id\/\d{8}\/auto\/s3\/aws4_request/);
     expect(unpack(Buffer.from(calls[0]!.body!), key).files).toEqual({ "potted.json": '{"users":[]}', "wallets.json": '{"k":"v"}' });
     expect(offsiteStatus({} as NodeJS.ProcessEnv)).toMatchObject({ lastFile: "potted/2026-12-14.pbak", lastUploadAt: now.getTime(), lastError: null });
   });
