@@ -118,7 +118,8 @@ export function AccountSettings({
     ["connections", "Connected accounts", "02"],
     ...(streamer ? [["broadcasts", "Schedule & streams", "03"]] : []),
     ["preferences", "Preferences", streamer ? "04" : "03"],
-    ["delete", "Delete account", streamer ? "05" : "04"],
+    ["data", "Your data", streamer ? "05" : "04"],
+    ["delete", "Delete account", streamer ? "06" : "05"],
   ];
   return (
     <div className="account-settings">

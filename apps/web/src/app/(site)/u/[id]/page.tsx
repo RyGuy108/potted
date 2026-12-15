@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getUser, planterStats } from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import { ReportButton } from "@/components/ReportButton";
 import { Avatar } from "@/components/Avatar";
 import { AccountProfile } from "@/components/AccountProfile";
 import { BadgeGrid } from "@/components/BadgeGrid";
@@ -13,7 +14,8 @@ export default async function Profile({ params }: { params: Promise<{ id: string
   const user = getUser((await params).id);
   if (!user) notFound();
   if (user.role === "streamer" && user.handle) redirect(`/s/${user.handle}`);
-  const own = (await currentUser())?.id === user.id;
+  const viewer = await currentUser();
+  const own = viewer?.id === user.id;
   if (!own && !user.profile?.publicProfile) notFound();
 
   const garden = user.role === "fan" ? planterStats(user) : undefined;
@@ -45,6 +47,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
           {achievements.length ? <BadgeGrid badges={achievements} /> : <p className="muted">No achievement badges yet.</p>}
         </section>
       )}
+      {viewer && !own && <ReportButton kind="user" id={user.id} what="this profile" />}
     </>
   );
 }

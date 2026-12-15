@@ -61,6 +61,14 @@ Live provider OAuth, chat delivery and Solana integration have not been verified
 - https://developers.google.com/youtube/v3/live/docs/liveBroadcasts
 - https://docs.kick.com/apis/channels
 
+## Downloading your data
+
+Settings has **Your data** with a **Download my data** link (`GET /api/me/export`, `lib/export.ts`). It returns one JSON file of the signed-in person's own records: account, sign-in methods (provider names only), test balance, challenges hosted, pledges, gifts, ideas, requests and backings, follows, rewards redeemed, channel points, campaigns, collab invites, reports they filed and notifications. The OBS dock key, sign-in codes and other people's accounts are left out.
+
+## Reporting
+
+Signed-in people can report a challenge or a profile from its page (`lib/reports.ts`). Each report goes to every keeper as a notice and shows on the Reviews page under Reports, where a keeper marks it Handled or Dismiss. One open report per person per thing, 10 a day, and a note of up to 500 characters (needed for "Something else").
+
 ## Deleting an account
 
 Settings ends with **Delete account** (`lib/delete-account.ts`). The person types DELETE; the server refuses while money is still in play (a running challenge, a pledge waiting on a result, refunds still being sent, an open funded request, a pending channel reward) and says which. Otherwise the account is emptied in place: name becomes "Deleted account", and email, sign-in methods, profile, settings, stream and chat links, follows, notices, suggestions and points are removed. Settled challenges, pledges and tips stay so other people's history and pot totals still add up. A climber's stream address is released, old session cookies and extension tokens stop working, and custodial wallet keys are kept so no funds are stranded. Hourly backups age out after 2 days.

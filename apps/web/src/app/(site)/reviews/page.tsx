@@ -7,6 +7,8 @@ import { ChallengeCard } from "@/components/ChallengeCard";
 import { AutoRefresh } from "@/components/Live";
 import { keeperStats } from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import { openReports } from "@/lib/reports";
+import { ReportQueue } from "@/components/ReportQueue";
 
 /** A keeper's queue and record. */
 export default async function Reviews() {
@@ -14,13 +16,14 @@ export default async function Reviews() {
   if (!user) redirect("/login");
   if (user.role !== "mod") redirect(user.role === "streamer" ? "/analytics" : "/garden");
   const stats = keeperStats(user);
+  const reports = openReports();
   return (
     <>
       <AutoRefresh everyMs={5000} />
       <PageHead
         art="lens"
         title={stats.waiting.length === 0 ? "No disputes waiting" : `${stats.waiting.length} waiting for a ruling`}
-        lede="Clips that planters disputed come here. Watch the clip, then uphold it or reject it."
+        lede="Clips that planters disputed come here, and reports of challenges and profiles. Watch the clip, then uphold it or reject it."
       />
 
       <Figures
@@ -42,6 +45,17 @@ export default async function Reviews() {
           </div>
         </section>
       )}
+
+      <section className="desk-section" id="reports" aria-labelledby="reports-title">
+        <h2 id="reports-title">{reports.length ? `Reports (${reports.length})` : "Reports"}</h2>
+        {reports.length ? (
+          <ReportQueue
+            items={reports.map((r) => ({ id: r.id, title: r.title, href: r.href, kind: r.target.kind, reasonLabel: r.reasonLabel, note: r.note, reporterName: r.reporterName, at: r.at }))}
+          />
+        ) : (
+          <p className="muted">No open reports. When someone reports a challenge or a profile, it shows up here and in your notifications.</p>
+        )}
+      </section>
 
       {stats.ruled.length > 0 && (
         <section className="desk-section" aria-labelledby="rulings-title">

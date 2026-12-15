@@ -16,6 +16,7 @@ import { clock, gameOf, splitText, tierLabel, upfrontText } from "@/lib/format";
 import { explorerTxUrl, isSimTx } from "@/lib/ledger";
 import * as service from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import { ReportButton } from "@/components/ReportButton";
 import { actionUrl, solanaLedger } from "@/lib/blinks";
 import { unparked } from "@/lib/parked";
 import { publicBase } from "@/lib/url";
@@ -312,6 +313,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
           <div className="pot-share">
             <CopyField label="Share" value={`/c/${challenge.id}`} />
             {open && <BlinkShare challenge={challenge} />}
+            {user && !owner && <ReportButton kind="challenge" id={challenge.id} what="this challenge" />}
           </div>
         </aside>
 
