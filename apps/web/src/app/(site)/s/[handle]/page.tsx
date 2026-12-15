@@ -10,6 +10,7 @@ import { SuggestForm } from "@/components/SuggestForm";
 import { formatUsd } from "@potted/core";
 import { activeCampaign, bountiesSupported, campaignStats, expireBounties, getStreamer, liveSessionOf, openBounties, raisedFor, settingsOf, stageChallenges, topPlanters } from "@/lib/service";
 import { currentUser } from "@/lib/session";
+import { ReportButton } from "@/components/ReportButton";
 import { pointsConfig, pointsOf } from "@/lib/points";
 import { twitchCategoryUrl, twitchChannel } from "@/lib/twitch";
 import { gameNameOf } from "@/lib/format";
@@ -98,6 +99,7 @@ export default async function StreamerPage({ params, searchParams }: { params: P
             card={`/api/cards/streamer/${streamer.handle}`}
             cardName={`potted-${streamer.handle}.png`}
           />
+          {user && user.id !== streamer.id && <ReportButton kind="user" id={streamer.id} what={`${streamer.name}'s profile`} />}
         </div>
         {twitch ? (
           <StreamPreview twitch={twitch} name={streamer.name} />

@@ -26,7 +26,7 @@ export default function Privacy() {
           <strong>Profile settings.</strong> Photos you upload, your bio, website, interests, time zone, visibility and notification choices. Connected Twitch accounts can also import upcoming schedules and available past broadcasts.
         </li>
         <li>
-          <strong>Activity on Potted.</strong> Challenges you create, fund, back or review, tips, comments, notifications and your settings.
+          <strong>Activity on Potted.</strong> Challenges you create, fund, back or review, tips, comments, reports you send, notifications and your settings.
         </li>
         <li>
           <strong>Connected channels.</strong> If a streamer connects Kick or YouTube so the <code>!potted</code> chat bot can work, we store
@@ -103,7 +103,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <p>
         You can edit or remove your photo, change your bio and profile visibility, and choose in-app notifications in Settings. Disconnect Google, Twitch or Discord there after connecting another sign-in method. Custom edits remain; imported profile data from the disconnected source is removed. You can disconnect Kick or YouTube from your Channel page, and revoke Potted from your Google, Twitch,
-        Discord or Kick account settings at any time. You can delete your account in Settings, or ask for a copy of your data through Contact below.
+        Discord or Kick account settings at any time. You can download a copy of your data or delete your account in Settings.
       </p>
 
       <h2>Children</h2>

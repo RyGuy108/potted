@@ -13,6 +13,7 @@ import * as scouting from "@/lib/scout";
 import * as points from "@/lib/points";
 import * as gifts from "@/lib/gifts";
 import * as notifications from "@/lib/notifications";
+import * as reports from "@/lib/reports";
 import { DEMO_GUEST_ID, DEMO_STREAMER_ID, type Role } from "@/lib/store";
 
 /** Expected failures come back as values so forms can show them inline. */
@@ -414,4 +415,12 @@ export async function endCampaignAction(campaignId: string): Promise<ActionResul
 /** A new OBS dock link; the old one stops working. */
 export async function newDockLinkAction(): Promise<ActionResult> {
   return run(async () => resetDockKey(await requireUser()));
+}
+
+export async function reportAction(kind: "challenge" | "user", id: string, reason: string, note: string): Promise<ActionResult> {
+  return run(async () => reports.fileReport(await requireUser(), { kind, id: String(id) }, String(reason), String(note ?? "")));
+}
+
+export async function closeReportAction(id: string, outcome: "resolved" | "dismissed"): Promise<ActionResult> {
+  return run(async () => reports.closeReport(await requireUser(), String(id), outcome));
 }

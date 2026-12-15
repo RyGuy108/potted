@@ -11,6 +11,20 @@ export function DeleteAccount({ streamer }: { streamer: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
+    <>
+    <section id="data" className="settings-section">
+      <div className="settings-section-heading">
+        <div>
+          <h2>Your data</h2>
+        </div>
+      </div>
+      <p className="muted">
+        A copy of everything Potted keeps about you: your account, {streamer ? "challenges, gifts, " : ""}pledges, follows, notifications and reports, as one JSON file.
+      </p>
+      <a href="/api/me/export" className="btn btn-ghost" download>
+        Download my data
+      </a>
+    </section>
     <section id="delete" className="settings-section">
       <div className="settings-section-heading">
         <div>
@@ -47,5 +61,6 @@ export function DeleteAccount({ streamer }: { streamer: boolean }) {
         )}
       </form>
     </section>
+    </>
   );
 }

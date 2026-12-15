@@ -279,6 +279,8 @@ export interface Db {
   demoResets?: string[];
   /** One-time clean slates already run on this state (see purge.ts). */
   purges?: string[];
+  /** Reports of challenges and profiles, for keepers to look at (see reports.ts). */
+  reports?: import("./reports").Report[];
 }
 
 /** A named run of challenges, like "Road to 2000" or a week-long charity drive. New challenges join the running one. */
@@ -292,7 +294,7 @@ export interface Campaign {
   endedAt?: number;
 }
 
-export type NoticeKind = "gift" | "award" | "challenge" | "money" | "refund" | "clip" | "dispute" | "idea" | "invite" | "points" | "follow";
+export type NoticeKind = "gift" | "award" | "challenge" | "money" | "refund" | "clip" | "dispute" | "idea" | "invite" | "points" | "follow" | "report";
 
 export interface Notice {
   id: string;
