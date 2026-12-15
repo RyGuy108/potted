@@ -9,9 +9,11 @@ import { PotMark } from "@/components/PotMark";
 import { hasPublicRecord } from "@/lib/chain";
 import { ledger } from "@/lib/ledger";
 import { currentUser } from "@/lib/session";
+import { supportEmail } from "@/lib/support";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
+  const support = supportEmail();
   return (
     <>
       <header className="masthead">
@@ -71,6 +73,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             {hasPublicRecord() && <Link href="/activity">Public record</Link>}
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
+            {support && <a href={`mailto:${support}`}>Contact</a>}
           </nav>
         </div>
       </footer>

@@ -93,6 +93,8 @@ service connected, the code is shown on screen. To mail it:
 
 Production always requires a configured mail service and delivers codes to the mailbox.
 
+`POTTED_SUPPORT_EMAIL` is the address people write to for help. When set, it shows as Contact in the footer and on the privacy and terms pages; unset, those pages point to GitHub issues. Set it only once mail to it reaches someone. A free way on a domain whose DNS is on Cloudflare: the domain's dashboard → Email → Email Routing → turn it on (it adds the MX and SPF records), add a custom address that forwards to your own inbox, and confirm the mail Cloudflare sends there.
+
 ## Supabase (off-chain data)
 
 Without these, everything is kept in `apps/web/.data/potted.json`. With

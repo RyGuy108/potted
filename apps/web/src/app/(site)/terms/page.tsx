@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ISSUES_URL, supportEmail } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Terms of service · Potted" };
 
 /** Plain-language terms. Public, no sign-in needed. */
 export default function Terms() {
+  const support = supportEmail();
   return (
     <article className="legal">
       <h1>Terms of service</h1>
@@ -38,8 +40,15 @@ export default function Terms() {
 
       <h2>Changes and contact</h2>
       <p>
-        We may update these terms; the date above shows the latest version. Questions: open an issue at{" "}
-        <a href="https://github.com/RyGuy108/potted/issues">github.com/RyGuy108/potted</a>.
+        We may update these terms; the date above shows the latest version. Questions:{" "}
+        {support ? (
+          <>
+            email <a href={`mailto:${support}`}>{support}</a> or open an issue at{" "}
+          </>
+        ) : (
+          <>open an issue at </>
+        )}
+        <a href={ISSUES_URL}>github.com/RyGuy108/potted</a>.
       </p>
       <p>
         <Link href="/privacy">Privacy policy</Link>

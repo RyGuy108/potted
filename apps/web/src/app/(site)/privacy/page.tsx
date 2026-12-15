@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ISSUES_URL, supportEmail } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Privacy policy · Potted" };
 
 /** Plain-language privacy policy. Public, no sign-in needed. */
 export default function Privacy() {
+  const support = supportEmail();
   return (
     <article className="legal">
       <h1>Privacy policy</h1>
-      <p className="muted small">Last updated December 14, 2026</p>
+      <p className="muted small">Last updated December 15, 2026</p>
       <p>
         Potted is a pilot. It runs on the Solana devnet, so no real money
         moves through it. This page says what we keep about you and why.
@@ -94,7 +96,7 @@ export default function Privacy() {
       <p>
         Your display name and your activity on challenges are public on the site. Streamer profiles show chosen profile information; planter and keeper profile pages are private until published. Your email address is never shown publicly. These services
         process data for us, each only what it needs to do its job: Railway (hosting), Supabase (database), Google, Twitch, Discord and Kick
-        (sign-in and chat), Privy (wallets), Resend (email delivery), ElevenLabs (voice announcements), xAI (challenge commentary, which
+        (sign-in and chat), Privy (wallets), Brevo (email delivery), ElevenLabs (voice announcements), xAI (challenge commentary, which
         sees challenge text, not your email) and QuickNode (Solana access).
       </p>
 
@@ -112,8 +114,15 @@ export default function Privacy() {
 
       <h2>Contact</h2>
       <p>
-        Questions, data requests or deletion requests: open an issue at{" "}
-        <a href="https://github.com/RyGuy108/potted/issues">github.com/RyGuy108/potted/issues</a>. We answer within 7 days.
+        Questions, data requests or deletion requests:{" "}
+        {support ? (
+          <>
+            email <a href={`mailto:${support}`}>{support}</a> or open an issue at{" "}
+          </>
+        ) : (
+          <>open an issue at </>
+        )}
+        <a href={ISSUES_URL}>github.com/RyGuy108/potted/issues</a>. We answer within 7 days.
       </p>
       <p>
         <Link href="/terms">Terms of service</Link>
