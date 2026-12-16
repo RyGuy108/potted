@@ -15,7 +15,8 @@ import {
   getMintLen,
 } from "@solana/spl-token";
 import { type TokenMetadata, createInitializeInstruction, createUpdateFieldInstruction, pack } from "@solana/spl-token-metadata";
-import { type Connection, Keypair, PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
+import { type Connection, Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import { confirmSignature } from "./solana-confirm";
 
 /**
  * Garden badges as soulbound tokens on Solana: one Token-2022 mint per
@@ -65,7 +66,12 @@ export async function mintBadge(
     createMintToInstruction(mint.publicKey, account, server.publicKey, 1, [], TOKEN_2022_PROGRAM_ID),
     createSetAuthorityInstruction(mint.publicKey, server.publicKey, AuthorityType.MintTokens, null, [], TOKEN_2022_PROGRAM_ID),
   );
-  const signature = await sendAndConfirmTransaction(connection, tx, [server, mint], { commitment: "confirmed" });
+  const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
+  tx.feePayer = server.publicKey;
+  tx.recentBlockhash = blockhash;
+  tx.sign(server, mint);
+  const signature = await connection.sendRawTransaction(tx.serialize());
+  await confirmSignature(connection, signature, { lastValidBlockHeight });
   return { mint: mint.publicKey.toBase58(), tx: signature };
 }
 
