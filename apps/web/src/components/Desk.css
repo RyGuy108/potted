@@ -871,6 +871,13 @@ main > .desk-section {
   flex: 1 1 220px;
 }
 
+.settings-climb .check {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .settings-delete .settings-warning {
   flex-basis: 100%;
   margin: 0;

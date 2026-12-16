@@ -115,6 +115,10 @@ export async function chooseRoleAction(role: "fan" | "streamer" | "mod", handle:
   return run(async () => service.chooseRole(await requireUser(), role === "streamer" ? "streamer" : role === "mod" ? "mod" : "fan", String(handle), String(keeperCode)));
 }
 
+export async function becomeClimberAction(handle: string): Promise<ActionResult> {
+  return run(async () => service.becomeClimber(await requireUser(), String(handle)));
+}
+
 export async function signOutAction(): Promise<ActionResult> {
   return run(endSession);
 }

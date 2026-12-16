@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { BecomeClimber } from "./BecomeClimber";
 import { DeleteAccount } from "./DeleteAccount";
 import { EmailSignIn } from "./EmailSignIn";
 import { Avatar } from "./Avatar";
@@ -32,6 +33,8 @@ type Props = {
   }[];
   message?: string;
   emailLinked: boolean;
+  /** Planters only: a free stream address to offer if they start streaming. */
+  suggestedHandle?: string;
 };
 export function AccountSettings({
   id,
@@ -42,6 +45,7 @@ export function AccountSettings({
   connections,
   message,
   emailLinked,
+  suggestedHandle,
 }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -114,13 +118,14 @@ export function AccountSettings({
     });
   }
   const sections = [
-    ["profile", "Public profile", "01"],
-    ["connections", "Connected accounts", "02"],
-    ...(streamer ? [["broadcasts", "Schedule & streams", "03"]] : []),
-    ["preferences", "Preferences", streamer ? "04" : "03"],
-    ["data", "Your data", streamer ? "05" : "04"],
-    ["delete", "Delete account", streamer ? "06" : "05"],
-  ];
+    ["profile", "Public profile"],
+    ["connections", "Connected accounts"],
+    ...(streamer ? [["broadcasts", "Schedule & streams"]] : []),
+    ["preferences", "Preferences"],
+    ...(role === "fan" ? [["climb", "Start streaming"]] : []),
+    ["data", "Your data"],
+    ["delete", "Delete account"],
+  ].map(([key, label], i) => [key, label, String(i + 1).padStart(2, "0")]);
   return (
     <div className="account-settings">
       <aside className="settings-nav" aria-label="Settings sections">
@@ -647,6 +652,7 @@ export function AccountSettings({
             </div>
           )}
         </section>
+        {role === "fan" && <BecomeClimber suggested={suggestedHandle ?? ""} />}
         <DeleteAccount streamer={streamer} />
         <div className="settings-save">
           <span
