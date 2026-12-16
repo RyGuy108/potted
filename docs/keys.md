@@ -95,6 +95,8 @@ Production always requires a configured mail service and delivers codes to the m
 
 `POTTED_SUPPORT_EMAIL` is the address people write to for help. When set, it shows as Contact in the footer and on the privacy and terms pages; unset, those pages point to GitHub issues. Set it only once mail to it reaches someone. A free way on a domain whose DNS is on Cloudflare: the domain's dashboard → Email → Email Routing → turn it on (it adds the MX and SPF records), add a custom address that forwards to your own inbox, and confirm the mail Cloudflare sends there.
 
+`SENTRY_DSN` turns on error reports. Make a free account at sentry.io, create a Node.js project, and copy its DSN (Settings → Projects → your project → Client Keys). With it set, crashes while rendering a page or running a route, unhandled promise errors and failed backups are sent to Sentry, at most 30 an hour and the same error once every 10 minutes. Each report holds the error, its stack, the request's method and path and the deploy's commit; never query strings, cookies, headers or who was signed in. Sentry emails you new issues by default.
+
 ## Supabase (off-chain data)
 
 Without these, everything is kept in `apps/web/.data/potted.json`. With

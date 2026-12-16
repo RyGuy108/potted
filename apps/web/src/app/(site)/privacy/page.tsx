@@ -96,7 +96,7 @@ export default function Privacy() {
       <p>
         Your display name and your activity on challenges are public on the site. Streamer profiles show chosen profile information; planter and keeper profile pages are private until published. Your email address is never shown publicly. These services
         process data for us, each only what it needs to do its job: Railway (hosting), Supabase (database), Google, Twitch, Discord and Kick
-        (sign-in and chat), Privy (wallets), Brevo (email delivery), ElevenLabs (voice announcements), xAI (challenge commentary, which
+        (sign-in and chat), Privy (wallets), Brevo (email delivery), Sentry (error reports, which hold the page address and the error but not who you are), ElevenLabs (voice announcements), xAI (challenge commentary, which
         sees challenge text, not your email) and QuickNode (Solana access).
       </p>
 

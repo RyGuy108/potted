@@ -4,6 +4,9 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  // Error reports to Sentry, when SENTRY_DSN is set (see error-reports.ts).
+  const { watchProcessErrors } = await import("./lib/error-reports");
+  watchProcessErrors();
   const { hydrate } = await import("./lib/store");
   try {
     const from = await hydrate();
@@ -37,4 +40,11 @@ export async function register() {
   // The !potted chat bot: Twitch's chat connection and the YouTube readers.
   const { startChatBots } = await import("./lib/chat-bot");
   startChatBots();
+}
+
+/** Next calls this for errors thrown while rendering a page or running a route. */
+export async function onRequestError(err: unknown, request: { path: string; method: string }, context: { routeType?: string }) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { reportError } = await import("./lib/error-reports");
+  await reportError(err, { where: context.routeType ?? "request", method: request.method, path: request.path });
 }

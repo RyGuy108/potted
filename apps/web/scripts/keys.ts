@@ -20,6 +20,7 @@ const FEATURES: [string, string[], string?][] = [
   ["Privy wallets", ["PRIVY_APP_ID", "PRIVY_APP_SECRET"]],
   ["Supabase storage", ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]],
   ["Support email", ["POTTED_SUPPORT_EMAIL"]],
+  ["Error reports (Sentry)", ["SENTRY_DSN"]],
   ["Off-site backups", ["POTTED_BACKUP_BUCKET", "POTTED_BACKUP_ENDPOINT", "POTTED_BACKUP_ACCESS_KEY_ID", "POTTED_BACKUP_SECRET_ACCESS_KEY", "POTTED_BACKUP_KEY"]],
 ];
 

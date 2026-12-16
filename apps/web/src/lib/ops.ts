@@ -142,6 +142,7 @@ export function startOps(): void {
     } catch (error) {
       state.lastBackupError = error instanceof Error ? error.message : String(error);
       console.error("[potted] backup failed:", state.lastBackupError);
+    void import("./error-reports").then((m) => m.reportError(new Error(`Backup failed: ${state.lastBackupError}`), { where: "backup" }));
     }
   };
   hourly();
