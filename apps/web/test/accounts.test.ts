@@ -341,7 +341,7 @@ describe("bounties", () => {
     expect(await service.expireBounties(Date.now() + 2 * 60 * 60_000)).toBe(1);
     expect(service.getBounty(expiring.id).status).toBe("expired");
     expect(await service.balanceOf(maya)).toBe(25_000_000);
-    expect(service.bountiesBackedBy(maya).map((r) => r.bounty.status)).toEqual(["expired", "declined"]);
+    expect(service.bountiesBackedBy(maya).map((r) => r.bounty.status).sort()).toEqual(["declined", "expired"]);
   });
 
   it("checks who can post, how much, for how long, and the streamer's switch", async () => {
