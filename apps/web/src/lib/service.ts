@@ -1442,6 +1442,23 @@ export async function chooseRole(actor: User, role: "fan" | "streamer" | "mod", 
   return actor;
 }
 
+/**
+ * A planter starts streaming: the account becomes a climber with a stream
+ * address. Their wallet stays the same, so pledges still waiting on a result
+ * and requests they backed refund to them as before, and their history stays
+ * on record. One way only; a climber can't go back to planting here.
+ */
+export async function becomeClimber(actor: User, handle: string): Promise<User> {
+  if (isDeleted(actor)) fail("This account was deleted");
+  if (actor.role === "streamer") fail("You're already a climber");
+  if (actor.role !== "fan" || actor.onboarded === false) fail("Only a planter account can switch to climbing");
+  actor.handle = claimableHandle(handle);
+  actor.role = "streamer";
+  if (actor.profile?.twitch?.login) actor.settings = { ...actor.settings, twitchChannel: actor.profile.twitch.login };
+  save();
+  return actor;
+}
+
 /** The biggest backers of a streamer's stage, by money that stayed in (refunds do not count). */
 export function topPlanters(streamerId: string, limit = 5): { userId: string; name: string; amountMicro: number; challenges: number }[] {
   const ids = new Set(stageChallenges(streamerId).map((c) => c.id));

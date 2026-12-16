@@ -61,6 +61,10 @@ Live provider OAuth, chat delivery and Solana integration have not been verified
 - https://developers.google.com/youtube/v3/live/docs/liveBroadcasts
 - https://docs.kick.com/apis/channels
 
+## Starting to stream
+
+A planter's Settings has **Start streaming** (`becomeClimber` in `lib/service.ts`). They pick a free stream address (the same rules as sign-up, prefilled with a suggestion), tick that they want to switch, and the account becomes a climber and opens the dashboard. The wallet, garden, past pledges and badges stay, so refunds for pledges still waiting on a result still reach them. A linked Twitch login becomes their stream channel. The switch is one way, and keepers and climbers don't see the section.
+
 ## Downloading your data
 
 Settings has **Your data** with a **Download my data** link (`GET /api/me/export`, `lib/export.ts`). It returns one JSON file of the signed-in person's own records: account, sign-in methods (provider names only), test balance, challenges hosted, pledges, gifts, ideas, requests and backings, follows, rewards redeemed, channel points, campaigns, collab invites, reports they filed and notifications. The OBS dock key, sign-in codes and other people's accounts are left out.
