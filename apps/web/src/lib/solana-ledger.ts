@@ -21,6 +21,7 @@ import legacyIdl from "./escrow-idl-legacy.json";
 import type { Escrow } from "./escrow-types";
 import type { Ledger, Payout } from "./ledger";
 import { privySign, privyWalletId } from "./privy";
+import { type StatusConnection, confirmSignature } from "./solana-confirm";
 
 /**
  * The ledger backed by the escrow program on Solana.
@@ -67,10 +68,9 @@ const LAMPORTS_PER_SOL = 1_000_000_000;
 export const MIN_SERVER_LAMPORTS = 0.5 * LAMPORTS_PER_SOL;
 const AIRDROP_LAMPORTS = 1 * LAMPORTS_PER_SOL;
 
-export interface FeeFundsConnection {
+export interface FeeFundsConnection extends StatusConnection {
   getBalance(address: PublicKey, commitment?: "confirmed"): Promise<number>;
   requestAirdrop(address: PublicKey, lamports: number): Promise<string>;
-  confirmTransaction(signature: string, commitment?: "confirmed"): Promise<{ value: { err: unknown } }>;
 }
 
 /**
@@ -91,8 +91,7 @@ export async function topUpServerSol(
   if (cluster === "mainnet-beta") throw new Error(`${short} Send it SOL.`);
   try {
     const signature = await connection.requestAirdrop(address, AIRDROP_LAMPORTS);
-    const confirmed = await connection.confirmTransaction(signature, "confirmed");
-    if (confirmed.value.err) throw new Error(JSON.stringify(confirmed.value.err));
+    await confirmSignature(connection, signature, { timeoutMs: 60_000 });
     return { lamports: lamports + AIRDROP_LAMPORTS, airdropped: true };
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
@@ -224,9 +223,13 @@ export class SolanaLedger implements Ledger {
       signed = Transaction.from(Buffer.from(await privySign(wallet, wire), "base64"));
     }
     const signature = await this.connection.sendRawTransaction(signed.serialize());
-    const confirmed = await this.connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
-    if (confirmed.value.err) throw new Error(`Transaction failed: ${JSON.stringify(confirmed.value.err)}`);
+    await confirmSignature(this.connection, signature, { lastValidBlockHeight });
     return signature;
+  }
+
+  /** Sends one of the escrow program's instructions that only the server signs (in place of Anchor's .rpc(), which waits over a websocket). */
+  private async sendServer(builder: { transaction(): Promise<Transaction> }): Promise<string> {
+    return this.sendAs(await builder.transaction(), []);
   }
 
   private tokenAccount(wallet: string | PublicKey): PublicKey {
@@ -383,16 +386,17 @@ export class SolanaLedger implements Ledger {
     const streamerToken = await this.ensureTokenAccount(streamer.toBase58());
     // The program accepts the verifier as well as the streamer here.
     if (!(await this.supportsSplits())) {
-      const tx = await this.legacy.methods.lock().accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken }).rpc();
+      const tx = await this.sendServer(this.legacy.methods.lock().accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken }));
       await this.sendShares(streamer, streamerToken, upfront);
       return tx;
     }
     const { splits, shareAccounts, onChain } = await this.shareAccounts(account);
-    const tx = await this.program.methods
-      .lock()
-      .accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken, splits })
-      .remainingAccounts(shareAccounts)
-      .rpc();
+    const tx = await this.sendServer(
+      this.program.methods
+        .lock()
+        .accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken, splits })
+        .remainingAccounts(shareAccounts),
+    );
     if (!onChain) await this.sendShares(streamer, streamerToken, upfront);
     return tx;
   }
@@ -452,19 +456,19 @@ export class SolanaLedger implements Ledger {
     const streamerToken = await this.ensureTokenAccount(streamer.toBase58());
     const evidenceHash = sha256(JSON.stringify(evidence ?? null));
     if (!(await this.supportsSplits())) {
-      const tx = await this.legacy.methods
-        .settle(success, evidenceRef, evidenceHash)
-        .accountsPartial({ verifier: this.server.publicKey, challenge: account, vault, streamerToken })
-        .rpc();
+      const tx = await this.sendServer(
+        this.legacy.methods.settle(success, evidenceRef, evidenceHash).accountsPartial({ verifier: this.server.publicKey, challenge: account, vault, streamerToken }),
+      );
       if (success) await this.sendShares(streamer, streamerToken, payouts);
       return tx;
     }
     const { splits, shareAccounts, onChain } = await this.shareAccounts(account);
-    const tx = await this.program.methods
-      .settle(success, evidenceRef, evidenceHash)
-      .accountsPartial({ verifier: this.server.publicKey, challenge: account, vault, streamerToken, splits })
-      .remainingAccounts(shareAccounts)
-      .rpc();
+    const tx = await this.sendServer(
+      this.program.methods
+        .settle(success, evidenceRef, evidenceHash)
+        .accountsPartial({ verifier: this.server.publicKey, challenge: account, vault, streamerToken, splits })
+        .remainingAccounts(shareAccounts),
+    );
     // The program has paid each share itself; only older challenges still need them sent on.
     if (success && !onChain) await this.sendShares(streamer, streamerToken, payouts);
     return tx;
@@ -483,7 +487,7 @@ export class SolanaLedger implements Ledger {
     if (!record) throw new Error("No pledge on chain for this fan");
     if (record.refunded) return `included:${pledge.toBase58()}`;
     await this.ensureTokenAccount(fanWallet);
-    return this.program.methods.refund().accountsPartial({ challenge: account, pledge, fanToken: this.tokenAccount(fan), vault }).rpc();
+    return this.sendServer(this.program.methods.refund().accountsPartial({ challenge: account, pledge, fanToken: this.tokenAccount(fan), vault }));
   }
 
   // --- Fan requests ------------------------------------------------------

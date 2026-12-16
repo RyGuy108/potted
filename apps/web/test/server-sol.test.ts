@@ -13,7 +13,8 @@ function fake(lamports: number, airdrop: () => Promise<string> = async () => "si
       calls.push(amount);
       return airdrop();
     },
-    confirmTransaction: async () => ({ value: { err: null } }),
+    getSignatureStatuses: async () => ({ value: [{ err: null, confirmationStatus: "confirmed" }] }),
+    getBlockHeight: async () => 1,
   };
   return { connection, calls };
 }
