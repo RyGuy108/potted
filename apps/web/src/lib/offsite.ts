@@ -146,6 +146,7 @@ export async function uploadOffsite(opts: { config?: OffsiteConfig; now?: Date; 
     state.lastError = err instanceof Error ? err.message : String(err);
     state.lastErrorAt = now.getTime();
     console.error("[potted] off-site backup failed:", state.lastError);
+    void import("./error-reports").then((m) => m.reportError(new Error(`Off-site backup failed: ${state.lastError}`), { where: "offsite-backup" }));
     return false;
   }
   try {
