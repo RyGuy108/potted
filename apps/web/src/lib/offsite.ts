@@ -2,7 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { deleteObject, listKeys, putObject, type S3Target } from "./s3";
+import { deleteObject, getObject, listKeys, putObject, type S3Target } from "./s3";
 import { dataDir } from "./store";
 
 /**
@@ -17,6 +17,11 @@ import { dataDir } from "./store";
  * (32 random bytes, base64 or hex). Keep a copy of that key outside
  * Railway: without it the backups cannot be opened. Restore with
  * `pnpm --filter @potted/web backup` (see docs/backups.md).
+ *
+ * After each upload the server downloads the file again and runs a restore
+ * check on it (restoreCheck): it must decrypt with the key, hold exactly the
+ * files that were sent, parse as Potted data, and every wallet key in it must
+ * match its address. A failure shows on /api/health and in error reports.
  */
 
 const MAGIC = Buffer.from("PBAK1");
@@ -104,6 +109,65 @@ export function expiredKeys(keys: string[], keepDays: number, now = new Date()):
   });
 }
 
+export interface RestoreReport {
+  createdAt: string;
+  users: number;
+  challenges: number;
+  pledges: number;
+  walletKeys: number;
+}
+
+/**
+ * What a restore from this backup would bring back. Throws, in plain words,
+ * if the file could not be restored: wrong key, damage, files that differ
+ * from `expected`, data that is not Potted's, or a wallet key that does not
+ * match its address (funds in that wallet could not be moved).
+ */
+export async function restoreCheck(buf: Buffer, key: Buffer, expected?: Record<string, string>): Promise<RestoreReport> {
+  let bundle: Bundle;
+  try {
+    bundle = unpack(buf, key);
+  } catch (err) {
+    throw new Error(`it does not open with POTTED_BACKUP_KEY (${err instanceof Error ? err.message : String(err)})`);
+  }
+  if (expected) {
+    const names = (o: Record<string, string>) => Object.keys(o).sort().join(",");
+    if (names(bundle.files) !== names(expected)) throw new Error(`it holds ${names(bundle.files) || "no files"}, not ${names(expected)}`);
+    for (const [name, text] of Object.entries(expected)) if (bundle.files[name] !== text) throw new Error(`its ${name} differs from what was sent`);
+  }
+  const dataText = bundle.files["potted.json"];
+  if (!dataText) throw new Error("it has no potted.json");
+  let data: { users?: unknown; challenges?: unknown; pledges?: unknown };
+  try {
+    data = JSON.parse(dataText);
+  } catch {
+    throw new Error("its potted.json is not valid JSON");
+  }
+  if (!Array.isArray(data.users) || !Array.isArray(data.challenges)) throw new Error("its potted.json is not Potted data");
+  let walletKeys = 0;
+  if (bundle.files["wallets.json"] !== undefined) {
+    let saved: Record<string, unknown>;
+    try {
+      saved = JSON.parse(bundle.files["wallets.json"]);
+    } catch {
+      throw new Error("its wallets.json is not valid JSON");
+    }
+    const { PublicKey } = await import("@solana/web3.js");
+    for (const [address, secret] of Object.entries(saved)) {
+      const ok = Array.isArray(secret) && secret.length === 64 && secret.every((n) => Number.isInteger(n) && n >= 0 && n < 256);
+      if (!ok || new PublicKey(Uint8Array.from(secret.slice(32) as number[])).toBase58() !== address) throw new Error(`its wallet key for ${address.slice(0, 6)}… does not match the address`);
+      walletKeys++;
+    }
+  }
+  return {
+    createdAt: bundle.createdAt,
+    users: data.users.length,
+    challenges: data.challenges.length,
+    pledges: Array.isArray(data.pledges) ? data.pledges.length : 0,
+    walletKeys,
+  };
+}
+
 interface OffsiteState {
   started: boolean;
   lastUploadAt: number | null;
@@ -111,12 +175,16 @@ interface OffsiteState {
   lastBytes: number | null;
   lastError: string | null;
   lastErrorAt: number | null;
+  lastCheckedAt: number | null;
+  lastCheck: RestoreReport | null;
+  lastCheckError: string | null;
 }
+const EMPTY: OffsiteState = { started: false, lastUploadAt: null, lastKey: null, lastBytes: null, lastError: null, lastErrorAt: null, lastCheckedAt: null, lastCheck: null, lastCheckError: null };
 const g = globalThis as { __pottedOffsite?: OffsiteState };
-const state = (g.__pottedOffsite ??= { started: false, lastUploadAt: null, lastKey: null, lastBytes: null, lastError: null, lastErrorAt: null });
+const state = (g.__pottedOffsite ??= { ...EMPTY });
 
 export function resetOffsiteForTests(): void {
-  Object.assign(state, { started: false, lastUploadAt: null, lastKey: null, lastBytes: null, lastError: null, lastErrorAt: null });
+  Object.assign(state, EMPTY);
 }
 
 function readFiles(dir: string): Record<string, string> {
@@ -134,8 +202,9 @@ export async function uploadOffsite(opts: { config?: OffsiteConfig; now?: Date; 
   if (!config) return false;
   const now = opts.now ?? new Date();
   const fetchFn = opts.fetchFn ?? fetch;
+  let files: Record<string, string>;
   try {
-    const files = readFiles(opts.dir ?? dataDir());
+    files = readFiles(opts.dir ?? dataDir());
     if (!files["potted.json"]) throw new Error("no data file to back up yet");
     const body = pack(files, config.key, now);
     const key = dayKey(now);
@@ -155,7 +224,23 @@ export async function uploadOffsite(opts: { config?: OffsiteConfig; now?: Date; 
     // The new copy is safe; old ones just linger until the next run.
     console.error("[potted] off-site backup clean-up failed:", err instanceof Error ? err.message : err);
   }
+  await checkUploaded(config, dayKey(now), files, now, fetchFn);
   return true;
+}
+
+/** Downloads what was just uploaded and runs restoreCheck on it. Never throws. */
+async function checkUploaded(config: OffsiteConfig, key: string, sent: Record<string, string>, now: Date, fetchFn: typeof fetch): Promise<void> {
+  try {
+    const report = await restoreCheck(await getObject(config.target, key, fetchFn), config.key, sent);
+    Object.assign(state, { lastCheckedAt: now.getTime(), lastCheck: report, lastCheckError: null });
+    if (!process.env.VITEST) console.log(`[potted] off-site backup restore check passed: ${report.users} accounts, ${report.challenges} challenges, ${report.walletKeys} wallet keys`);
+  } catch (err) {
+    state.lastCheckError = `${key} could not be restored: ${err instanceof Error ? err.message : String(err)}`;
+    state.lastCheckedAt = now.getTime();
+    state.lastCheck = null;
+    console.error(`[potted] off-site backup restore check failed: ${state.lastCheckError}`);
+    void import("./error-reports").then((m) => m.reportError(new Error(`Off-site restore check failed: ${state.lastCheckError}`), { where: "offsite-restore-check" }));
+  }
 }
 
 export function startOffsite(): void {
@@ -168,6 +253,11 @@ export function startOffsite(): void {
   setInterval(() => void uploadOffsite(), EVERY_MS).unref?.();
 }
 
+/** The last restore check's counts; kept off /api/health, which anyone can read. */
+export function lastRestoreCheck(): RestoreReport | null {
+  return state.lastCheck;
+}
+
 export function offsiteStatus(env: NodeJS.ProcessEnv = process.env) {
   const { config, problem } = offsiteConfig(env);
   return {
@@ -178,5 +268,7 @@ export function offsiteStatus(env: NodeJS.ProcessEnv = process.env) {
     lastBytes: state.lastBytes,
     lastError: state.lastError,
     lastErrorAt: state.lastErrorAt,
+    lastCheckedAt: state.lastCheckedAt,
+    lastCheckError: state.lastCheckError,
   };
 }

@@ -29,6 +29,12 @@ The hourly copies are quick to restore but go with the volume. The off-site copi
 
 The bucket holds wallet keys (encrypted), so keep its credentials as private as the service's.
 
+## Restore check
+
+After every upload the server downloads the file it just sent and checks that a restore would work: it opens with `POTTED_BACKUP_KEY`, holds exactly the files that were sent, parses as Potted data, and every wallet key in it matches its wallet's address (so funds held there could still be moved). The log says `off-site backup restore check passed` with the counts. A failure shows on `/api/health` (and makes `?strict=1` answer 503) and goes to error reports.
+
+To check a backup yourself without writing anything: `pnpm --filter @potted/web backup check 2026-12-14` (or a `.pbak` file you downloaded).
+
 ## Restoring
 
 Restoring never happens automatically. With the bucket variables and `POTTED_BACKUP_KEY` in `apps/web/.env.local`:

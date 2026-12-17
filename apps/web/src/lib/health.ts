@@ -43,6 +43,7 @@ export function healthIssues(h: HealthInput): string[] {
   if (h.offsite.problem) issues.push(h.offsite.problem);
   if (h.offsite.on) {
     if (h.offsite.lastError) issues.push(`The off-site backup failed: ${h.offsite.lastError}`);
+    else if (h.offsite.lastCheckError) issues.push(`The off-site backup's restore check failed: ${h.offsite.lastCheckError}`);
     else if (h.offsite.lastUploadAt === null ? h.upMs > OFFSITE_FIRST_MS : h.now - h.offsite.lastUploadAt > OFFSITE_STALE_MS)
       issues.push(h.offsite.lastUploadAt === null ? "No off-site backup since the server started." : `No off-site backup in ${ago(h.now - h.offsite.lastUploadAt)}.`);
   }
