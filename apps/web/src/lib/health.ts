@@ -40,6 +40,7 @@ export function healthIssues(h: HealthInput): string[] {
   if (h.ops.otherServer) issues.push("Another server is using the same data folder.");
   if (h.ops.lastBackupError) issues.push(`The hourly backup failed: ${h.ops.lastBackupError}`);
   else if (settled && h.ops.lastBackupAt !== null && h.now - h.ops.lastBackupAt > LOCAL_BACKUP_STALE_MS) issues.push(`No hourly backup in ${ago(h.now - h.ops.lastBackupAt)}.`);
+  if (h.ops.databaseFailedAt !== null) issues.push("Saving to the database failed; the server log has the reason.");
   if (h.offsite.problem) issues.push(h.offsite.problem);
   if (h.offsite.on) {
     if (h.offsite.lastError) issues.push(`The off-site backup failed: ${h.offsite.lastError}`);

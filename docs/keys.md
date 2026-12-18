@@ -119,6 +119,32 @@ every change back, so it survives redeploys and serverless hosts.
    the local file holds; after that Supabase is the source. The sample
    script reads and writes Supabase too.
 
+## Postgres (off-chain data, any host)
+
+`DATABASE_URL` does the same job as the Supabase keys with any Postgres:
+Railway's Postgres, Neon, or Supabase's direct connection string. The app
+creates the tables it needs (the same ones as the Supabase migration) on
+the first start, pushes what the local file holds, and from then on loads
+its state from Postgres when it starts and writes each change back in one
+transaction. If both are set, the Supabase keys win and `DATABASE_URL` is
+ignored, so only one database ever gets the writes.
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | `postgresql://user:password@host:5432/db`. Add `?sslmode=require` for hosts that need TLS (Neon, Supabase). Secret. |
+
+The file on the volume stays the working copy, and backups still come from
+it. Each load or write opens one connection and closes it, so an idle app
+holds no connection open and a database that sleeps when idle can sleep.
+When a write fails, `/api/health` lists "Saving to the database failed"
+(the reason is only in the server log) until the next write works; the
+changes are sent again with the next save.
+
+**On Railway's Free plan:** a project gets one volume (0.5 GB), and Potted's
+data folder already uses it. A Railway Postgres service needs a volume of
+its own, so it only fits on Hobby or above. On Free, use a Postgres from
+outside Railway that has a free tier and sleeps when idle, such as Neon.
+
 ## For hosting
 
 | Variable | Value |
@@ -138,7 +164,7 @@ Some services are parked for the launch and stay off even with their keys set: X
 
 ## Running it for real: one server, the background job, Blink limits
 
-**Exactly one server.** All data lives in `POTTED_DATA_DIR` (`potted.json` and the custodial wallet keys `wallets.json`). On Railway: one service, a volume at `/data`, `POTTED_DATA_DIR=/data`, replicas = 1. On start the server claims the folder (`server.lock`, refreshed every 15s). A redeploy overlaps the old and new server for a few seconds, which is logged as a note; if two servers keep using the folder for 30 seconds, the older one logs an error and `/api/health` shows a warning until the other stops. Supabase, if set, is a mirror that the server loads back on start, not a second writer.
+**Exactly one server.** All data lives in `POTTED_DATA_DIR` (`potted.json` and the custodial wallet keys `wallets.json`). On Railway: one service, a volume at `/data`, `POTTED_DATA_DIR=/data`, replicas = 1. On start the server claims the folder (`server.lock`, refreshed every 15s). A redeploy overlaps the old and new server for a few seconds, which is logged as a note; if two servers keep using the folder for 30 seconds, the older one logs an error and `/api/health` shows a warning until the other stops. Supabase or `DATABASE_URL`, if set, is a mirror that the server loads back on start, not a second writer.
 
 **Backups.** Every hour, `potted.json` and `wallets.json` are copied to `/data/backups/` (the newest 48 of each are kept; wallet copies are owner-only). To restore: stop the service, copy a backup over `potted.json`, start it. These copies share the volume, so also turn on the encrypted off-site copies in a bucket: [backups.md](backups.md).
 
@@ -159,4 +185,4 @@ Some services are parked for the launch and stay off even with their keys set: X
 
 **Demo accounts.** `POTTED_DEMO_ACCOUNTS=on|off` controls the six test accounts (Tester One/Two, Test Climber/Two, Keeper Test/Two), the demo climbers Ryan and Kai, the one-click demo logins (website and extension) and the name-only "try the demo" sign-ups for planters and climbers. Unset, they are **off on Railway production** (`RAILWAY_ENVIRONMENT_NAME=production`) and on everywhere else. Keepers sign up with email or a provider like everyone else, then enter the invite code in `POTTED_KEEPER_CODE` (without it, the Keeper option is hidden and keeper sign-up is closed). `POTTED_TEST_ACCOUNTS=off` still turns off just the six test accounts.
 
-**Clean slates.** `apps/web/src/lib/purge.ts` lists one-time purges. On Railway production each runs once at start: it writes the whole state to `/data/backups/pre-purge-<id>.json` (and the wallet keys to `pre-purge-<id>-wallets.json`), then removes every account and everything tied to accounts. It keeps the cookie secret, cause wallets and the wallet key file. The server log lists every account removed. `POTTED_PURGE=off` skips it; `POTTED_PURGE=force` runs it off Railway. To undo one: stop the service, copy the pre-purge backup over `/data/potted.json`, set `POTTED_PURGE=off`, start it (with Supabase on, the restored file is not pushed back automatically, so restore Supabase too or unset its keys first).
+**Clean slates.** `apps/web/src/lib/purge.ts` lists one-time purges. On Railway production each runs once at start: it writes the whole state to `/data/backups/pre-purge-<id>.json` (and the wallet keys to `pre-purge-<id>-wallets.json`), then removes every account and everything tied to accounts. It keeps the cookie secret, cause wallets and the wallet key file. The server log lists every account removed. `POTTED_PURGE=off` skips it; `POTTED_PURGE=force` runs it off Railway. To undo one: stop the service, copy the pre-purge backup over `/data/potted.json`, set `POTTED_PURGE=off`, start it (with Supabase or `DATABASE_URL` on, the restored file is not pushed back automatically, so restore the database too or unset its keys first).

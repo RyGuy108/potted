@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { startOffsite } from "./offsite";
 import { dataDir, lastSavedAt } from "./store";
+import { postgresConfigured, postgresStatus } from "./postgres";
 import { supabaseConfigured } from "./supabase";
 
 /**
@@ -153,11 +154,13 @@ export function startOps(): void {
 
 export function opsStatus() {
   return {
-    store: supabaseConfigured() ? "file, mirrored to Supabase" : "file",
+    store: supabaseConfigured() ? "file, mirrored to Supabase" : postgresConfigured() ? "file, mirrored to Postgres" : "file",
     lastSavedAt: lastSavedAt(),
     lastBackup: state.lastBackup,
     lastBackupAt: state.lastBackupAt,
     lastBackupError: state.lastBackupError,
     otherServer: state.conflict ? { host: state.conflict.host, pid: state.conflict.pid, lastSeen: state.conflict.beat } : null,
+    /** When the latest write to Postgres (DATABASE_URL) failed, cleared by the next one that works. The reason is only in the server log, since this is public. */
+    databaseFailedAt: postgresConfigured() && postgresStatus().lastError ? postgresStatus().lastErrorAt : null,
   };
 }
