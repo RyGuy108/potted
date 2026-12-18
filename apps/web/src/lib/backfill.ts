@@ -1,6 +1,9 @@
 import { type ChainEvent, decodeLogs } from "@potted/chain";
+import type { Pledge } from "@potted/core";
 import { type Connection, PublicKey } from "@solana/web3.js";
+import { awardBeans } from "./beans";
 import { recordChainEvents } from "./chain";
+import { type Db, db, save } from "./store";
 
 /**
  * Fills the on-chain record from the program's past transactions, for the
@@ -33,4 +36,27 @@ export async function backfillChain(connection: Connection, programId: string, m
     }
   }
   return { scanned, stored: recordChainEvents(events) };
+}
+
+/**
+ * Beans (see beans.ts) for completed challenges that settled before beans
+ * existed, or while awarding was down. Safe to run any number of times: a
+ * planter who has a bean for a challenge never gets a second one. The
+ * background job runs it on every pass, so it also picks up history the
+ * demo seed loads. Saves when it added any.
+ */
+export function backfillBeans(state: Db = db()): number {
+  const byChallenge = new Map<string, Pledge[]>();
+  for (const p of state.pledges) {
+    const list = byChallenge.get(p.challengeId);
+    if (list) list.push(p);
+    else byChallenge.set(p.challengeId, [p]);
+  }
+  let added = 0;
+  for (const challenge of state.challenges) {
+    if (challenge.status !== "paid") continue;
+    added += awardBeans(challenge, state, byChallenge.get(challenge.id) ?? []).length;
+  }
+  if (added > 0 && state === db()) save();
+  return added;
 }

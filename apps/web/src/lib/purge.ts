@@ -88,6 +88,7 @@ export function removeAccounts(state: Db, ids: Set<string>): { challenges: numbe
   if (state.notices) state.notices = state.notices.filter((n) => !ids.has(n.userId) && !challenges.has(n.href.replace("/c/", "")));
   if (state.redemptions) state.redemptions = state.redemptions.filter((r) => !ids.has(r.userId) && !ids.has(r.streamerId));
   if (state.gifts) state.gifts = state.gifts.filter((g) => !ids.has(g.fanId) && !ids.has(g.streamerId));
+  if (state.beans) state.beans = state.beans.filter((b) => !ids.has(b.userId) && !challenges.has(b.challengeId));
   for (const id of ids) {
     delete state.points?.[id];
     delete state.scouts?.[id];

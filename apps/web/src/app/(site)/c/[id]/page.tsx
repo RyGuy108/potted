@@ -23,6 +23,7 @@ import { publicBase } from "@/lib/url";
 import { Spot } from "@/components/Spot";
 import { StretchGoals, doneAtText } from "@/components/StretchGoals";
 import { StretchProofForm } from "@/components/StretchProofForm";
+import { beanLine, beansFor } from "@/lib/beans";
 
 function rulesFor(challenge: Challenge): string[] {
   const c = challenge.condition;
@@ -214,6 +215,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const upfront = upfrontText(challenge, streamer?.name);
   const owner = user?.id === challenge.streamerId;
   const canBack = open && user?.role === "fan";
+  const beans = challenge.status === "paid" ? beansFor(challenge.id) : [];
+  const myBean = beans.some((b) => b.userId === user?.id);
 
   return (
     <>
@@ -423,6 +426,20 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               <Spot name="seeds" size={52} />
               Planters <span className="muted">{funders.length}</span>
             </h2>
+            {beans.length > 0 && (
+              <p className="bean-note">
+                <span className="bean-mark" aria-hidden="true" />
+                <span>
+                  {beanLine(beans.length)} for this one.
+                  {myBean && (
+                    <>
+                      {" "}
+                      Yours is in <Link href="/garden#beans-title">your garden</Link>.
+                    </>
+                  )}
+                </span>
+              </p>
+            )}
             {funders.length === 0 ? (
               <p className="muted">Nobody has pledged yet. The first pledge plants the bean.</p>
             ) : (

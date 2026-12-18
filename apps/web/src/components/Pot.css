@@ -535,6 +535,52 @@
   margin-top: 12px;
 }
 
+/* --------------------------------------------------------------- Beans */
+
+/* A bean: the keepsake for backing a challenge that was completed. It is
+   card stock like a pot, with a leaf-ink bean where a pot has its stalk. */
+.bean-mark {
+  flex: none;
+  width: 12px;
+  height: 19px;
+  margin: 3px 3px 0;
+  border-radius: 50%;
+  background: var(--leaf-ink);
+  transform: rotate(-24deg);
+}
+
+/* On the counter (a completed pot's page) the bean takes the counter's leaf. */
+.bean-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--stone-muted);
+}
+
+.bean-note .bean-mark {
+  margin: 0 2px;
+  background: var(--leaf);
+}
+
+.bean-more > summary {
+  display: inline-flex;
+  list-style: none;
+  cursor: pointer;
+}
+
+.bean-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bean-more[open] > summary {
+  display: none;
+}
+
+.bean-more > .pot-grid {
+  margin-top: 16px;
+}
+
 /* -------------------------------------------------------------- Phones */
 
 @media (max-width: 960px) {

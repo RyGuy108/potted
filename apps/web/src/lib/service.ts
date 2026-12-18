@@ -34,6 +34,7 @@ import {
 import { isDeleted } from "./delete-account";
 import { keeperCodeConfigured, keeperCodeOk } from "./keeper-code";
 import { planterStats } from "./planter-stats";
+import { awardBeans } from "./beans";
 import { type Deps as CoordinatorDeps, type PledgeFacts, type RecapFacts, commentOnPledge, defaultDeps as coordinatorDeps, draftRecap, usesGrok } from "@potted/coordinator";
 import { type Deps, defaultDeps, snapshot, verify } from "@potted/verifier";
 import * as notifications from "./notifications";
@@ -1209,6 +1210,8 @@ async function applyVerdict(challenge: Challenge, verdict: Verdict): Promise<voi
   challenge.settledAt = Date.now();
   if (success) {
     challenge.status = "paid";
+    // A keepsake for every planter, before the line goes out so its notice can point at it.
+    awardBeans(challenge);
     const { parts } = splitPot(challenge.totalMicro, challenge.splits);
     const gifts = (challenge.splits ?? []).flatMap((s, i) => (s.kind === "cause" && parts[i]! > 0 ? [`${formatUsd(parts[i]!)} goes to ${s.name}.`] : []));
     const earned = challenge.totalMicro - (challenge.splits ?? []).reduce((sum, s, i) => sum + (s.kind === "cause" ? parts[i]! : 0), 0);
@@ -2246,6 +2249,25 @@ export async function mintBadges(user: User, base: string): Promise<{ minted: st
     minted.push(badge.id);
   }
   return { minted };
+}
+
+/**
+ * Puts waiting beans (see beans.ts) into planters' wallets as compressed
+ * NFTs in the badge collection. Only on the Solana ledger with compressed
+ * badges on, which stays off while "badges" is parked. The background job
+ * calls this; `base` is the site's public address for each bean's metadata.
+ */
+export async function mintBeansOnChain(base: string, limit = 10): Promise<{ minted: number; failed: number } | undefined> {
+  const cnft = await import("./badge-cnft");
+  if (!cnft.compressedBadgesOn() || !base) return undefined;
+  const chain = ledger();
+  if (chain.kind !== "solana") return undefined;
+  const { beansToMint, mintWaitingBeans } = await import("./beans");
+  if (beansToMint().length === 0) return { minted: 0, failed: 0 };
+  const solana = chain as unknown as { connection: import("@solana/web3.js").Connection; server: import("@solana/web3.js").Keypair };
+  const umi = cnft.badgeUmi(solana.connection.rpcEndpoint, solana.server);
+  const where = { tree: process.env.BADGE_TREE ?? "", collection: process.env.BADGE_COLLECTION ?? "" };
+  return mintWaitingBeans((owner, meta) => cnft.mintCompressedBadge(umi, where, owner, meta), base, { limit });
 }
 
 /** A planter who just joined from a stream picks the name the announcer reads. Letters, numbers and a few marks only. */

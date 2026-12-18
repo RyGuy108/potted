@@ -20,6 +20,7 @@ export function exportFor(user: User, state: Db = db(), now = new Date()) {
     },
     challengesHosted: mine(state.challenges, (c) => c.streamerId === id),
     pledges: mine(state.pledges, (p) => p.userId === id),
+    beans: mine(state.beans, (b) => b.userId === id),
     giftsGiven: mine(state.gifts, (g) => g.fanId === id),
     giftsReceived: mine(state.gifts, (g) => g.streamerId === id),
     suggestions: mine(state.suggestions, (s) => s.userId === id),

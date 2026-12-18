@@ -205,7 +205,7 @@ function route(type: EventType, c: Challenge, message: string): void {
       for (const keeper of db().users.filter((u) => u.role === "mod")) notify(keeper.id, "dispute", "A clip needs a keeper", c.title, "/reviews");
       break;
     case "paid":
-      toFunders("money", "Challenge completed!", (row) => `${c.title} · your ${formatUsd(row.pledged)} helped it happen.`);
+      toFunders("money", "Challenge completed!", (row) => `${c.title} · your ${formatUsd(row.pledged)} helped it happen. A bean for it is in your garden.`);
       toClimbers("money", "You completed a challenge", message);
       settleAwards(c, funders, climbers);
       break;

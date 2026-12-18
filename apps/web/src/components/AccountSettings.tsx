@@ -304,7 +304,7 @@ export function AccountSettings({
                 name="publicProfile"
                 checked={p.publicProfile === true}
                 title="Publish my profile"
-                detail={role === "fan" ? "Share your photo, bio, interests, website, garden level and earned achievement badges." : "Share your photo, bio, interests and website."}
+                detail={role === "fan" ? "Share your photo, bio, interests, website, garden level, earned achievement badges and beans." : "Share your photo, bio, interests and website."}
               />
             )}
             {p.source && (

@@ -49,6 +49,7 @@ Older names (`--blue`, `--green`, `--gold`, `--glass` and the rest) are aliases 
 | Two to four headline numbers | `Figures` |
 | A live pot | `PotTicket` with its `StalkGauge`. Climber's own running pots: `RunTicket`. |
 | A settled pot | `.ledger-row` (`PastRow` on the dashboard) with a `.stamp-paid` or `.stamp-refunded` |
+| A planter's bean (keepsake for a completed challenge) | `BeanTicket` / `BeanList` (`components/Beans.tsx`): card stock with a leaf-ink `.bean-mark`; `.bean-note` on the counter |
 | Things waiting on someone | `.queue` / `.queue-row` |
 | Tabular data | `.desk-table`, with `.pill-*` for state |
 | Rankings | `RankList` |
@@ -68,7 +69,7 @@ Generated pictures use the same palette and no gradients, except the dark scrim 
 | `apps/web/src/app/icon.svg` | Drawn for Potted: a sprout in a wooden pot on the counter. |
 | `apps/extension/icons/{16,48,128}.png` | Rendered from `icon.svg` with sharp at 600 dpi. Re-render if the icon changes. |
 | `apps/web/public/logos/{google,discord,twitch}.png` | The sign-in providers' own marks, used only on their sign-in buttons. Their source is not recorded in the repo. |
-| Pot link preview (`app/(site)/c/[id]/opengraph-image.tsx`), share cards (`lib/share-cards.tsx`), stream cards (`app/api/stream-card`), badge medals (`app/api/badges/[id]/image`), Blink icons (`lib/blinks.ts`) | Made on request from the records. |
+| Pot link preview (`app/(site)/c/[id]/opengraph-image.tsx`), share cards (`lib/share-cards.tsx`), stream cards (`app/api/stream-card`), badge medals (`app/api/badges/[id]/image`), bean cards (`app/api/beans/[id]/image`), Blink icons (`lib/blinks.ts`) | Made on request from the records. |
 | Spot drawings (`components/Spot.tsx`) | Drawn for Potted. |
 | Live-stream ring (`components/CircularCarousel.jsx`) | The CircularCarousel component from React Bits, restyled. |
 | Game illustrations (`components/GameArt.tsx`) | Drawn for Potted. They suggest an activity without any game's own art. A climber's own clip or image in `public/games` replaces them. |
