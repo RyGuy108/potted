@@ -11,6 +11,12 @@ USDC pots that pay out or refund on a verified result.
 | `cancel` | Streamer only | Calls the challenge off before a result; it can only open refunds, never pay out |
 | `settle` | Verifier only | Reports the result once: success pays the pot to the streamer, failure opens refunds |
 | `refund` | Anyone | Returns a fan's pledge after a failure, or after `settle_by` with no result |
+| `create_request` | Anyone (the app, for the first backer) | Opens a fan request for a streamer and its vault, with an expiry up to 7 days out |
+| `back_request` | Fan | Moves USDC into the request's vault while the streamer has not answered |
+| `accept_request` | Streamer or verifier | Ties the request to an open challenge of the same streamer; it now waits until that challenge's `settle_by` |
+| `pay_request` | Streamer or verifier | Pays the whole request to the streamer, only once its challenge is locked (or paid) |
+| `return_request` | Streamer or verifier | Passes on the request, or calls off one that never started; it can only open returns |
+| `refund_backing` | Anyone | Returns one backer's money after `return_request`, or after the expiry with no payment |
 
 Rules the tests cover:
 
@@ -25,12 +31,20 @@ Rules the tests cover:
 - The pot can only go to the streamer's token account; a refund can only go to the fan who pledged.
 - A result that arrives after `settle_by` is rejected, so it can never race the timeout refunds.
 - A fee payer separate from the fan and streamer lets the app cover fees.
+- Fan requests pay when the attempt starts, whatever the result. A request
+  can only be paid after `accept_request` tied it to a challenge of the
+  same streamer that was still open, and only once that challenge is
+  locked or paid. It can only go to the streamer's token account, and a
+  return only to the backer's own. Once paid it can never be returned, and
+  once returned it can never be paid. After its expiry (the challenge's
+  `settle_by` once accepted) anyone can return each backer's money.
 
 ## Build, test, deploy
 
 Tested with Agave (Solana CLI) 2.3.13, Anchor CLI 0.32.1 and Solana
-platform-tools v1.52. All eight tests in `tests/escrow.ts` pass on a
-local validator.
+platform-tools v1.52. All 18 tests in `tests/escrow.ts` pass on a local
+validator, and so does the app's suite in
+`apps/web/test/solana.integration.test.ts`.
 
 Use platform-tools v1.52 or newer. Older ones ship Cargo 1.84, which
 cannot read some current dependencies (it fails with "feature

@@ -1,7 +1,7 @@
 import type { Challenge, Evidence } from "@potted/core";
 import { SolanaLedger } from "./solana-ledger";
 import { ensureTestAccounts } from "./test-accounts";
-import { db, newId, save } from "./store";
+import { type Bounty, db, newId, save } from "./store";
 
 /**
  * Where money lives. The app only talks to this interface, so the same
@@ -14,11 +14,20 @@ export interface Ledger {
   /** Test funds for judge mode. */
   faucet(wallet: string, amountMicro: number): Promise<string>;
   balanceOf(wallet: string): Promise<number>;
-  /** Opens the challenge. `shareWallets` are the wallets for its splits, in order; the Solana ledger fixes them on chain. */
-  createChallenge(challenge: Challenge, streamerWallet: string, shareWallets?: string[]): Promise<{ ref: string; tx: string }>;
+  /**
+   * Opens the challenge. `shareWallets` are the wallets for its splits, in
+   * order; the Solana ledger fixes them on chain. `request` is the fan
+   * request it was taken on from, if any; the Solana ledger ties the two
+   * together in the same transaction when the program holds the request.
+   */
+  createChallenge(challenge: Challenge, streamerWallet: string, shareWallets?: string[], request?: RequestHold): Promise<{ ref: string; tx: string }>;
   pledge(challenge: Challenge, fanWallet: string, amountMicro: number): Promise<string>;
-  /** Closes pledging. Pays the up-front share out as listed, if there is one. */
-  lock(challenge: Challenge, upfront: Payout[]): Promise<string>;
+  /**
+   * Closes pledging. Pays the up-front share out as listed, if there is
+   * one. When the challenge came from a request the program holds, the
+   * request is paid to the climber in the same transaction.
+   */
+  lock(challenge: Challenge, upfront: Payout[], request?: RequestHold): Promise<string>;
   /**
    * Success pays the pot out as listed; the amounts must add up to the
    * pot. Failure pays no one and only opens refunds.
@@ -31,10 +40,17 @@ export interface Ledger {
    * Fan requests (bounties). Money is held per request until the climber
    * answers. It is paid to the climber when they start the attempt, and
    * returned to the planter if they pass, never start, or it expires.
+   *
+   * `openRequest` decides where a new request's money is held. It returns a
+   * ref when the escrow program holds it (saved as the request's
+   * `ledgerRef`), or nothing when it is held another way: the simulation's
+   * balances, or the server's token account under a program deployed before
+   * it held requests. A request keeps that choice for life.
    */
-  holdBacking(bountyId: string, fanWallet: string, amountMicro: number): Promise<string>;
-  returnBacking(bountyId: string, fanWallet: string, amountMicro: number): Promise<string>;
-  payBacking(bountyId: string, climberWallet: string, amountMicro: number): Promise<string>;
+  openRequest(request: RequestHold, streamerWallet: string): Promise<string | undefined>;
+  holdBacking(request: RequestHold, fanWallet: string, amountMicro: number): Promise<string>;
+  returnBacking(request: RequestHold, fanWallet: string, amountMicro: number): Promise<string>;
+  payBacking(request: RequestHold, climberWallet: string, amountMicro: number): Promise<string>;
   /**
    * Makes sure the server can pay fees and rent before a batch of work.
    * Only the Solana ledger has anything to do here; it throws a plain
@@ -47,6 +63,9 @@ export interface Payout {
   wallet: string;
   amountMicro: number;
 }
+
+/** A fan request as the ledger sees it. */
+export type RequestHold = Pick<Bounty, "id" | "expiresAt" | "ledgerRef">;
 
 /**
  * Balances kept in the local store. It mirrors the escrow program's rules
@@ -114,16 +133,20 @@ class SimLedger implements Ledger {
     return this.move(this.vault(challenge), fanWallet, amountMicro);
   }
 
-  async holdBacking(bountyId: string, fanWallet: string, amountMicro: number) {
-    return this.move(fanWallet, `bounty:${bountyId}`, amountMicro);
+  async openRequest() {
+    return undefined;
   }
 
-  async returnBacking(bountyId: string, fanWallet: string, amountMicro: number) {
-    return this.move(`bounty:${bountyId}`, fanWallet, amountMicro);
+  async holdBacking(request: RequestHold, fanWallet: string, amountMicro: number) {
+    return this.move(fanWallet, `bounty:${request.id}`, amountMicro);
   }
 
-  async payBacking(bountyId: string, climberWallet: string, amountMicro: number) {
-    return this.move(`bounty:${bountyId}`, climberWallet, amountMicro);
+  async returnBacking(request: RequestHold, fanWallet: string, amountMicro: number) {
+    return this.move(`bounty:${request.id}`, fanWallet, amountMicro);
+  }
+
+  async payBacking(request: RequestHold, climberWallet: string, amountMicro: number) {
+    return this.move(`bounty:${request.id}`, climberWallet, amountMicro);
   }
 }
 

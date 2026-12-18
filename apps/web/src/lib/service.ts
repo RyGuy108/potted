@@ -717,7 +717,7 @@ export function recordCauseReceipts(entries: { signature: string; wallet: string
   return stored;
 }
 
-export async function createChallenge(actor: User, input: NewChallenge, guests: Split[] = []): Promise<Challenge> {
+export async function createChallenge(actor: User, input: NewChallenge, guests: Split[] = [], request?: Bounty): Promise<Challenge> {
   const { game, condition } = validate(actor, input);
   const splits = [...guests, ...causeSplit(actor)];
   const problem = splitsError(splits);
@@ -744,7 +744,7 @@ export async function createChallenge(actor: User, input: NewChallenge, guests: 
     ...(input.draftedBy === "grok" && usesGrok() ? { draftedBy: "grok" as const } : {}),
     txs: {},
   };
-  const created = await ledger().createChallenge(challenge, actor.wallet, shareWalletsOf(challenge));
+  const created = await ledger().createChallenge(challenge, actor.wallet, shareWalletsOf(challenge), request);
   challenge.ledgerRef = created.ref;
   challenge.txs.create = created.tx;
   const campaign = activeCampaign(actor.id);
@@ -1037,7 +1037,7 @@ export async function lock(actor: User, challengeId: string, deps: Deps = defaul
   // challenge without the baseline it needs.
   const baseline = await snapshot(challenge.condition, deps);
   const upfront = upfrontOf(challenge.totalMicro, challenge.upfrontPct ?? 0);
-  challenge.txs.lock = await ledger().lock(challenge, upfront > 0 ? payoutsOf(challenge, upfront) : []);
+  challenge.txs.lock = await ledger().lock(challenge, upfront > 0 ? payoutsOf(challenge, upfront) : [], heldRequestOf(challenge));
   challenge.baseline = baseline;
   challenge.status = "locked";
   challenge.lockedAt = Date.now();
@@ -1789,7 +1789,7 @@ async function back(actor: User, bounty: Bounty, amountUsd: number): Promise<Bac
     .reduce((sum, b) => sum + b.amountMicro, 0);
   if (already + amountMicro > MAX_BACKING_MICRO) fail(`One planter can put up to ${formatUsd(MAX_BACKING_MICRO)} on a bounty`);
   await ensureFunds(actor, amountMicro);
-  const tx = await ledger().holdBacking(bounty.id, actor.wallet, amountMicro);
+  const tx = await ledger().holdBacking(bounty, actor.wallet, amountMicro);
   const backing: Backing = { id: newId("k"), bountyId: bounty.id, userId: actor.id, amountMicro, createdAt: Date.now(), tx };
   db().backings.push(backing);
   return backing;
@@ -1822,6 +1822,9 @@ export async function postBounty(
   };
   db().bounties.push(bounty);
   try {
+    // On Solana the escrow program holds it, when the deployed program can.
+    const ref = await ledger().openRequest(bounty, streamer.wallet);
+    if (ref) bounty.ledgerRef = ref;
     await back(actor, bounty, input.amountUsd);
   } catch (error) {
     db().bounties.pop();
@@ -1852,7 +1855,7 @@ async function returnAll(bounty: Bounty, status: "declined" | "expired"): Promis
     if (b.bountyId !== bounty.id || b.outcome) continue;
     const owner = getUser(b.userId);
     if (!owner) continue;
-    await ledger().returnBacking(bounty.id, owner.wallet, b.amountMicro);
+    await ledger().returnBacking(bounty, owner.wallet, b.amountMicro);
     b.outcome = "returned";
     back.set(owner.id, (back.get(owner.id) ?? 0) + b.amountMicro);
   }
@@ -1903,7 +1906,7 @@ export async function acceptBounty(actor: User, bountyId: string, input: NewChal
   const bounty = getBounty(bountyId);
   if (bounty.streamerId !== actor.id) fail("Only the streamer this bounty is for can accept it");
   if (bounty.status !== "open") fail("This bounty is closed");
-  const challenge = await createChallenge(actor, input);
+  const challenge = await createChallenge(actor, input, [], bounty);
   const backings = db().backings.filter((b) => b.bountyId === bounty.id && !b.outcome);
   for (const b of backings) b.outcome = "held";
   challenge.bountyId = bounty.id;
@@ -1936,9 +1939,25 @@ export function bountiesBackedBy(fan: User): { bounty: Bounty; mineMicro: number
     }));
 }
 
-/** Funded requests work on both ledgers: on Solana the server's token account holds the money until the climber answers. */
+/**
+ * Funded requests work on both ledgers. On Solana the escrow program holds
+ * the money until the climber answers; a request opened under a program
+ * deployed before that is held in the server's token account instead.
+ */
 export function bountiesSupported(): boolean {
   return true;
+}
+
+/** The request a challenge was taken on from, while its money still waits for the attempt to start. */
+function heldRequestOf(challenge: Challenge): Bounty | undefined {
+  if (!challenge.bountyId) return undefined;
+  const waiting = db().backings.some((b) => b.bountyId === challenge.bountyId && b.outcome === "held");
+  return waiting ? db().bounties.find((b) => b.id === challenge.bountyId) : undefined;
+}
+
+/** The request behind a challenge, as the ledger needs it. */
+function requestFor(bountyId: string): Bounty | { id: string; expiresAt: number } {
+  return db().bounties.find((b) => b.id === bountyId) ?? { id: bountyId, expiresAt: 0 };
 }
 
 /** Pays held request money to the climber when the attempt starts. Returns the total paid. */
@@ -1949,7 +1968,7 @@ async function payRequest(challenge: Challenge): Promise<number> {
   let paid = 0;
   for (const b of db().backings) {
     if (b.bountyId !== challenge.bountyId || b.outcome !== "held") continue;
-    b.payTx = await ledger().payBacking(b.bountyId, host.wallet, b.amountMicro);
+    b.payTx = await ledger().payBacking(requestFor(b.bountyId), host.wallet, b.amountMicro);
     b.outcome = "paid";
     paid += b.amountMicro;
   }
@@ -1964,7 +1983,7 @@ async function returnRequest(challenge: Challenge): Promise<void> {
     if (b.bountyId !== challenge.bountyId || b.outcome !== "held") continue;
     const owner = getUser(b.userId);
     if (!owner) continue;
-    b.payTx = await ledger().returnBacking(b.bountyId, owner.wallet, b.amountMicro);
+    b.payTx = await ledger().returnBacking(requestFor(b.bountyId), owner.wallet, b.amountMicro);
     b.outcome = "returned";
   }
 }

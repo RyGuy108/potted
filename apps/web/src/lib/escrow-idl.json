@@ -8,6 +8,145 @@
   },
   "instructions": [
     {
+      "name": "accept_request",
+      "docs": [
+        "The streamer takes the request on: it is tied to the challenge they",
+        "opened for it, still taking pledges, and now waits until that",
+        "challenge's `settle_by` for the attempt to start."
+      ],
+      "discriminator": [
+        4,
+        60,
+        28,
+        227,
+        25,
+        199,
+        246,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "challenge"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "back_request",
+      "docs": [
+        "Moves `amount` from a fan into the request's vault while the",
+        "streamer has not answered yet."
+      ],
+      "discriminator": [
+        113,
+        207,
+        222,
+        81,
+        60,
+        166,
+        21,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "fan",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "backer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  99,
+                  107,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              },
+              {
+                "kind": "account",
+                "path": "fan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fan_token",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "cancel",
       "discriminator": [
         232,
@@ -167,6 +306,118 @@
       ]
     },
     {
+      "name": "create_request",
+      "docs": [
+        "Opens a fan request for a streamer and its vault. Anyone can open",
+        "one (the fan who posts it, through the app); it moves no money."
+      ],
+      "discriminator": [
+        219,
+        191,
+        93,
+        237,
+        18,
+        44,
+        42,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Pays rent, so neither the fan nor the streamer needs SOL."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "streamer"
+        },
+        {
+          "name": "verifier"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "request",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "streamer"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "lock",
       "docs": [
         "Closes pledging when the attempt starts. The streamer or the",
@@ -241,6 +492,81 @@
               }
             ]
           }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pay_request",
+      "docs": [
+        "Pays the whole request to the streamer once the attempt has started",
+        "(its challenge is locked, or already paid out)."
+      ],
+      "discriminator": [
+        182,
+        174,
+        240,
+        192,
+        60,
+        83,
+        75,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "challenge",
+          "docs": [
+            "The challenge the request was taken on as; it must have started."
+          ]
+        },
+        {
+          "name": "streamer_token",
+          "docs": [
+            "The streamer's own token account; the request can go nowhere else."
+          ],
+          "writable": true
         },
         {
           "name": "token_program",
@@ -440,6 +766,129 @@
       "args": []
     },
     {
+      "name": "refund_backing",
+      "docs": [
+        "Returns one backer's money. Anyone can call this once the request",
+        "was returned, or once `expires_at` has passed without it being paid."
+      ],
+      "discriminator": [
+        251,
+        185,
+        210,
+        205,
+        39,
+        131,
+        12,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "request",
+          "relations": [
+            "backer"
+          ]
+        },
+        {
+          "name": "backer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  99,
+                  107,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              },
+              {
+                "kind": "account",
+                "path": "backer.fan",
+                "account": "Backer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fan_token",
+          "docs": [
+            "The fan's own token account; a return can go nowhere else."
+          ],
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "return_request",
+      "docs": [
+        "The streamer passes, or a taken-on request is never started: every",
+        "backer's money becomes returnable. It can never pay the streamer."
+      ],
+      "discriminator": [
+        205,
+        1,
+        84,
+        75,
+        246,
+        136,
+        224,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "set_splits",
       "docs": [
         "Fixes who else is paid, and what whole percent each gets, before any",
@@ -615,6 +1064,19 @@
   ],
   "accounts": [
     {
+      "name": "Backer",
+      "discriminator": [
+        199,
+        128,
+        179,
+        190,
+        2,
+        66,
+        118,
+        252
+      ]
+    },
+    {
       "name": "Challenge",
       "discriminator": [
         119,
@@ -641,6 +1103,19 @@
       ]
     },
     {
+      "name": "Request",
+      "discriminator": [
+        125,
+        172,
+        150,
+        161,
+        162,
+        115,
+        39,
+        71
+      ]
+    },
+    {
       "name": "Splits",
       "discriminator": [
         108,
@@ -656,6 +1131,20 @@
   ],
   "events": [
     {
+      "name": "BackingRefunded",
+      "discriminator": [
+        33,
+        208,
+        174,
+        90,
+        59,
+        81,
+        228,
+        102
+      ]
+    },
+    {
+      "name": "Cancelled",
       "discriminator": [
         136,
         23,
@@ -665,10 +1154,10 @@
         233,
         234,
         46
-      ],
-      "name": "Cancelled"
+      ]
     },
     {
+      "name": "ChallengeCreated",
       "discriminator": [
         166,
         178,
@@ -678,10 +1167,10 @@
         172,
         98,
         243
-      ],
-      "name": "ChallengeCreated"
+      ]
     },
     {
+      "name": "Locked",
       "discriminator": [
         188,
         53,
@@ -691,10 +1180,10 @@
         12,
         198,
         84
-      ],
-      "name": "Locked"
+      ]
     },
     {
+      "name": "Pledged",
       "discriminator": [
         98,
         154,
@@ -704,10 +1193,10 @@
         48,
         26,
         16
-      ],
-      "name": "Pledged"
+      ]
     },
     {
+      "name": "Refunded",
       "discriminator": [
         35,
         103,
@@ -717,10 +1206,75 @@
         123,
         221,
         99
-      ],
-      "name": "Refunded"
+      ]
     },
     {
+      "name": "RequestAccepted",
+      "discriminator": [
+        49,
+        16,
+        162,
+        180,
+        83,
+        220,
+        40,
+        133
+      ]
+    },
+    {
+      "name": "RequestBacked",
+      "discriminator": [
+        253,
+        78,
+        123,
+        208,
+        11,
+        82,
+        163,
+        128
+      ]
+    },
+    {
+      "name": "RequestCreated",
+      "discriminator": [
+        102,
+        44,
+        0,
+        225,
+        163,
+        110,
+        167,
+        187
+      ]
+    },
+    {
+      "name": "RequestPaid",
+      "discriminator": [
+        57,
+        147,
+        134,
+        163,
+        26,
+        135,
+        216,
+        3
+      ]
+    },
+    {
+      "name": "RequestReturned",
+      "discriminator": [
+        162,
+        43,
+        157,
+        106,
+        66,
+        76,
+        101,
+        219
+      ]
+    },
+    {
+      "name": "Settled",
       "discriminator": [
         232,
         210,
@@ -730,10 +1284,10 @@
         124,
         145,
         238
-      ],
-      "name": "Settled"
+      ]
     },
     {
+      "name": "SharePaid",
       "discriminator": [
         36,
         246,
@@ -743,10 +1297,10 @@
         66,
         177,
         78
-      ],
-      "name": "SharePaid"
+      ]
     },
     {
+      "name": "SplitsSet",
       "discriminator": [
         37,
         82,
@@ -756,8 +1310,7 @@
         211,
         247,
         121
-      ],
-      "name": "SplitsSet"
+      ]
     }
   ],
   "errors": [
@@ -850,12 +1403,89 @@
       "code": 6017,
       "name": "WrongShareAccount",
       "msg": "A share's token account belongs to someone else or holds another token"
+    },
+    {
+      "code": 6018,
+      "name": "BadRequestWindow",
+      "msg": "A request can stay open for up to 7 days"
+    },
+    {
+      "code": 6019,
+      "name": "RequestClosed",
+      "msg": "This request has already been answered"
+    },
+    {
+      "code": 6020,
+      "name": "RequestExpired",
+      "msg": "This request has expired"
+    },
+    {
+      "code": 6021,
+      "name": "WrongChallenge",
+      "msg": "That is not this request's challenge, or it is no longer open"
+    },
+    {
+      "code": 6022,
+      "name": "NotStarted",
+      "msg": "The attempt has not started yet"
     }
   ],
   "types": [
     {
+      "name": "Backer",
+      "docs": [
+        "One fan's money on a request."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "refunded",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BackingRefunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "Cancelled",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -865,8 +1495,7 @@
             "name": "total_pledged",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -984,6 +1613,7 @@
     {
       "name": "ChallengeCreated",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1005,13 +1635,13 @@
             "name": "settle_by",
             "type": "i64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
       "name": "Locked",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1025,8 +1655,7 @@
             "name": "upfront_paid",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1060,6 +1689,7 @@
     {
       "name": "Pledged",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1077,13 +1707,13 @@
             "name": "total_pledged",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
       "name": "Refunded",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1097,13 +1727,201 @@
             "name": "amount",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
+      }
+    },
+    {
+      "name": "Request",
+      "docs": [
+        "A fan request: money for an idea, paid when the streamer starts it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "streamer",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "docs": [
+              "May pay or return it, like the streamer."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "docs": [
+              "After this, with no payment, anyone can refund the backers."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "RequestStatus"
+              }
+            }
+          },
+          {
+            "name": "challenge",
+            "docs": [
+              "The challenge it was taken on as; the default key until then."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge",
+            "type": "pubkey"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestBacked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "streamer",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestPaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestReturned",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RequestStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Accepted"
+          },
+          {
+            "name": "Paid"
+          },
+          {
+            "name": "Returned"
+          }
+        ]
       }
     },
     {
       "name": "Settled",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1121,8 +1939,7 @@
             "name": "evidence_ref",
             "type": "string"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1148,11 +1965,12 @@
       }
     },
     {
+      "name": "SharePaid",
       "docs": [
         "A guest's or a cause's share, paid straight from the vault."
       ],
-      "name": "SharePaid",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1166,8 +1984,7 @@
             "name": "amount",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1199,6 +2016,7 @@
     {
       "name": "SplitsSet",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1214,8 +2032,7 @@
               }
             }
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {

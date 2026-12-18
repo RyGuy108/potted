@@ -172,25 +172,79 @@ describe.skipIf(!RPC)("Solana ledger against a local validator", () => {
     expect(service.getChallenge(open.id).totalMicro).toBe(usd(18));
   }, 90_000);
 
-  it("holds request money on chain, pays it when the attempt starts, and returns it on a pass", async () => {
+  it("holds request money in the escrow program, pays it in the lock transaction, and returns it on a pass", async () => {
+    const { PublicKey } = await import("@solana/web3.js");
+    const chain = ledger.ledger() as unknown as {
+      connection: Connection;
+      program: { account: { request: { fetch(a: unknown): Promise<{ status: object; total: { toNumber(): number } }> }; backer: { fetch(a: unknown): Promise<{ refunded: boolean }> } }; programId: InstanceType<typeof PublicKey> };
+    };
+    const vaultOf = (ref: string) =>
+      PublicKey.findProgramAddressSync([Buffer.from("request_vault"), new PublicKey(ref.split(":")[0]!).toBuffer()], chain.program.programId)[0];
+    const held = async (ref: string) => Number((await chain.connection.getTokenAccountBalance(vaultOf(ref))).value.amount);
+
     const kim = await service.signIn("Kim", "fan");
+    const joe = await service.signIn("Joe", "fan");
     const before = await service.balanceOf(streamer());
     const post = (text: string) => service.postBounty(kim, { handle: "ryan", gameId: "gta6", text, amountUsd: 4, hours: 2 });
     const taken = await post("Pull off a heist without a getaway car");
+    expect(taken.ledgerRef).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}:/);
+    await service.backBounty(joe, taken.id, 2);
     expect(await service.balanceOf(kim)).toBe(usd(21));
+    expect(await held(taken.ledgerRef!)).toBe(usd(6));
     const c = await service.acceptBounty(streamer(), taken.id, clip("Pull off a heist without a getaway car"));
-    expect(c.requestMicro).toBe(usd(4));
+    expect(c.requestMicro).toBe(usd(6));
+    const account = new PublicKey(taken.ledgerRef!.split(":")[0]!);
+    expect((await chain.program.account.request.fetch(account)).status).toEqual({ accepted: {} });
     await service.lock(streamer(), c.id);
-    expect(await service.balanceOf(streamer())).toBe(before + usd(4));
+    expect(await service.balanceOf(streamer())).toBe(before + usd(6));
+    expect(await held(taken.ledgerRef!)).toBe(0);
+    expect((await chain.program.account.request.fetch(account)).status).toEqual({ paid: {} });
+    // Paid by the program in the same transaction that started the attempt.
+    const locked = service.getChallenge(c.id);
+    expect(service.backersOf(taken.id)).toHaveLength(2);
+    const { decodeLogs } = await import("@potted/chain");
+    const lockTx = await chain.connection.getTransaction(locked.txs.lock!, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+    expect(lockTx!.meta!.logMessages!.some((line) => line.includes("Instruction: PayRequest"))).toBe(true);
+    expect(decodeLogs(lockTx!.meta!.logMessages!, process.env.SOLANA_TEST_PROGRAM_ID!).map((e) => e.name)).toContain("Locked");
     // A miss refunds completion pledges; the request money was for taking it on.
     await service.simulateResult(streamer(), c.id, false);
-    expect(await service.balanceOf(streamer())).toBe(before + usd(4));
+    expect(await service.balanceOf(streamer())).toBe(before + usd(6));
 
     const passed = await post("Win a street race in a garbage truck");
+    await service.backBounty(joe, passed.id, 1);
     expect(await service.balanceOf(kim)).toBe(usd(17));
     await service.declineBounty(streamer(), passed.id);
     expect(await service.balanceOf(kim)).toBe(usd(21));
+    expect(await service.balanceOf(joe)).toBe(usd(23));
+    expect(await held(passed.ledgerRef!)).toBe(0);
+    expect((await chain.program.account.request.fetch(new PublicKey(passed.ledgerRef!.split(":")[0]!))).status).toEqual({ returned: {} });
   }, 180_000);
+
+  it("returns a taken-on request's money from escrow when the climber cancels before starting", async () => {
+    const lia = await service.signIn("Lia", "fan");
+    const taken = await service.postBounty(lia, { handle: "ryan", gameId: "gta6", text: "Steal a plane and land it on a road", amountUsd: 3, hours: 2 });
+    const c = await service.acceptBounty(streamer(), taken.id, clip("Steal a plane and land it on a road"));
+    expect(await service.balanceOf(lia)).toBe(usd(22));
+    const before = await service.balanceOf(streamer());
+    await service.cancel(streamer(), c.id);
+    expect(await service.balanceOf(lia)).toBe(usd(25));
+    expect(await service.balanceOf(streamer())).toBe(before);
+  }, 120_000);
+
+  it("keeps a request on the server's token account when the deployed program has no requests, for its whole life", async () => {
+    const chain = ledger.ledger() as unknown as { featureCheck?: unknown; server: Keypair };
+    const sam = await service.signIn("Sam", "fan");
+    chain.featureCheck = { at: Date.now(), result: Promise.resolve({ splits: true, requests: false }) };
+    const serverBefore = await ledger.ledger().balanceOf(chain.server.publicKey.toBase58());
+    const old = await service.postBounty(sam, { handle: "ryan", gameId: "gta6", text: "Win a race driving only in reverse", amountUsd: 5, hours: 2 });
+    expect(old.ledgerRef).toBeUndefined();
+    expect(await ledger.ledger().balanceOf(chain.server.publicKey.toBase58())).toBe(serverBefore + usd(5));
+    // The program is updated; this request still answers from where its money is.
+    chain.featureCheck = undefined;
+    await service.declineBounty(streamer(), old.id);
+    expect(await service.balanceOf(sam)).toBe(usd(25));
+    expect(await ledger.ledger().balanceOf(chain.server.publicKey.toBase58())).toBe(serverBefore);
+  }, 120_000);
 
   it("signs through Privy for a wallet Privy holds", async () => {
     // A stand-in for Privy's wallet API: it holds the keys and signs what it is sent.

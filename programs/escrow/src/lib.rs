@@ -9,6 +9,13 @@
 //! A challenge can also name shares for a collab guest or a cause, fixed
 //! before anyone pledges. The program pays those shares itself, straight
 //! from the vault, so no one has to be trusted to pass them on.
+//!
+//! Fan requests follow a different rule: the money is for taking the idea
+//! on, so it pays when the attempt starts, whatever the result. Each request
+//! has its own vault. Once the streamer takes it on, it is tied to the
+//! challenge they opened for it and can only be paid once that challenge is
+//! locked. A pass, or no answer by `expires_at`, returns every backer's money,
+//! and after `expires_at` anyone can trigger those returns.
 
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
@@ -26,6 +33,8 @@ pub const MAX_UPFRONT_PCT: u8 = 50;
 pub const MAX_SHARES: usize = 4;
 /** Shares can add up to this much at most, so the host always keeps some. */
 pub const MAX_SHARES_PCT: u16 = 90;
+/// A request can wait at most this long for the streamer's answer.
+pub const MAX_REQUEST_SECS: i64 = 7 * 24 * 60 * 60;
 
 #[program]
 pub mod escrow {
@@ -327,6 +336,220 @@ pub mod escrow {
         });
         Ok(())
     }
+
+    // --- Fan requests ------------------------------------------------------
+
+    /// Opens a fan request for a streamer and its vault. Anyone can open
+    /// one (the fan who posts it, through the app); it moves no money.
+    pub fn create_request(ctx: Context<CreateRequest>, id: u64, expires_at: i64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        require!(
+            expires_at > now && expires_at - now <= MAX_REQUEST_SECS,
+            EscrowError::BadRequestWindow
+        );
+        let request = &mut ctx.accounts.request;
+        request.streamer = ctx.accounts.streamer.key();
+        request.verifier = ctx.accounts.verifier.key();
+        request.mint = ctx.accounts.mint.key();
+        request.id = id;
+        request.expires_at = expires_at;
+        request.total = 0;
+        request.status = RequestStatus::Open;
+        request.challenge = Pubkey::default();
+        request.bump = ctx.bumps.request;
+        request.vault_bump = ctx.bumps.vault;
+        emit!(RequestCreated {
+            request: request.key(),
+            streamer: request.streamer,
+            id,
+            expires_at,
+        });
+        Ok(())
+    }
+
+    /// Moves `amount` from a fan into the request's vault while the
+    /// streamer has not answered yet.
+    pub fn back_request(ctx: Context<BackRequest>, amount: u64) -> Result<()> {
+        require!(amount > 0, EscrowError::ZeroAmount);
+        let now = Clock::get()?.unix_timestamp;
+        let request = &mut ctx.accounts.request;
+        require!(request.status == RequestStatus::Open, EscrowError::RequestClosed);
+        require!(now < request.expires_at, EscrowError::RequestExpired);
+
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                Transfer {
+                    from: ctx.accounts.fan_token.to_account_info(),
+                    to: ctx.accounts.vault.to_account_info(),
+                    authority: ctx.accounts.fan.to_account_info(),
+                },
+            ),
+            amount,
+        )?;
+
+        let backer = &mut ctx.accounts.backer;
+        backer.request = request.key();
+        backer.fan = ctx.accounts.fan.key();
+        backer.amount = backer.amount.checked_add(amount).ok_or(EscrowError::Overflow)?;
+        backer.refunded = false;
+        backer.bump = ctx.bumps.backer;
+        request.total = request.total.checked_add(amount).ok_or(EscrowError::Overflow)?;
+
+        emit!(RequestBacked {
+            request: request.key(),
+            fan: backer.fan,
+            amount,
+            total: request.total,
+        });
+        Ok(())
+    }
+
+    /// The streamer takes the request on: it is tied to the challenge they
+    /// opened for it, still taking pledges, and now waits until that
+    /// challenge's `settle_by` for the attempt to start.
+    pub fn accept_request(ctx: Context<AcceptRequest>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let authority = ctx.accounts.authority.key();
+        let challenge = &ctx.accounts.challenge;
+        let request = &mut ctx.accounts.request;
+        require!(
+            authority == request.streamer || authority == request.verifier,
+            EscrowError::Unauthorized
+        );
+        require!(request.status == RequestStatus::Open, EscrowError::RequestClosed);
+        require!(now <= request.expires_at, EscrowError::RequestExpired);
+        require_keys_eq!(challenge.streamer, request.streamer, EscrowError::WrongChallenge);
+        require_keys_eq!(challenge.mint, request.mint, EscrowError::WrongChallenge);
+        require!(challenge.status == Status::Open, EscrowError::WrongChallenge);
+
+        request.status = RequestStatus::Accepted;
+        request.challenge = challenge.key();
+        request.expires_at = challenge.settle_by;
+        emit!(RequestAccepted {
+            request: request.key(),
+            challenge: challenge.key(),
+            expires_at: request.expires_at,
+        });
+        Ok(())
+    }
+
+    /// Pays the whole request to the streamer once the attempt has started
+    /// (its challenge is locked, or already paid out).
+    pub fn pay_request(ctx: Context<PayRequest>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let authority = ctx.accounts.authority.key();
+        let request = &ctx.accounts.request;
+        require!(
+            authority == request.streamer || authority == request.verifier,
+            EscrowError::Unauthorized
+        );
+        require!(request.status == RequestStatus::Accepted, EscrowError::RequestClosed);
+        require!(now <= request.expires_at, EscrowError::RequestExpired);
+        let started = ctx.accounts.challenge.status;
+        require!(
+            started == Status::Locked || started == Status::Paid,
+            EscrowError::NotStarted
+        );
+
+        let amount = ctx.accounts.vault.amount;
+        let id_bytes = request.id.to_le_bytes();
+        let seeds: &[&[u8]] = &[
+            b"request",
+            request.streamer.as_ref(),
+            &id_bytes,
+            &[request.bump],
+        ];
+        if amount > 0 {
+            token::transfer(
+                CpiContext::new_with_signer(
+                    ctx.accounts.token_program.to_account_info(),
+                    Transfer {
+                        from: ctx.accounts.vault.to_account_info(),
+                        to: ctx.accounts.streamer_token.to_account_info(),
+                        authority: ctx.accounts.request.to_account_info(),
+                    },
+                    &[seeds],
+                ),
+                amount,
+            )?;
+        }
+
+        let request = &mut ctx.accounts.request;
+        request.status = RequestStatus::Paid;
+        emit!(RequestPaid {
+            request: request.key(),
+            challenge: request.challenge,
+            amount,
+        });
+        Ok(())
+    }
+
+    /// The streamer passes, or a taken-on request is never started: every
+    /// backer's money becomes returnable. It can never pay the streamer.
+    pub fn return_request(ctx: Context<ReturnRequest>) -> Result<()> {
+        let authority = ctx.accounts.authority.key();
+        let request = &mut ctx.accounts.request;
+        require!(
+            authority == request.streamer || authority == request.verifier,
+            EscrowError::Unauthorized
+        );
+        require!(
+            request.status == RequestStatus::Open || request.status == RequestStatus::Accepted,
+            EscrowError::RequestClosed
+        );
+        request.status = RequestStatus::Returned;
+        emit!(RequestReturned {
+            request: request.key(),
+            total: request.total,
+        });
+        Ok(())
+    }
+
+    /// Returns one backer's money. Anyone can call this once the request
+    /// was returned, or once `expires_at` has passed without it being paid.
+    pub fn refund_backing(ctx: Context<RefundBacking>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let request = &ctx.accounts.request;
+        let timed_out = request.status != RequestStatus::Paid && now > request.expires_at;
+        require!(
+            request.status == RequestStatus::Returned || timed_out,
+            EscrowError::NotRefundable
+        );
+        let backer = &ctx.accounts.backer;
+        require!(!backer.refunded, EscrowError::AlreadyRefunded);
+        require!(backer.amount > 0, EscrowError::ZeroAmount);
+        let amount = backer.amount;
+
+        let id_bytes = request.id.to_le_bytes();
+        let seeds: &[&[u8]] = &[
+            b"request",
+            request.streamer.as_ref(),
+            &id_bytes,
+            &[request.bump],
+        ];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                Transfer {
+                    from: ctx.accounts.vault.to_account_info(),
+                    to: ctx.accounts.fan_token.to_account_info(),
+                    authority: ctx.accounts.request.to_account_info(),
+                },
+                &[seeds],
+            ),
+            amount,
+        )?;
+
+        let backer = &mut ctx.accounts.backer;
+        backer.refunded = true;
+        emit!(BackingRefunded {
+            request: ctx.accounts.request.key(),
+            fan: backer.fan,
+            amount,
+        });
+        Ok(())
+    }
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
@@ -448,6 +671,48 @@ pub struct Challenge {
 #[derive(InitSpace)]
 pub struct Pledge {
     pub challenge: Pubkey,
+    pub fan: Pubkey,
+    pub amount: u64,
+    pub refunded: bool,
+    pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, InitSpace, Debug)]
+pub enum RequestStatus {
+    /// Taking backers; waiting for the streamer's answer.
+    Open,
+    /// Taken on; tied to a challenge and paid when its attempt starts.
+    Accepted,
+    /// The attempt started; the money went to the streamer.
+    Paid,
+    /// Passed on or never started; every backer can be refunded.
+    Returned,
+}
+
+/// A fan request: money for an idea, paid when the streamer starts it.
+#[account]
+#[derive(InitSpace)]
+pub struct Request {
+    pub streamer: Pubkey,
+    /// May pay or return it, like the streamer.
+    pub verifier: Pubkey,
+    pub mint: Pubkey,
+    pub id: u64,
+    /// After this, with no payment, anyone can refund the backers.
+    pub expires_at: i64,
+    pub total: u64,
+    pub status: RequestStatus,
+    /// The challenge it was taken on as; the default key until then.
+    pub challenge: Pubkey,
+    pub bump: u8,
+    pub vault_bump: u8,
+}
+
+/// One fan's money on a request.
+#[account]
+#[derive(InitSpace)]
+pub struct Backer {
+    pub request: Pubkey,
     pub fan: Pubkey,
     pub amount: u64,
     pub refunded: bool,
@@ -586,6 +851,111 @@ pub struct Refund<'info> {
     pub token_program: Program<'info, Token>,
 }
 
+#[derive(Accounts)]
+#[instruction(id: u64)]
+pub struct CreateRequest<'info> {
+    /// Pays rent, so neither the fan nor the streamer needs SOL.
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    /// CHECK: Only stored. The request can only ever pay this key's token account.
+    pub streamer: UncheckedAccount<'info>,
+    /// CHECK: Only stored. This key may pay or return the request.
+    pub verifier: UncheckedAccount<'info>,
+    pub mint: Account<'info, Mint>,
+    #[account(
+        init,
+        payer = payer,
+        space = 8 + Request::INIT_SPACE,
+        seeds = [b"request", streamer.key().as_ref(), &id.to_le_bytes()],
+        bump
+    )]
+    pub request: Account<'info, Request>,
+    #[account(
+        init,
+        payer = payer,
+        seeds = [b"request_vault", request.key().as_ref()],
+        bump,
+        token::mint = mint,
+        token::authority = request
+    )]
+    pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct BackRequest<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub fan: Signer<'info>,
+    #[account(mut)]
+    pub request: Account<'info, Request>,
+    #[account(
+        init_if_needed,
+        payer = payer,
+        space = 8 + Backer::INIT_SPACE,
+        seeds = [b"backer", request.key().as_ref(), fan.key().as_ref()],
+        bump
+    )]
+    pub backer: Account<'info, Backer>,
+    #[account(mut, token::mint = request.mint, token::authority = fan)]
+    pub fan_token: Account<'info, TokenAccount>,
+    #[account(mut, seeds = [b"request_vault", request.key().as_ref()], bump = request.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct AcceptRequest<'info> {
+    pub authority: Signer<'info>,
+    #[account(mut)]
+    pub request: Account<'info, Request>,
+    pub challenge: Account<'info, Challenge>,
+}
+
+#[derive(Accounts)]
+pub struct PayRequest<'info> {
+    pub authority: Signer<'info>,
+    #[account(mut)]
+    pub request: Account<'info, Request>,
+    #[account(mut, seeds = [b"request_vault", request.key().as_ref()], bump = request.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    /// The challenge the request was taken on as; it must have started.
+    #[account(address = request.challenge @ EscrowError::WrongChallenge)]
+    pub challenge: Account<'info, Challenge>,
+    /// The streamer's own token account; the request can go nowhere else.
+    #[account(mut, token::mint = request.mint, token::authority = request.streamer)]
+    pub streamer_token: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct ReturnRequest<'info> {
+    pub authority: Signer<'info>,
+    #[account(mut)]
+    pub request: Account<'info, Request>,
+}
+
+/// No signer is required: returns are a public crank.
+#[derive(Accounts)]
+pub struct RefundBacking<'info> {
+    pub request: Account<'info, Request>,
+    #[account(
+        mut,
+        seeds = [b"backer", request.key().as_ref(), backer.fan.as_ref()],
+        bump = backer.bump,
+        has_one = request
+    )]
+    pub backer: Account<'info, Backer>,
+    /// The fan's own token account; a return can go nowhere else.
+    #[account(mut, token::mint = request.mint, token::authority = backer.fan)]
+    pub fan_token: Account<'info, TokenAccount>,
+    #[account(mut, seeds = [b"request_vault", request.key().as_ref()], bump = request.vault_bump)]
+    pub vault: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
 #[event]
 pub struct ChallengeCreated {
     pub challenge: Pubkey,
@@ -645,6 +1015,49 @@ pub struct Refunded {
     pub amount: u64,
 }
 
+#[event]
+pub struct RequestCreated {
+    pub request: Pubkey,
+    pub streamer: Pubkey,
+    pub id: u64,
+    pub expires_at: i64,
+}
+
+#[event]
+pub struct RequestBacked {
+    pub request: Pubkey,
+    pub fan: Pubkey,
+    pub amount: u64,
+    pub total: u64,
+}
+
+#[event]
+pub struct RequestAccepted {
+    pub request: Pubkey,
+    pub challenge: Pubkey,
+    pub expires_at: i64,
+}
+
+#[event]
+pub struct RequestPaid {
+    pub request: Pubkey,
+    pub challenge: Pubkey,
+    pub amount: u64,
+}
+
+#[event]
+pub struct RequestReturned {
+    pub request: Pubkey,
+    pub total: u64,
+}
+
+#[event]
+pub struct BackingRefunded {
+    pub request: Pubkey,
+    pub fan: Pubkey,
+    pub amount: u64,
+}
+
 #[error_code]
 pub enum EscrowError {
     #[msg("The deadline must be in the future")]
@@ -683,4 +1096,14 @@ pub enum EscrowError {
     MissingShareAccount,
     #[msg("A share's token account belongs to someone else or holds another token")]
     WrongShareAccount,
+    #[msg("A request can stay open for up to 7 days")]
+    BadRequestWindow,
+    #[msg("This request has already been answered")]
+    RequestClosed,
+    #[msg("This request has expired")]
+    RequestExpired,
+    #[msg("That is not this request's challenge, or it is no longer open")]
+    WrongChallenge,
+    #[msg("The attempt has not started yet")]
+    NotStarted,
 }

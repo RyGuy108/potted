@@ -123,6 +123,13 @@ export interface Bounty {
   status: "open" | "accepted" | "declined" | "expired";
   challengeId?: string;
   closedAt?: number;
+  /**
+   * On Solana, "<request account>:<climber wallet>" when the escrow program
+   * holds this request's money. Without it the money is held another way
+   * (the simulation, or the server's token account for a request opened
+   * before the program held requests).
+   */
+  ledgerRef?: string;
 }
 
 /** One planter's money on a bounty. */
