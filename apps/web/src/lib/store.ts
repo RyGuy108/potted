@@ -5,6 +5,7 @@ import type { ChainEvent } from "@potted/chain";
 import type { ScoutInput, Scouting } from "@potted/coordinator";
 import type { Challenge, Pledge } from "@potted/core";
 import { demoAccountsOn } from "./demo-mode";
+import { flushPostgres, loadFromPostgres, postgresConfigured, schedulePostgresSync, syncToPostgres } from "./postgres";
 import { flushSupabase, loadFromSupabase, scheduleSync, supabaseConfigured, syncToSupabase } from "./supabase";
 import type { VoiceKey } from "./voices";
 
@@ -446,25 +447,40 @@ function upgrade(state: Db): Db {
 }
 
 /**
- * With Supabase set up, loads the state from it before the first request
- * (instrumentation.ts calls this when the server starts). On the first run,
- * Supabase is empty and gets everything the local file holds.
+ * With a database set up (Supabase, or any Postgres through DATABASE_URL),
+ * loads the state from it before the first request (instrumentation.ts calls
+ * this when the server starts). On the first run the database is empty and
+ * gets everything the local file holds.
  */
-export async function hydrate(): Promise<"supabase" | "pushed" | "file"> {
-  if (!supabaseConfigured() || cache.__pottedHydrated) return "file";
-  cache.__pottedHydrated = true;
-  const loaded = await loadFromSupabase();
-  if (loaded) {
-    cache.__pottedDb = upgrade(loaded);
-    return "supabase";
+export async function hydrate(): Promise<"supabase" | "postgres" | "pushed" | "file"> {
+  if (cache.__pottedHydrated) return "file";
+  if (supabaseConfigured()) {
+    cache.__pottedHydrated = true;
+    const loaded = await loadFromSupabase();
+    if (loaded) {
+      cache.__pottedDb = upgrade(loaded);
+      return "supabase";
+    }
+    await syncToSupabase(db());
+    return "pushed";
   }
-  await syncToSupabase(db());
-  return "pushed";
+  if (postgresConfigured()) {
+    cache.__pottedHydrated = true;
+    const loaded = await loadFromPostgres();
+    if (loaded) {
+      cache.__pottedDb = upgrade(loaded);
+      return "postgres";
+    }
+    await syncToPostgres(db());
+    return "pushed";
+  }
+  return "file";
 }
 
-/** Waits for writes to Supabase to finish. Scripts call this before exiting. */
+/** Waits for writes to the database to finish. Scripts call this before exiting. */
 export async function flush(): Promise<void> {
   await flushSupabase(db);
+  await flushPostgres(db);
 }
 
 export function db(): Db {
@@ -501,6 +517,7 @@ export function save(): void {
   fs.renameSync(tmp, file);
   (globalThis as { __pottedSavedAt?: number }).__pottedSavedAt = Date.now();
   scheduleSync(db);
+  schedulePostgresSync(db);
 }
 
 /** The folder the data file and wallet keys live in. */

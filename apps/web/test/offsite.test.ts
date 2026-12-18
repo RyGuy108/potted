@@ -169,7 +169,7 @@ describe("health", () => {
     upMs: 60 * 60_000,
     schedulerWanted: true,
     scheduler: { on: true, running: false, last: { at: now - 10_000, ms: 50, streamers: 2, errors: 0 }, lastError: null },
-    ops: { store: "file", lastSavedAt: now, lastBackup: "potted-x.json", lastBackupAt: now - 30 * 60_000, lastBackupError: null, otherServer: null },
+    ops: { store: "file", lastSavedAt: now, lastBackup: "potted-x.json", lastBackupAt: now - 30 * 60_000, lastBackupError: null, otherServer: null, databaseFailedAt: null },
     offsite: { on: true, problem: null, lastUploadAt: now - 60 * 60_000, lastFile: "potted/2026-12-14.pbak", lastBytes: 100, lastError: null, lastErrorAt: null, lastCheckedAt: null, lastCheckError: null },
   });
 

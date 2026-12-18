@@ -9,7 +9,7 @@ request shows one change. Merge from the top of the list down.
 | --- | --- | --- | --- |
 | 1 | `main` | Workspace, CI, architecture notes | Done |
 | 2 | `feat/core-verifier` | Challenge rules, and result checking for Lichess, Brawl Stars, Fortnite and clips | Done |
-| 3 | `feat/escrow-program` (off `main`) | Solana escrow program, including streamer `cancel` | Compiles; Anchor tests not yet run |
+| 3 | `feat/escrow-program` (off `main`) | Solana escrow program, including streamer `cancel` | Done; Anchor tests pass on a local validator (programs/escrow/README.md) |
 | 4 | `feat/web-app` | Fan pages, dashboard, overlay, simulated ledger | Done |
 | 5 | `feat/ui-refresh` | Navy glass design | Done |
 | 6 | `feat/streamer-controls` | Settings, fan suggestions, cancel and refund, run again | Done |
@@ -70,4 +70,4 @@ These seams are why the remaining branches stay small.
 | 16 | `anchor build`, `anchor keys sync`, `anchor test` and `anchor deploy` run locally; then `POTTED_PROGRAM_ID` and `VERIFIER_SECRET_KEY` |
 | 17 | A verified wallet address per cause, before real money is sent to one |
 | 19 | A Privy app id |
-| Hosting | `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (16h), so state persists on serverless hosts |
+| Hosting | `DATABASE_URL` for any Postgres, or `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (16h), so state persists off the volume |

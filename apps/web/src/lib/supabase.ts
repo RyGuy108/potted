@@ -70,8 +70,8 @@ export function rowsOf(state: Db): Record<Table, Row[]> {
   };
 }
 
-const TABLES = ["profiles", "challenges", "pledges", "clips", "app_state"] as const;
-type Table = (typeof TABLES)[number];
+export const TABLES = ["profiles", "challenges", "pledges", "clips", "app_state"] as const;
+export type Table = (typeof TABLES)[number];
 
 async function rest(deps: SupabaseDeps, pathAndQuery: string, init: RequestInit = {}): Promise<Response> {
   const base = deps.env.SUPABASE_URL!.replace(/\/+$/, "");

@@ -1,6 +1,6 @@
 /**
- * Runs once when the server starts, before any request. With Supabase set
- * up, the app's state is loaded from it here.
+ * Runs once when the server starts, before any request. With a database set
+ * up (Supabase or DATABASE_URL), the app's state is loaded from it here.
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
@@ -10,10 +10,11 @@ export async function register() {
   const { hydrate } = await import("./lib/store");
   try {
     const from = await hydrate();
-    if (from !== "file") console.log(from === "supabase" ? "[supabase] state loaded" : "[supabase] first run: pushed the local data");
+    if (from === "supabase" || from === "postgres") console.log(`[${from}] state loaded`);
+    else if (from === "pushed") console.log("[database] first run: pushed the local data");
   } catch (err) {
     // Serving from the local file beats not serving at all; say so loudly.
-    console.error("[supabase] could not load state, using the local file:", err instanceof Error ? err.message : err);
+    console.error("[database] could not load state, using the local file:", err instanceof Error ? err.message : err);
   }
   // One-time clean slates on the live server (backed up first).
   const { onRailwayProduction } = await import("./lib/demo-mode");
