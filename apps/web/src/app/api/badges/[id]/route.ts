@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       {
         name: "Potted Garden Badges",
         symbol: "POTTED",
-        description: "Badges planters earn by backing streamers' challenges on Potted. Soulbound: they cannot be sold or moved.",
+        description: "Badges planters earn by backing streamers' challenges on Potted, and a bean for each challenge they backed that was completed. Soulbound: they cannot be sold or moved.",
         image: `${base}/api/badges/first-bean/image`,
         external_url: `${base}/garden`,
       },

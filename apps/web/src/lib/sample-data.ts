@@ -762,6 +762,7 @@ export function removeSample(state: Db): number {
   if (state.notices) state.notices = state.notices.filter((n) => !sampleUsers.has(n.userId) && !sampleChallenges.has(n.href.replace("/c/", "")));
   if (state.redemptions) state.redemptions = state.redemptions.filter((r) => !isSampleId(r.id) && !sampleUsers.has(r.userId) && !sampleUsers.has(r.streamerId));
   if (state.gifts) state.gifts = state.gifts.filter((g) => !isSampleId(g.id) && !sampleUsers.has(g.fanId) && !sampleUsers.has(g.streamerId));
+  if (state.beans) state.beans = state.beans.filter((b) => !sampleUsers.has(b.userId) && !sampleChallenges.has(b.challengeId));
   const sampleBounties = new Set((state.bounties ?? []).filter((b) => sampleUsers.has(b.creatorId) || sampleUsers.has(b.streamerId) || (b.challengeId && sampleChallenges.has(b.challengeId))).map((b) => b.id));
   state.bounties = (state.bounties ?? []).filter((b) => !sampleBounties.has(b.id));
   state.backings = (state.backings ?? []).filter((k) => !sampleBounties.has(k.bountyId) && !sampleUsers.has(k.userId));

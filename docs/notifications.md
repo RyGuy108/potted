@@ -9,7 +9,7 @@ toast. The bell checks every 20 seconds while the tab is visible.
 
 | Who | Hears about |
 |---|---|
-| Planters | A followed climber opening a challenge or going live on Twitch; challenges they backed reaching the goal, starting, posting a clip, completing (with their share), missing or being cancelled (with what came back); rewards fulfilled or refunded; new badges and level-ups |
+| Planters | A followed climber opening a challenge or going live on Twitch; challenges they backed reaching the goal, starting, posting a clip, completing (with their share, and that a bean is in their garden), missing or being cancelled (with what came back); rewards fulfilled or refunded; new badges and level-ups |
 | Climbers | New followers, pledges, pot milestones, up-front payouts, disputes on their clips, completions and misses, ideas, collab invites and answers, channel point redemptions, milestones (first completion, $50/$250/$1,000 earned, 10/25 planters, $25 raised for a cause) |
 | Keepers | Every clip waiting for a ruling |
 

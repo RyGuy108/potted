@@ -24,6 +24,8 @@ actor before mutations and coordinates the store, ledger, and verifier. Planter
 levels and badges are read-only calculations in `planter-stats.ts`: they are
 derived from pledges, challenges, and suggestions, then exposed through the
 existing service interface. A badge's on-chain mint is a separate operation.
+Beans (`beans.ts`) are stored: one per planter when a challenge is completed,
+with a backfill for older completions; their on-chain mint is also separate.
 
 ## Trust boundary
 

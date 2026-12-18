@@ -63,6 +63,11 @@ export function utcStamp(at: number): string {
   return `${d} UTC`;
 }
 
+/** The day in UTC, as "Dec 13, 2026", so the server's time zone can't shift it. */
+export function utcDay(at: number): string {
+  return new Date(at).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+}
+
 export function clock(ms: number): string {
   return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
