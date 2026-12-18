@@ -113,3 +113,59 @@ describe("up-front share", () => {
     }
   });
 });
+
+describe("stretch goals", () => {
+  it("must climb above the base goal, one after another, up to three", async () => {
+    const { stretchTiersError } = await import("../src/challenge");
+    const tier = (usd: number, text = "Win two games") => ({ goalMicro: toMicro(usd), text });
+    expect(stretchTiersError(toMicro(50), [])).toBeNull();
+    expect(stretchTiersError(toMicro(50), [tier(100), tier(150, "Win three games")])).toBeNull();
+    expect(stretchTiersError(toMicro(50), [tier(50)])).toMatch("bigger pot");
+    expect(stretchTiersError(toMicro(50), [tier(150), tier(100)])).toMatch("bigger pot");
+    expect(stretchTiersError(0, [tier(100)])).toMatch("open pot");
+    expect(stretchTiersError(toMicro(50), [tier(60), tier(70), tier(80), tier(90)])).toMatch("Up to 3");
+    expect(stretchTiersError(toMicro(50), [tier(100, "no")])).toMatch("3 to 80");
+  });
+
+  it("counts the stretch goal reached only when the pot got there by the start and its clip was not flagged", async () => {
+    const { STRETCH_REVIEW_MS, stretchState, tierReached, tiersUnlocked } = await import("../src/challenge");
+    const tiers = [
+      { goalMicro: toMicro(100), text: "Win two games" },
+      { goalMicro: toMicro(150), text: "Win three games" },
+    ];
+    expect(tiersUnlocked(tiers, toMicro(99))).toBe(0);
+    expect(tiersUnlocked(tiers, toMicro(100))).toBe(1);
+    expect(tiersUnlocked(tiers, toMicro(400))).toBe(2);
+    expect(tiersUnlocked(undefined, toMicro(400))).toBe(0);
+
+    const now = 1_000_000_000;
+    const proof = (tier: number, flaggedBy: string[] = []) => ({ tier, clipUrl: "https://clips.example.com/x", postedAt: now, flaggedBy });
+    // A missed or unsettled challenge reached nothing; a paid one at least the base.
+    expect(tierReached({ status: "failed", tiersAtStart: 2, stretchProof: proof(2) }, now + STRETCH_REVIEW_MS)).toBeNull();
+    expect(tierReached({ status: "locked", tiersAtStart: 2 }, now)).toBeNull();
+    expect(tierReached({ status: "paid", tiersAtStart: 1 }, now)).toBe(0);
+    // A clip counts after the review window, if no funder flagged it.
+    expect(stretchState({ stretchProof: proof(1) }, now + 1)).toBe("reviewing");
+    expect(tierReached({ status: "paid", tiersAtStart: 1, stretchProof: proof(1) }, now + 1)).toBe(0);
+    expect(tierReached({ status: "paid", tiersAtStart: 1, stretchProof: proof(1) }, now + STRETCH_REVIEW_MS)).toBe(1);
+    expect(stretchState({ stretchProof: proof(1, ["u1"]) }, now + STRETCH_REVIEW_MS)).toBe("flagged");
+    expect(tierReached({ status: "paid", tiersAtStart: 1, stretchProof: proof(1, ["u1"]) }, now + STRETCH_REVIEW_MS)).toBe(0);
+    // A stretch goal the pot had not reached by the start never counts, whatever the clip shows.
+    expect(tierReached({ status: "paid", tiersAtStart: 1, stretchProof: proof(2) }, now + STRETCH_REVIEW_MS)).toBe(0);
+  });
+
+  it("say the next stretch goal while open and the one attempted once started", async () => {
+    const { stretchNote } = await import("../src/challenge");
+    const tiers = [
+      { goalMicro: toMicro(50), text: "Win one" },
+      { goalMicro: toMicro(100), text: "Win two" },
+    ];
+    expect(stretchNote({ status: "open", totalMicro: toMicro(40), tiers })).toBe("Stretch at $50: Win one");
+    expect(stretchNote({ status: "open", totalMicro: toMicro(60), tiers })).toBe("Stretch at $100: Win two");
+    expect(stretchNote({ status: "open", totalMicro: toMicro(100), tiers })).toBe("Every stretch goal reached: Win two");
+    expect(stretchNote({ status: "locked", totalMicro: toMicro(60), tiers, tiersAtStart: 1 })).toBe("Going for stretch goal 1: Win one");
+    expect(stretchNote({ status: "locked", totalMicro: toMicro(40), tiers, tiersAtStart: 0 })).toBeNull();
+    expect(stretchNote({ status: "paid", totalMicro: toMicro(60), tiers, tiersAtStart: 1 })).toBeNull();
+    expect(stretchNote({ status: "open", totalMicro: 0 })).toBeNull();
+  });
+});

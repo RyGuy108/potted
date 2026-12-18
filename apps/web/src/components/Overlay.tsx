@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsd, growthOf } from "@potted/core";
+import { formatUsd, growthOf, stretchNote } from "@potted/core";
 import { useEffect, useRef, useState } from "react";
 import { StalkGauge } from "./PotTicket";
 import "./Overlay.css";
@@ -11,6 +11,10 @@ interface OverlayChallenge {
   status: string;
   totalMicro: number;
   goalMicro: number;
+  /** Stretch goals, lowest first. */
+  tiers?: { goalMicro: number; text: string }[];
+  /** How many the pot had reached when the attempt started. */
+  tiersAtStart?: number;
 }
 
 interface OverlayEvent {
@@ -266,6 +270,7 @@ export function Overlay({ handle, muted, qrSvg }: { handle: string; muted: boole
                   <strong className="amt">{formatUsd(c.totalMicro)}</strong>
                   {c.goalMicro > 0 ? ` of ${formatUsd(c.goalMicro)}` : " in the pot"}
                 </div>
+                {stretchNote(c) && <div className="overlay-stretch">{stretchNote(c)}</div>}
                 <div className="overlay-note">{c.status === "locked" ? "Attempt in progress" : "Pledge from the link in chat"}</div>
               </div>
             </div>

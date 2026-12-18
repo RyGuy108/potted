@@ -35,7 +35,7 @@ request shows one change. Merge from the top of the list down.
 | 17b | `feat/program-requests` | Request money held by the escrow program instead of the server's token account: a vault per request, paid in the lock transaction, returned on a pass or after expiry (anyone can trigger returns) | Done; program and app tested on a local validator, including an older program without request instructions. Needs a devnet redeploy |
 | 18 | `feat/solana-pay` | Pledge from a QR code or a link (Solana Pay, Blinks) | After 16 |
 | 19 | `feat/embedded-wallets` | Superseded by 16h (Privy wallets made and signed for on the server); a wallet the planter signs with in the browser is still open | Needs a Privy app id |
-| 20 | `feat/stretch-tiers` | Several pot sizes on one challenge, each unlocking more | After 16, touches the program |
+| 20 | `feat/stretch-tiers` | Stretch goals: up to three bigger pot sizes on one challenge, each adding a harder version or extra deliverable, set when the challenge opens | Done off-chain, no program change (money rules in [architecture.md](architecture.md#stretch-goals)) |
 | 21 | `feat/funder-beans` | A compressed NFT for funders of a completed challenge | After 16 |
 
 ## Where new code plugs in

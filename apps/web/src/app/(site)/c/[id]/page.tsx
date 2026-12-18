@@ -1,8 +1,8 @@
 import { type Brief, disputeBrief } from "@potted/coordinator";
-import { type Challenge, formatUsd, growthOf, isOpenPot, splitPot, toUsd } from "@potted/core";
+import { type Challenge, STRETCH_PROOF_WINDOW_MS, STRETCH_REVIEW_MS, formatUsd, growthOf, isOpenPot, splitPot, stretchState, toUsd } from "@potted/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { checkAction, disputeAction, ruleAction } from "@/app/actions";
+import { checkAction, disputeAction, flagStretchAction, ruleAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { StatusPill } from "@/components/ChallengeCard";
 import { StalkGauge } from "@/components/PotTicket";
@@ -21,6 +21,8 @@ import { actionUrl, solanaLedger } from "@/lib/blinks";
 import { unparked } from "@/lib/parked";
 import { publicBase } from "@/lib/url";
 import { Spot } from "@/components/Spot";
+import { StretchGoals, doneAtText } from "@/components/StretchGoals";
+import { StretchProofForm } from "@/components/StretchProofForm";
 
 function rulesFor(challenge: Challenge): string[] {
   const c = challenge.condition;
@@ -129,6 +131,12 @@ function Receipt({ challenge, hostName }: { challenge: Challenge; hostName: stri
               ))}
             </>
           )}
+          {doneAtText(challenge) && (
+            <div>
+              <dt>Done at</dt>
+              <dd>{doneAtText(challenge)}</dd>
+            </div>
+          )}
           {evidence && (
             <>
               <div>
@@ -167,6 +175,7 @@ function Receipt({ challenge, hostName }: { challenge: Challenge; hostName: stri
             </dd>
           </div>
         </dl>
+        <StretchGoals challenge={challenge} />
         {onChain && (
           <p className="receipt-tech">
             <TechTag tech="solana">Settled by the escrow program on Solana</TechTag>
@@ -276,6 +285,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
                     <dd>{challenge.upfrontPct ? `The ${100 - challenge.upfrontPct}% not paid up front comes back` : "Every planter gets their money back"}</dd>
                   </div>
                 </dl>
+                <StretchGoals challenge={challenge} />
               </div>
               {((open && (canBack || !user)) || (live && owner)) && (
                 <div className="ticket-stub">
@@ -366,6 +376,10 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
             </section>
           )}
 
+          {challenge.status === "paid" && (challenge.tiersAtStart ?? 0) > 0 && (
+            <StretchClip challenge={challenge} owner={owner} funder={mine > 0} userId={user?.id} />
+          )}
+
           <section className="pot-section" aria-labelledby="rules-title">
             <h2 id="rules-title" className="with-spot">
               <Spot name="lens" size={52} />
@@ -376,6 +390,13 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
               {rulesFor(challenge).map((rule) => (
                 <li key={rule}>{rule}</li>
               ))}
+              {(challenge.tiers ?? []).length > 0 && (
+                <li>
+                  The pot&apos;s size when the attempt starts sets the stretch goal attempted. After a completed result the climber can post one clip of a
+                  stretch goal; funders have {Math.round(STRETCH_REVIEW_MS / 60_000)} minutes to flag it, and a flagged clip does not count. No money moves on a
+                  stretch goal.
+                </li>
+              )}
               <li>
                 If no result arrives by {clock(challenge.settleBy)},{" "}
                 {challenge.upfrontPct ? `the ${100 - challenge.upfrontPct}% not paid up front is` : "every pledge is"} refunded automatically.
@@ -440,6 +461,41 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
 
       {open && !user && <SignInPanel title="Sign up to back this pot" />}
     </>
+  );
+}
+
+/** The clip of a stretch goal after a completed result: posted by the climber, open to funders' flags for a short while. */
+function StretchClip({ challenge, owner, funder, userId }: { challenge: Challenge; owner: boolean; funder: boolean; userId?: string }) {
+  const proof = challenge.stretchProof;
+  const tiers = (challenge.tiers ?? []).slice(0, challenge.tiersAtStart ?? 0);
+  const state = stretchState(challenge, Date.now());
+  if (!proof && (!owner || Date.now() - (challenge.settledAt ?? 0) > STRETCH_PROOF_WINDOW_MS)) return null;
+  return (
+    <section className="pot-section" aria-labelledby="stretch-title">
+      <h2 id="stretch-title">Stretch goal clip</h2>
+      {proof ? (
+        <div className="claim">
+          <p>
+            <a href={proof.clipUrl} target="_blank" rel="noreferrer">
+              Watch the clip for stretch goal {proof.tier}
+            </a>
+            {state === "reviewing" && " · funders can flag it for a few minutes"}
+            {state === "flagged" && " · flagged by a funder, so it does not count"}
+            {state === "verified" && " · counted"}
+          </p>
+          {state === "reviewing" && funder && userId && !proof.flaggedBy.includes(userId) && (
+            <ActionButton action={flagStretchAction.bind(null, challenge.id)} variant="danger">
+              Flag this clip
+            </ActionButton>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="muted">The pot reached {tiers.length === 1 ? "a stretch goal" : `${tiers.length} stretch goals`} before you started. Post one clip of the highest you did. The payout does not change.</p>
+          <StretchProofForm challengeId={challenge.id} tiers={tiers.map((t) => t.text)} />
+        </>
+      )}
+    </section>
   );
 }
 
