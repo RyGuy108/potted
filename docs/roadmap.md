@@ -32,10 +32,10 @@ request shows one change. Merge from the top of the list down.
 | 16h | `feat/architecture-complete` | Twitch stream checker, Grok-written recaps from on-chain activity, email sign-in, Privy wallets, Supabase storage, campaigns, payouts, approval queue, accepted challenge types | Done; Privy tested against a stand-in on a local validator, Supabase against a stand-in REST API |
 | 16i | `feat/carousel-leaderboard` | Browse carousels, leaderboard page, top planters strip, home page rewritten around fans and streamers, funded requests (paid at the start) vs backing (paid only on completion) vs tips | Done; requests tested on a local validator |
 | 17 | `feat/program-splits` | Guest and cause shares paid by the escrow program itself (today the host's custodial wallet sends them after payout) | Touches the program |
-| 17b | `feat/program-bounties` | Request money held by the escrow program instead of the server's token account | Requests work on Solana since `feat/requests`, held by the server until the climber answers |
+| 17b | `feat/program-requests` | Request money held by the escrow program instead of the server's token account: a vault per request, paid in the lock transaction, returned on a pass or after expiry (anyone can trigger returns) | Done; program and app tested on a local validator, including an older program without request instructions. Needs a devnet redeploy |
 | 18 | `feat/solana-pay` | Pledge from a QR code or a link (Solana Pay, Blinks) | After 16 |
 | 19 | `feat/embedded-wallets` | Superseded by 16h (Privy wallets made and signed for on the server); a wallet the planter signs with in the browser is still open | Needs a Privy app id |
-| 20 | `feat/stretch-tiers` | Several pot sizes on one challenge, each unlocking more | After 16, touches the program |
+| 20 | `feat/stretch-tiers` | Stretch goals: up to three bigger pot sizes on one challenge, each adding a harder version or extra deliverable, set when the challenge opens | Done off-chain, no program change (money rules in [architecture.md](architecture.md#stretch-goals)) |
 | 21 | `feat/funder-beans` | A bean for every planter of a completed challenge (the challenge, climber, day and what they put in), in the garden, on public profiles and on the challenge's page, with a backfill for earlier completions; on Solana also a compressed NFT in the badge collection | Done off-chain; the compressed-NFT mint is parked with `badges` and untested on devnet |
 
 ## Where new code plugs in

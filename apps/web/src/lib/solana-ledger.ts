@@ -19,7 +19,7 @@ import { decodeLogs } from "@potted/chain";
 import baseIdl from "./escrow-idl.json";
 import legacyIdl from "./escrow-idl-legacy.json";
 import type { Escrow } from "./escrow-types";
-import type { Ledger, Payout } from "./ledger";
+import type { Ledger, Payout, RequestHold } from "./ledger";
 import { privySign, privyWalletId } from "./privy";
 import { type StatusConnection, confirmSignature } from "./solana-confirm";
 
@@ -106,7 +106,9 @@ export class SolanaLedger implements Ledger {
   readonly mint: PublicKey;
   readonly program: Program<Escrow>;
   private readonly legacy: Program<Escrow>;
-  private splitsCheck?: { at: number; result: Promise<boolean> };
+  private featureCheck?: { at: number; result: Promise<{ splits: boolean; requests: boolean }> };
+  /** Request ids paid in a lock transaction, with that transaction's signature. */
+  private paidRequests = new Map<string, string>();
   private keys = new Map<string, Keypair>();
   private keyFile: string;
 
@@ -131,28 +133,45 @@ export class SolanaLedger implements Ledger {
    * talks to whichever version is there. Checked again every few minutes, so
    * redeploying needs no restart.
    */
-  supportsSplits(): Promise<boolean> {
-    if (!this.splitsCheck || Date.now() - this.splitsCheck.at > 5 * 60_000) {
-      this.splitsCheck = { at: Date.now(), result: this.readProgramForSplits() };
-    }
-    return this.splitsCheck.result;
+  async supportsSplits(): Promise<boolean> {
+    return (await this.features()).splits;
   }
 
-  private async readProgramForSplits(): Promise<boolean> {
+  /**
+   * Whether the deployed program holds fan requests itself (has
+   * `create_request`). Without it, request money is held in the server's
+   * token account as before. Read from the binary like `supportsSplits`.
+   */
+  async supportsRequests(): Promise<boolean> {
+    return (await this.features()).requests;
+  }
+
+  private features(): Promise<{ splits: boolean; requests: boolean }> {
+    if (!this.featureCheck || Date.now() - this.featureCheck.at > 5 * 60_000) {
+      this.featureCheck = { at: Date.now(), result: this.readProgramFeatures() };
+    }
+    return this.featureCheck.result;
+  }
+
+  private async readProgramFeatures(): Promise<{ splits: boolean; requests: boolean }> {
+    const all = { splits: true, requests: true };
     try {
       const account = await this.connection.getAccountInfo(this.program.programId, "confirmed");
-      if (!account) return true;
+      if (!account) return all;
       const UPGRADEABLE = "BPFLoaderUpgradeab1e11111111111111111111111";
       let binary: Buffer = account.data;
       if (account.owner.toBase58() === UPGRADEABLE) {
         // An upgradeable program's account points at the account holding its code.
         const data = await this.connection.getAccountInfo(new PublicKey(account.data.subarray(4, 36)), "confirmed");
-        if (!data) return true;
+        if (!data) return all;
         binary = data.data;
       }
-      return binary.includes(Buffer.from("Instruction: SetSplits"));
+      return {
+        splits: binary.includes(Buffer.from("Instruction: SetSplits")),
+        requests: binary.includes(Buffer.from("Instruction: CreateRequest")),
+      };
     } catch {
-      return true;
+      return all;
     }
   }
 
@@ -275,7 +294,7 @@ export class SolanaLedger implements Ledger {
     }
   }
 
-  async createChallenge(challenge: Challenge, streamerWallet: string, shareWallets: string[] = []) {
+  async createChallenge(challenge: Challenge, streamerWallet: string, shareWallets: string[] = [], request?: RequestHold) {
     const { account, vault } = this.accountsFor(challenge, streamerWallet);
     const splits = challenge.splits ?? [];
     if (splits.length !== shareWallets.length) throw new Error("Every share needs a wallet");
@@ -306,6 +325,13 @@ export class SolanaLedger implements Ledger {
           .accountsPartial({ payer: this.server.publicKey, streamer: new PublicKey(streamerWallet), challenge: account, splits: this.splitsAddress(account) })
           .instruction(),
       );
+    }
+    // A request the program holds is tied to this challenge in the same
+    // transaction, so it can only be paid once this challenge has started.
+    if (request?.ledgerRef) {
+      const held = this.requestAccounts(request);
+      if (!held.streamer.equals(new PublicKey(streamerWallet))) throw new Error("This request was made for another wallet");
+      tx.add(await this.program.methods.acceptRequest().accountsPartial({ authority: this.server.publicKey, request: held.account, challenge: account }).instruction());
     }
     const sent = await this.sendAs(tx, [streamerWallet]);
     // "<challenge account>:<streamer wallet>", so later calls can rebuild the addresses.
@@ -379,8 +405,13 @@ export class SolanaLedger implements Ledger {
     return { wallet: String(event.fields.fan), amountMicro: Number(event.fields.amount), confirmedAt: tx.blockTime ? tx.blockTime * 1000 : Date.now() };
   }
 
-  /** The program pays the up-front share to the host; guest and cause shares follow from the host. */
-  async lock(challenge: Challenge, upfront: Payout[]): Promise<string> {
+  /**
+   * The program pays the up-front share (and each guest's and cause's part
+   * of it). A request the program holds for this challenge is paid to the
+   * climber in the same transaction, so it pays exactly when the attempt
+   * starts.
+   */
+  async lock(challenge: Challenge, upfront: Payout[], request?: RequestHold): Promise<string> {
     const { streamer, account, vault } = this.accountsFor(challenge);
     for (const p of upfront) new PublicKey(p.wallet);
     const streamerToken = await this.ensureTokenAccount(streamer.toBase58());
@@ -391,14 +422,17 @@ export class SolanaLedger implements Ledger {
       return tx;
     }
     const { splits, shareAccounts, onChain } = await this.shareAccounts(account);
-    const tx = await this.sendServer(
-      this.program.methods
-        .lock()
-        .accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken, splits })
-        .remainingAccounts(shareAccounts),
-    );
+    const tx = await this.program.methods
+      .lock()
+      .accountsPartial({ authority: this.server.publicKey, challenge: account, vault, streamerToken, splits })
+      .remainingAccounts(shareAccounts)
+      .transaction();
+    const pay = request?.ledgerRef ? await this.payRequestInstruction(request, account) : undefined;
+    if (pay) tx.add(pay);
+    const sent = await this.sendAs(tx, []);
+    if (pay && request) this.paidRequests.set(request.id, sent);
     if (!onChain) await this.sendShares(streamer, streamerToken, upfront);
-    return tx;
+    return sent;
   }
 
   /** Where a challenge's splits live: fixed by the challenge's address. */
@@ -491,21 +525,121 @@ export class SolanaLedger implements Ledger {
   }
 
   // --- Fan requests ------------------------------------------------------
-  // The escrow program holds completion pledges. Request money has a
-  // different rule (paid when the attempt starts, whatever the result), so
-  // it is held in the server's own token account until the climber answers,
-  // then sent on or back as ordinary USDC transfers, each with a receipt.
+  // Request money has its own rule: it pays when the attempt starts,
+  // whatever the result. The escrow program holds it in a vault per request
+  // (`create_request`, `back_request`), ties it to the challenge the climber
+  // opens for it (`accept_request`), pays it in the lock transaction
+  // (`pay_request`), and returns each backer's money on a pass or once it
+  // expires (`return_request`, `refund_backing`; after expiry anyone can).
+  // A request opened while the deployed program lacked these instructions
+  // has no ledgerRef, and its money stays in the server's token account,
+  // sent on or back as ordinary USDC transfers, each with a receipt.
 
-  async holdBacking(_bountyId: string, fanWallet: string, amountMicro: number): Promise<string> {
-    return this.transfer(fanWallet, this.server.publicKey.toBase58(), amountMicro);
+  /** Where a request's money will be held: the program's vault when the deployed program has requests. */
+  async openRequest(request: RequestHold, streamerWallet: string): Promise<string | undefined> {
+    if (!(await this.supportsRequests())) return undefined;
+    const streamer = new PublicKey(streamerWallet);
+    return `${this.requestAddress(streamer, request.id).toBase58()}:${streamer.toBase58()}`;
   }
 
-  async returnBacking(_bountyId: string, fanWallet: string, amountMicro: number): Promise<string> {
-    return this.fromServer(fanWallet, amountMicro);
+  requestAddress(streamer: PublicKey, requestId: string): PublicKey {
+    return PublicKey.findProgramAddressSync([Buffer.from("request"), streamer.toBuffer(), chainId(requestId).toArrayLike(Buffer, "le", 8)], this.program.programId)[0];
   }
 
-  async payBacking(_bountyId: string, climberWallet: string, amountMicro: number): Promise<string> {
-    return this.fromServer(climberWallet, amountMicro);
+  /** The request's accounts, rebuilt from its ledgerRef and checked against it. */
+  private requestAccounts(request: RequestHold) {
+    const [address, streamerWallet] = (request.ledgerRef ?? "").split(":");
+    const streamer = new PublicKey(streamerWallet ?? "");
+    const account = this.requestAddress(streamer, request.id);
+    if (account.toBase58() !== address) throw new Error("This request's ledger record does not match its id");
+    const [vault] = PublicKey.findProgramAddressSync([Buffer.from("request_vault"), account.toBuffer()], this.program.programId);
+    return { streamer, account, vault };
+  }
+
+  private backerAddress(account: PublicKey, fan: PublicKey): PublicKey {
+    return PublicKey.findProgramAddressSync([Buffer.from("backer"), account.toBuffer(), fan.toBuffer()], this.program.programId)[0];
+  }
+
+  async holdBacking(request: RequestHold, fanWallet: string, amountMicro: number): Promise<string> {
+    if (!request.ledgerRef) return this.transfer(fanWallet, this.server.publicKey.toBase58(), amountMicro);
+    const { streamer, account, vault } = this.requestAccounts(request);
+    const fan = new PublicKey(fanWallet);
+    const tx = new Transaction();
+    const existing = await this.program.account.request.fetchNullable(account);
+    if (!existing) {
+      // The first backer opens the request in the same transaction, so a failed backing leaves nothing behind.
+      tx.add(
+        await this.program.methods
+          .createRequest(chainId(request.id), seconds(request.expiresAt))
+          .accountsPartial({ payer: this.server.publicKey, streamer, verifier: this.server.publicKey, mint: this.mint, request: account, vault })
+          .instruction(),
+      );
+    } else if (!existing.verifier.equals(this.server.publicKey) || !existing.mint.equals(this.mint)) {
+      throw new Error("This request is held by another verifier");
+    }
+    tx.add(
+      await this.program.methods
+        .backRequest(new BN(amountMicro))
+        .accountsPartial({ payer: this.server.publicKey, fan, request: account, backer: this.backerAddress(account, fan), fanToken: this.tokenAccount(fan), vault })
+        .instruction(),
+    );
+    return this.sendAs(tx, [fanWallet]);
+  }
+
+  /**
+   * The program returns a backer's whole amount at once. The app calls this
+   * once per backing; a repeat for the same planter finds it already done
+   * and returns a marker. The request is marked returned first if the
+   * climber had not answered or never started.
+   */
+  async returnBacking(request: RequestHold, fanWallet: string, amountMicro: number): Promise<string> {
+    if (!request.ledgerRef) return this.fromServer(fanWallet, amountMicro);
+    const { account, vault } = this.requestAccounts(request);
+    const fan = new PublicKey(fanWallet);
+    const backer = this.backerAddress(account, fan);
+    const record = await this.program.account.backer.fetchNullable(backer);
+    if (!record) throw new Error("No backing on chain for this planter");
+    if (record.refunded) return `included:${backer.toBase58()}`;
+    const state = await this.program.account.request.fetch(account);
+    if ("paid" in state.status) throw new Error("This request was already paid to the climber");
+    const tx = new Transaction();
+    if ("open" in state.status || "accepted" in state.status) {
+      tx.add(await this.program.methods.returnRequest().accountsPartial({ authority: this.server.publicKey, request: account }).instruction());
+    }
+    await this.ensureTokenAccount(fanWallet);
+    tx.add(await this.program.methods.refundBacking().accountsPartial({ request: account, backer, fanToken: this.tokenAccount(fan), vault }).instruction());
+    return this.sendAs(tx, []);
+  }
+
+  /**
+   * The lock transaction pays the request; this returns that signature for
+   * each backing. A request taken on but not paid there (a lock sent before
+   * this server knew of it) is paid here on its own.
+   */
+  async payBacking(request: RequestHold, climberWallet: string, amountMicro: number): Promise<string> {
+    if (!request.ledgerRef) return this.fromServer(climberWallet, amountMicro);
+    const paid = this.paidRequests.get(request.id);
+    if (paid) return paid;
+    const { account } = this.requestAccounts(request);
+    const state = await this.program.account.request.fetch(account);
+    if ("paid" in state.status) return `included:${account.toBase58()}`;
+    const pay = await this.payRequestInstruction(request, state.challenge);
+    if (!pay) throw new Error("This request has not been taken on");
+    const sent = await this.sendAs(new Transaction().add(pay), []);
+    this.paidRequests.set(request.id, sent);
+    return sent;
+  }
+
+  /** `pay_request` for a request taken on as `challenge`, or nothing when it is not waiting to be paid. */
+  private async payRequestInstruction(request: RequestHold, challenge: PublicKey) {
+    const { streamer, account, vault } = this.requestAccounts(request);
+    const state = await this.program.account.request.fetchNullable(account);
+    if (!state || !("accepted" in state.status) || !state.challenge.equals(challenge)) return undefined;
+    const streamerToken = await this.ensureTokenAccount(streamer.toBase58());
+    return this.program.methods
+      .payRequest()
+      .accountsPartial({ authority: this.server.publicKey, request: account, vault, challenge, streamerToken })
+      .instruction();
   }
 
   private async fromServer(toWallet: string, amountMicro: number): Promise<string> {

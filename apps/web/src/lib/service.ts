@@ -22,6 +22,13 @@ import {
   upfrontOf,
   pledgeError,
   refundReason,
+  MAX_STRETCH_TIERS,
+  STRETCH_PROOF_WINDOW_MS,
+  STRETCH_REVIEW_MS,
+  type StretchTier,
+  stretchState,
+  stretchTiersError,
+  tiersUnlocked,
   toMicro,
 } from "@potted/core";
 import { isDeleted } from "./delete-account";
@@ -531,6 +538,29 @@ export interface NewChallenge {
   open?: boolean;
   /** The form was filled from a Grok draft. Kept only when Grok is actually set up on this server. */
   draftedBy?: "grok";
+  /** Stretch goals, lowest first: a bigger pot and what it adds. Not for an open pot. */
+  tiers?: { goalUsd: number; text: string }[];
+}
+
+/** Reads stretch goals from a form, cleaned and checked against the base goal. */
+function parseTiers(input: NewChallenge): StretchTier[] {
+  const raw = Array.isArray(input.tiers) ? input.tiers : [];
+  if (raw.length === 0) return [];
+  if (input.open) fail("An open pot has no goal to stretch");
+  if (raw.length > MAX_STRETCH_TIERS) fail(`Up to ${MAX_STRETCH_TIERS} stretch goals`);
+  const tiers = raw.map((t) => {
+    const usd = Number(t?.goalUsd);
+    if (!(usd >= 1 && usd <= 10_000)) fail("Each stretch goal must be $1 to $10,000");
+    return { goalMicro: toMicro(usd), text: String(t?.text ?? "").trim().replace(/\s+/g, " ") };
+  });
+  const problem = stretchTiersError(toMicro(input.goalUsd), tiers);
+  if (problem) fail(problem);
+  return tiers;
+}
+
+/** Stretch goals as a form holds them, for an invite or a rerun. */
+function tiersInput(tiers: StretchTier[] | undefined): { tiers?: { goalUsd: number; text: string }[] } {
+  return tiers?.length ? { tiers: tiers.map((t) => ({ goalUsd: t.goalMicro / 1_000_000, text: t.text })) } : {};
 }
 
 /** Checks a new challenge's terms and returns the parsed pieces. */
@@ -547,7 +577,7 @@ function validate(actor: User, input: NewChallenge) {
   }
   const upfront = Number(input.upfrontPct ?? 0);
   if (!Number.isInteger(upfront) || upfront < 0 || upfront > MAX_UPFRONT_PCT) fail(`The up-front share must be a whole percent from 0 to ${MAX_UPFRONT_PCT}`);
-  return { game, condition };
+  return { game, condition, tiers: parseTiers(input) };
 }
 
 const MAX_PENDING_INVITES = 5;
@@ -557,7 +587,7 @@ const MAX_PENDING_INVITES = 5;
  * guest accepts, so fans never pledge against a split that might change.
  */
 export async function invite(actor: User, guestHandle: string, guestPct: number, input: NewChallenge): Promise<Invite> {
-  const { condition } = validate(actor, input);
+  const { condition, tiers } = validate(actor, input);
   const guest = getStreamer(String(guestHandle)) ?? fail("No streamer with that handle");
   if (guest.id === actor.id) fail("Pick another streamer to collab with");
   const split: Split = { kind: "guest", userId: guest.id, name: guest.name, pct: Number(guestPct) };
@@ -579,6 +609,7 @@ export async function invite(actor: User, guestHandle: string, guestPct: number,
       minutes: input.minutes,
       ...(Number(input.upfrontPct ?? 0) > 0 ? { upfrontPct: Number(input.upfrontPct) } : {}),
       ...(input.open ? { open: true } : {}),
+      ...tiersInput(tiers),
     },
     title: describeCondition(condition),
     createdAt: Date.now(),
@@ -718,8 +749,8 @@ export function recordCauseReceipts(entries: { signature: string; wallet: string
   return stored;
 }
 
-export async function createChallenge(actor: User, input: NewChallenge, guests: Split[] = []): Promise<Challenge> {
-  const { game, condition } = validate(actor, input);
+export async function createChallenge(actor: User, input: NewChallenge, guests: Split[] = [], request?: Bounty): Promise<Challenge> {
+  const { game, condition, tiers } = validate(actor, input);
   const splits = [...guests, ...causeSplit(actor)];
   const problem = splitsError(splits);
   if (problem) fail(problem);
@@ -742,10 +773,11 @@ export async function createChallenge(actor: User, input: NewChallenge, guests: 
     settleBy: deadline + disputeMs + SETTLE_GRACE_MS,
     ...(Number(input.upfrontPct ?? 0) > 0 ? { upfrontPct: Number(input.upfrontPct) } : {}),
     ...(splits.length > 0 ? { splits } : {}),
+    ...(tiers.length > 0 ? { tiers } : {}),
     ...(input.draftedBy === "grok" && usesGrok() ? { draftedBy: "grok" as const } : {}),
     txs: {},
   };
-  const created = await ledger().createChallenge(challenge, actor.wallet, shareWalletsOf(challenge));
+  const created = await ledger().createChallenge(challenge, actor.wallet, shareWalletsOf(challenge), request);
   challenge.ledgerRef = created.ref;
   challenge.txs.create = created.tx;
   const campaign = activeCampaign(actor.id);
@@ -843,6 +875,11 @@ function applyPledge(challenge: Challenge, actor: User, amountMicro: number, tx:
   const line = after > before ? (isOpenPot(challenge) ? OPEN_POT_LINES : MILESTONE_LINES)[after] : undefined;
   if (line) emit("milestone", challenge, line(challenge), { ...extra, ...(sfx ? { sfx } : {}) });
   else if (sfx === "half") emit("milestone", challenge, `Half way there! ${formatUsd(challenge.totalMicro)} of ${formatUsd(challenge.goalMicro)}.`, { ...extra, sfx });
+  // A stretch goal reached is announced once, the highest one if a pledge jumps past several.
+  const unlocked = tiersUnlocked(challenge.tiers, challenge.totalMicro);
+  if (unlocked > tiersUnlocked(challenge.tiers, challenge.totalMicro - amountMicro)) {
+    emit("milestone", challenge, `Stretch goal ${unlocked} unlocked at ${formatUsd(challenge.tiers![unlocked - 1]!.goalMicro)}: ${challenge.tiers![unlocked - 1]!.text}.`, extra);
+  }
   return record;
 }
 
@@ -1038,19 +1075,22 @@ export async function lock(actor: User, challengeId: string, deps: Deps = defaul
   // challenge without the baseline it needs.
   const baseline = await snapshot(challenge.condition, deps);
   const upfront = upfrontOf(challenge.totalMicro, challenge.upfrontPct ?? 0);
-  challenge.txs.lock = await ledger().lock(challenge, upfront > 0 ? payoutsOf(challenge, upfront) : []);
+  challenge.txs.lock = await ledger().lock(challenge, upfront > 0 ? payoutsOf(challenge, upfront) : [], heldRequestOf(challenge));
   challenge.baseline = baseline;
   challenge.status = "locked";
   challenge.lockedAt = Date.now();
   if (upfront > 0) challenge.upfrontPaidMicro = upfront;
+  // Stretch goals are fixed by the pot at the start: that is what the climber now takes on.
+  if (challenge.tiers?.length) challenge.tiersAtStart = tiersUnlocked(challenge.tiers, challenge.totalMicro);
   const requested = await payRequest(challenge);
   const forStarting = upfront + requested;
+  const stretch = challenge.tiersAtStart ? ` Going for stretch goal ${challenge.tiersAtStart}: ${challenge.tiers![challenge.tiersAtStart - 1]!.text}.` : "";
   emit(
     "locked",
     challenge,
-    forStarting > 0
+    (forStarting > 0
       ? `Pledging is closed. ${namesOf(challenge)} got ${formatUsd(forStarting)} for taking it on; the other ${formatUsd(challenge.totalMicro - upfront)} pays out only if they finish.`
-      : `Pledging is closed. ${formatUsd(challenge.totalMicro)} is riding on this one.`,
+      : `Pledging is closed. ${formatUsd(challenge.totalMicro)} is riding on this one.`) + stretch,
   );
   save();
   return challenge;
@@ -1140,6 +1180,7 @@ export async function runAgain(actor: User, challengeId: string): Promise<Challe
     minutes: Math.max(1, Math.round((previous.deadline - previous.createdAt) / 60_000)),
     upfrontPct: previous.upfrontPct ?? 0,
     open: isOpenPot(previous),
+    ...tiersInput(previous.tiers),
   });
 }
 
@@ -1266,6 +1307,14 @@ export async function claim(actor: User, challengeId: string, clipUrl: string): 
   if (challenge.status !== "locked") fail("Start the attempt before claiming");
   if (Date.now() > challenge.deadline) fail("The deadline has passed");
   if (challenge.claim) fail("A clip was already posted");
+  challenge.claim = { clipUrl: clipLink(clipUrl), claimedAt: Date.now(), disputedBy: [] };
+  emit("claimed", challenge, `Clip posted. Funders have ${challenge.condition.disputeWindowSecs} seconds to dispute.`);
+  save();
+  return challenge;
+}
+
+/** A clip link as typed: a full https address, or a plain message saying what is wrong. */
+function clipLink(clipUrl: string): string {
   let url: URL;
   try {
     url = new URL(clipUrl);
@@ -1273,8 +1322,38 @@ export async function claim(actor: User, challengeId: string, clipUrl: string): 
     fail("Enter a full clip link");
   }
   if (url.protocol !== "https:") fail("The clip link must start with https://");
-  challenge.claim = { clipUrl: url.toString(), claimedAt: Date.now(), disputedBy: [] };
-  emit("claimed", challenge, `Clip posted. Funders have ${challenge.condition.disputeWindowSecs} seconds to dispute.`);
+  return url.toString();
+}
+
+/**
+ * After a completed result, the climber posts a clip of the stretch goal
+ * they reached. Only a goal the pot had reached when the attempt started
+ * can be shown. It counts once funders have had STRETCH_REVIEW_MS to flag
+ * it. It never moves money: the pot was already paid on the base result.
+ */
+export async function postStretchProof(actor: User, challengeId: string, tier: number, clipUrl: string): Promise<Challenge> {
+  const challenge = getChallenge(challengeId);
+  requireOwner(actor, challenge);
+  if (challenge.status !== "paid") fail("Post a stretch goal's clip once the challenge is completed");
+  const reached = challenge.tiersAtStart ?? 0;
+  if (reached === 0) fail("The pot did not reach a stretch goal before the attempt started");
+  if (!Number.isInteger(tier) || tier < 1 || tier > reached) fail(`Pick a stretch goal from 1 to ${reached}`);
+  if (challenge.stretchProof) fail("A stretch goal's clip was already posted");
+  if (Date.now() - (challenge.settledAt ?? 0) > STRETCH_PROOF_WINDOW_MS) fail("Stretch goal clips can be posted for a day after the result");
+  challenge.stretchProof = { tier, clipUrl: clipLink(clipUrl), postedAt: Date.now(), flaggedBy: [] };
+  emit("claimed", challenge, `Clip posted for stretch goal ${tier}: ${challenge.tiers![tier - 1]!.text}. Funders have ${Math.round(STRETCH_REVIEW_MS / 60_000)} minutes to flag it.`);
+  save();
+  return challenge;
+}
+
+/** A funder says the stretch goal's clip does not show it. It then does not count; no money moves. */
+export async function flagStretch(actor: User, challengeId: string): Promise<Challenge> {
+  const challenge = getChallenge(challengeId);
+  const funded = db().pledges.some((p) => p.challengeId === challengeId && p.userId === actor.id);
+  if (!funded) fail("Only funders of this challenge can flag the clip");
+  const proof = challenge.stretchProof ?? fail("There is no stretch goal clip to flag");
+  if (stretchState(challenge, Date.now()) === "verified") fail("The review window for this clip has closed");
+  if (!proof.flaggedBy.includes(actor.id)) proof.flaggedBy.push(actor.id);
   save();
   return challenge;
 }
@@ -1792,7 +1871,7 @@ async function back(actor: User, bounty: Bounty, amountUsd: number): Promise<Bac
     .reduce((sum, b) => sum + b.amountMicro, 0);
   if (already + amountMicro > MAX_BACKING_MICRO) fail(`One planter can put up to ${formatUsd(MAX_BACKING_MICRO)} on a bounty`);
   await ensureFunds(actor, amountMicro);
-  const tx = await ledger().holdBacking(bounty.id, actor.wallet, amountMicro);
+  const tx = await ledger().holdBacking(bounty, actor.wallet, amountMicro);
   const backing: Backing = { id: newId("k"), bountyId: bounty.id, userId: actor.id, amountMicro, createdAt: Date.now(), tx };
   db().backings.push(backing);
   return backing;
@@ -1825,6 +1904,9 @@ export async function postBounty(
   };
   db().bounties.push(bounty);
   try {
+    // On Solana the escrow program holds it, when the deployed program can.
+    const ref = await ledger().openRequest(bounty, streamer.wallet);
+    if (ref) bounty.ledgerRef = ref;
     await back(actor, bounty, input.amountUsd);
   } catch (error) {
     db().bounties.pop();
@@ -1855,7 +1937,7 @@ async function returnAll(bounty: Bounty, status: "declined" | "expired"): Promis
     if (b.bountyId !== bounty.id || b.outcome) continue;
     const owner = getUser(b.userId);
     if (!owner) continue;
-    await ledger().returnBacking(bounty.id, owner.wallet, b.amountMicro);
+    await ledger().returnBacking(bounty, owner.wallet, b.amountMicro);
     b.outcome = "returned";
     back.set(owner.id, (back.get(owner.id) ?? 0) + b.amountMicro);
   }
@@ -1906,7 +1988,7 @@ export async function acceptBounty(actor: User, bountyId: string, input: NewChal
   const bounty = getBounty(bountyId);
   if (bounty.streamerId !== actor.id) fail("Only the streamer this bounty is for can accept it");
   if (bounty.status !== "open") fail("This bounty is closed");
-  const challenge = await createChallenge(actor, input);
+  const challenge = await createChallenge(actor, input, [], bounty);
   const backings = db().backings.filter((b) => b.bountyId === bounty.id && !b.outcome);
   for (const b of backings) b.outcome = "held";
   challenge.bountyId = bounty.id;
@@ -1939,9 +2021,25 @@ export function bountiesBackedBy(fan: User): { bounty: Bounty; mineMicro: number
     }));
 }
 
-/** Funded requests work on both ledgers: on Solana the server's token account holds the money until the climber answers. */
+/**
+ * Funded requests work on both ledgers. On Solana the escrow program holds
+ * the money until the climber answers; a request opened under a program
+ * deployed before that is held in the server's token account instead.
+ */
 export function bountiesSupported(): boolean {
   return true;
+}
+
+/** The request a challenge was taken on from, while its money still waits for the attempt to start. */
+function heldRequestOf(challenge: Challenge): Bounty | undefined {
+  if (!challenge.bountyId) return undefined;
+  const waiting = db().backings.some((b) => b.bountyId === challenge.bountyId && b.outcome === "held");
+  return waiting ? db().bounties.find((b) => b.id === challenge.bountyId) : undefined;
+}
+
+/** The request behind a challenge, as the ledger needs it. */
+function requestFor(bountyId: string): Bounty | { id: string; expiresAt: number } {
+  return db().bounties.find((b) => b.id === bountyId) ?? { id: bountyId, expiresAt: 0 };
 }
 
 /** Pays held request money to the climber when the attempt starts. Returns the total paid. */
@@ -1952,7 +2050,7 @@ async function payRequest(challenge: Challenge): Promise<number> {
   let paid = 0;
   for (const b of db().backings) {
     if (b.bountyId !== challenge.bountyId || b.outcome !== "held") continue;
-    b.payTx = await ledger().payBacking(b.bountyId, host.wallet, b.amountMicro);
+    b.payTx = await ledger().payBacking(requestFor(b.bountyId), host.wallet, b.amountMicro);
     b.outcome = "paid";
     paid += b.amountMicro;
   }
@@ -1967,7 +2065,7 @@ async function returnRequest(challenge: Challenge): Promise<void> {
     if (b.bountyId !== challenge.bountyId || b.outcome !== "held") continue;
     const owner = getUser(b.userId);
     if (!owner) continue;
-    b.payTx = await ledger().returnBacking(b.bountyId, owner.wallet, b.amountMicro);
+    b.payTx = await ledger().returnBacking(requestFor(b.bountyId), owner.wallet, b.amountMicro);
     b.outcome = "returned";
   }
 }

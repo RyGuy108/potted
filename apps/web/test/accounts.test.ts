@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Deps, authorizeUrl, fetchProfile, isConfigured } from "../src/lib/oauth";
 import * as service from "../src/lib/service";
 import { readSessionToken, sessionToken } from "../src/lib/session";
@@ -317,6 +317,32 @@ describe("bounties", () => {
     expect(service.earnedBy(service.getChallenge(c.id), streamer().id)).toBe(9_000_000);
     expect(service.payoutsFor(streamer()).rows[0]).toMatchObject({ kind: "request", amountMicro: 9_000_000 });
     await expect(service.backBounty(ben, bounty.id, 1)).rejects.toThrow("closed");
+  });
+
+  it("hands the ledger the request when its challenge opens and when the attempt starts, and no other time", async () => {
+    const { ledger } = await import("../src/lib/ledger");
+    const create = vi.spyOn(ledger(), "createChallenge");
+    const lock = vi.spyOn(ledger(), "lock");
+    try {
+      const maya = await service.signIn("Maya", "fan");
+      const bounty = await post(maya, 5);
+      // The simulation holds request money in its own balances, with no program record.
+      expect(bounty.ledgerRef).toBeUndefined();
+      const c = await service.acceptBounty(streamer(), bounty.id, terms());
+      expect(create.mock.calls.at(-1)![3]).toMatchObject({ id: bounty.id });
+      await service.pledge(maya, c.id, 1);
+      await service.lock(streamer(), c.id);
+      expect(lock.mock.calls.at(-1)![2]).toMatchObject({ id: bounty.id });
+
+      const plain = await service.createChallenge(streamer(), terms());
+      expect(create.mock.calls.at(-1)![3]).toBeUndefined();
+      await service.pledge(maya, plain.id, 1);
+      await service.lock(streamer(), plain.id);
+      expect(lock.mock.calls.at(-1)![2]).toBeUndefined();
+    } finally {
+      create.mockRestore();
+      lock.mockRestore();
+    }
   });
 
   it("returns request money if the climber takes it on but never starts", async () => {

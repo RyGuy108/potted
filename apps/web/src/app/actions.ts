@@ -138,6 +138,7 @@ export async function createChallengeAction(
       upfrontPct: Number(input.upfrontPct ?? 0),
       ...(input.draftedBy === "grok" ? { draftedBy: "grok" as const } : {}),
       open: input.open === true,
+      ...(Array.isArray(input.tiers) ? { tiers: input.tiers.map((t) => ({ goalUsd: Number(t?.goalUsd), text: String(t?.text ?? "") })) } : {}),
     });
     if (fromSuggestionId) await service.resolveSuggestion(user, String(fromSuggestionId), "used");
   });
@@ -305,6 +306,14 @@ export async function pollAction(challengeId: string): Promise<void> {
 
 export async function claimAction(challengeId: string, clipUrl: string): Promise<ActionResult> {
   return run(async () => service.claim(await requireUser(), String(challengeId), String(clipUrl)));
+}
+
+export async function stretchProofAction(challengeId: string, tier: number, clipUrl: string): Promise<ActionResult> {
+  return run(async () => service.postStretchProof(await requireUser(), String(challengeId), Number(tier), String(clipUrl)));
+}
+
+export async function flagStretchAction(challengeId: string): Promise<ActionResult> {
+  return run(async () => service.flagStretch(await requireUser(), String(challengeId)));
 }
 
 export async function disputeAction(challengeId: string): Promise<ActionResult> {

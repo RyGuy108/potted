@@ -14,6 +14,145 @@ export type Escrow = {
   },
   "instructions": [
     {
+      "name": "acceptRequest",
+      "docs": [
+        "The streamer takes the request on: it is tied to the challenge they",
+        "opened for it, still taking pledges, and now waits until that",
+        "challenge's `settle_by` for the attempt to start."
+      ],
+      "discriminator": [
+        4,
+        60,
+        28,
+        227,
+        25,
+        199,
+        246,
+        124
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "challenge"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "backRequest",
+      "docs": [
+        "Moves `amount` from a fan into the request's vault while the",
+        "streamer has not answered yet."
+      ],
+      "discriminator": [
+        113,
+        207,
+        222,
+        81,
+        60,
+        166,
+        21,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "fan",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "backer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  99,
+                  107,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              },
+              {
+                "kind": "account",
+                "path": "fan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fanToken",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "cancel",
       "discriminator": [
         232,
@@ -173,6 +312,118 @@ export type Escrow = {
       ]
     },
     {
+      "name": "createRequest",
+      "docs": [
+        "Opens a fan request for a streamer and its vault. Anyone can open",
+        "one (the fan who posts it, through the app); it moves no money."
+      ],
+      "discriminator": [
+        219,
+        191,
+        93,
+        237,
+        18,
+        44,
+        42,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Pays rent, so neither the fan nor the streamer needs SOL."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "streamer"
+        },
+        {
+          "name": "verifier"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "request",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "streamer"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "expiresAt",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "lock",
       "docs": [
         "Closes pledging when the attempt starts. The streamer or the",
@@ -247,6 +498,81 @@ export type Escrow = {
               }
             ]
           }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "payRequest",
+      "docs": [
+        "Pays the whole request to the streamer once the attempt has started",
+        "(its challenge is locked, or already paid out)."
+      ],
+      "discriminator": [
+        182,
+        174,
+        240,
+        192,
+        60,
+        83,
+        75,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "challenge",
+          "docs": [
+            "The challenge the request was taken on as; it must have started."
+          ]
+        },
+        {
+          "name": "streamerToken",
+          "docs": [
+            "The streamer's own token account; the request can go nowhere else."
+          ],
+          "writable": true
         },
         {
           "name": "tokenProgram",
@@ -446,6 +772,129 @@ export type Escrow = {
       "args": []
     },
     {
+      "name": "refundBacking",
+      "docs": [
+        "Returns one backer's money. Anyone can call this once the request",
+        "was returned, or once `expires_at` has passed without it being paid."
+      ],
+      "discriminator": [
+        251,
+        185,
+        210,
+        205,
+        39,
+        131,
+        12,
+        183
+      ],
+      "accounts": [
+        {
+          "name": "request",
+          "relations": [
+            "backer"
+          ]
+        },
+        {
+          "name": "backer",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  97,
+                  99,
+                  107,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              },
+              {
+                "kind": "account",
+                "path": "backer.fan",
+                "account": "backer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fanToken",
+          "docs": [
+            "The fan's own token account; a return can go nowhere else."
+          ],
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113,
+                  117,
+                  101,
+                  115,
+                  116,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "request"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "returnRequest",
+      "docs": [
+        "The streamer passes, or a taken-on request is never started: every",
+        "backer's money becomes returnable. It can never pay the streamer."
+      ],
+      "discriminator": [
+        205,
+        1,
+        84,
+        75,
+        246,
+        136,
+        224,
+        118
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "request",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "setSplits",
       "docs": [
         "Fixes who else is paid, and what whole percent each gets, before any",
@@ -621,6 +1070,19 @@ export type Escrow = {
   ],
   "accounts": [
     {
+      "name": "backer",
+      "discriminator": [
+        199,
+        128,
+        179,
+        190,
+        2,
+        66,
+        118,
+        252
+      ]
+    },
+    {
       "name": "challenge",
       "discriminator": [
         119,
@@ -647,6 +1109,19 @@ export type Escrow = {
       ]
     },
     {
+      "name": "request",
+      "discriminator": [
+        125,
+        172,
+        150,
+        161,
+        162,
+        115,
+        39,
+        71
+      ]
+    },
+    {
       "name": "splits",
       "discriminator": [
         108,
@@ -662,6 +1137,20 @@ export type Escrow = {
   ],
   "events": [
     {
+      "name": "backingRefunded",
+      "discriminator": [
+        33,
+        208,
+        174,
+        90,
+        59,
+        81,
+        228,
+        102
+      ]
+    },
+    {
+      "name": "cancelled",
       "discriminator": [
         136,
         23,
@@ -671,10 +1160,10 @@ export type Escrow = {
         233,
         234,
         46
-      ],
-      "name": "cancelled"
+      ]
     },
     {
+      "name": "challengeCreated",
       "discriminator": [
         166,
         178,
@@ -684,10 +1173,10 @@ export type Escrow = {
         172,
         98,
         243
-      ],
-      "name": "challengeCreated"
+      ]
     },
     {
+      "name": "locked",
       "discriminator": [
         188,
         53,
@@ -697,10 +1186,10 @@ export type Escrow = {
         12,
         198,
         84
-      ],
-      "name": "locked"
+      ]
     },
     {
+      "name": "pledged",
       "discriminator": [
         98,
         154,
@@ -710,10 +1199,10 @@ export type Escrow = {
         48,
         26,
         16
-      ],
-      "name": "pledged"
+      ]
     },
     {
+      "name": "refunded",
       "discriminator": [
         35,
         103,
@@ -723,10 +1212,75 @@ export type Escrow = {
         123,
         221,
         99
-      ],
-      "name": "refunded"
+      ]
     },
     {
+      "name": "requestAccepted",
+      "discriminator": [
+        49,
+        16,
+        162,
+        180,
+        83,
+        220,
+        40,
+        133
+      ]
+    },
+    {
+      "name": "requestBacked",
+      "discriminator": [
+        253,
+        78,
+        123,
+        208,
+        11,
+        82,
+        163,
+        128
+      ]
+    },
+    {
+      "name": "requestCreated",
+      "discriminator": [
+        102,
+        44,
+        0,
+        225,
+        163,
+        110,
+        167,
+        187
+      ]
+    },
+    {
+      "name": "requestPaid",
+      "discriminator": [
+        57,
+        147,
+        134,
+        163,
+        26,
+        135,
+        216,
+        3
+      ]
+    },
+    {
+      "name": "requestReturned",
+      "discriminator": [
+        162,
+        43,
+        157,
+        106,
+        66,
+        76,
+        101,
+        219
+      ]
+    },
+    {
+      "name": "settled",
       "discriminator": [
         232,
         210,
@@ -736,10 +1290,10 @@ export type Escrow = {
         124,
         145,
         238
-      ],
-      "name": "settled"
+      ]
     },
     {
+      "name": "sharePaid",
       "discriminator": [
         36,
         246,
@@ -749,10 +1303,10 @@ export type Escrow = {
         66,
         177,
         78
-      ],
-      "name": "sharePaid"
+      ]
     },
     {
+      "name": "splitsSet",
       "discriminator": [
         37,
         82,
@@ -762,8 +1316,7 @@ export type Escrow = {
         211,
         247,
         121
-      ],
-      "name": "splitsSet"
+      ]
     }
   ],
   "errors": [
@@ -856,12 +1409,89 @@ export type Escrow = {
       "code": 6017,
       "name": "wrongShareAccount",
       "msg": "A share's token account belongs to someone else or holds another token"
+    },
+    {
+      "code": 6018,
+      "name": "badRequestWindow",
+      "msg": "A request can stay open for up to 7 days"
+    },
+    {
+      "code": 6019,
+      "name": "requestClosed",
+      "msg": "This request has already been answered"
+    },
+    {
+      "code": 6020,
+      "name": "requestExpired",
+      "msg": "This request has expired"
+    },
+    {
+      "code": 6021,
+      "name": "wrongChallenge",
+      "msg": "That is not this request's challenge, or it is no longer open"
+    },
+    {
+      "code": 6022,
+      "name": "notStarted",
+      "msg": "The attempt has not started yet"
     }
   ],
   "types": [
     {
+      "name": "backer",
+      "docs": [
+        "One fan's money on a request."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "refunded",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "backingRefunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "cancelled",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -871,8 +1501,7 @@ export type Escrow = {
             "name": "totalPledged",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -990,6 +1619,7 @@ export type Escrow = {
     {
       "name": "challengeCreated",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1011,13 +1641,13 @@ export type Escrow = {
             "name": "settleBy",
             "type": "i64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
       "name": "locked",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1031,8 +1661,7 @@ export type Escrow = {
             "name": "upfrontPaid",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1066,6 +1695,7 @@ export type Escrow = {
     {
       "name": "pledged",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1083,13 +1713,13 @@ export type Escrow = {
             "name": "totalPledged",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
       "name": "refunded",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1103,13 +1733,201 @@ export type Escrow = {
             "name": "amount",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
+      }
+    },
+    {
+      "name": "request",
+      "docs": [
+        "A fan request: money for an idea, paid when the streamer starts it."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "streamer",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "docs": [
+              "May pay or return it, like the streamer."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "expiresAt",
+            "docs": [
+              "After this, with no payment, anyone can refund the backers."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "requestStatus"
+              }
+            }
+          },
+          {
+            "name": "challenge",
+            "docs": [
+              "The challenge it was taken on as; the default key until then."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vaultBump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestAccepted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge",
+            "type": "pubkey"
+          },
+          {
+            "name": "expiresAt",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestBacked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "fan",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "streamer",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "expiresAt",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestPaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestReturned",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "request",
+            "type": "pubkey"
+          },
+          {
+            "name": "total",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "requestStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "open"
+          },
+          {
+            "name": "accepted"
+          },
+          {
+            "name": "paid"
+          },
+          {
+            "name": "returned"
+          }
+        ]
       }
     },
     {
       "name": "settled",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1127,8 +1945,7 @@ export type Escrow = {
             "name": "evidenceRef",
             "type": "string"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1154,11 +1971,12 @@ export type Escrow = {
       }
     },
     {
+      "name": "sharePaid",
       "docs": [
         "A guest's or a cause's share, paid straight from the vault."
       ],
-      "name": "sharePaid",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1172,8 +1990,7 @@ export type Escrow = {
             "name": "amount",
             "type": "u64"
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {
@@ -1205,6 +2022,7 @@ export type Escrow = {
     {
       "name": "splitsSet",
       "type": {
+        "kind": "struct",
         "fields": [
           {
             "name": "challenge",
@@ -1220,8 +2038,7 @@ export type Escrow = {
               }
             }
           }
-        ],
-        "kind": "struct"
+        ]
       }
     },
     {

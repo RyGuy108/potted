@@ -3,6 +3,7 @@
 | Piece | How |
 | --- | --- |
 | Escrow | The escrow program (branch `feat/program-splits` holds the program source). Pledges sit in a vault per challenge; only the verifier key can settle; refunds are a public crank. |
+| Fan requests | A vault per request, opened with the first backing. Taking the request on ties it to the new challenge in the same transaction that opens the challenge; starting the attempt pays it to the streamer in the lock transaction. A pass, a cancel before the start, or no answer by the expiry returns each backer's money (`refund_backing` is a public crank after the expiry). A request opened while the deployed program had no request instructions stays in the server's token account for its whole life, as before. |
 | Collab and charity shares | `set_splits` fixes up to 4 shares before the first pledge. `lock` and `settle` pay each share straight from the vault (one `SharePaid` event each) and the rest to the streamer. A cause can have its own wallet (Channel settings → Cause's Solana wallet); otherwise the server holds one for it, which is fine on devnet only. |
 | Pledges from X | Solana Actions (Blinks): see `docs/blinks.md`. |
 | Beans | One per planter per completed challenge. Always kept off chain; with compressed badges on, the background job also mints each one into the planter's wallet as a compressed NFT (below). |
@@ -14,7 +15,14 @@ The splits change adds an instruction and an account, and keeps every
 existing instruction the same, so challenges opened before it keep working
 (their shares are sent from the host's wallet after payout, as before).
 
-From the `feat/program-splits` branch:
+The requests change (`feat/program-requests`) does the same: six new
+instructions and two new accounts, nothing existing changed. The app reads
+the deployed binary for `create_request` every few minutes. Until the new
+program is deployed, new requests are held in the server's token account;
+after it, new requests go to the program, and requests opened before stay
+where their money is.
+
+From the branch with the newest program:
 
 ```bash
 (cd programs/escrow && cargo-build-sbf --tools-version v1.52 --sbf-out-dir ../../target/deploy)

@@ -130,6 +130,70 @@
   color: var(--card-muted);
 }
 
+/* Stretch goals on the ticket: bigger pots, what each adds, where each stands. */
+.stretch {
+  margin-top: 12px;
+  border-top: 1px solid var(--card-rule);
+  padding-top: 8px;
+}
+
+.stretch-head {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+.stretch-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stretch-row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--card-rule);
+  font-size: 0.875rem;
+}
+
+.stretch-row:last-child {
+  border-bottom: 0;
+}
+
+.stretch-text {
+  overflow-wrap: anywhere;
+}
+
+.stretch-state {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--card-muted);
+}
+
+.stretch-current .stretch-state {
+  color: var(--wood-ink);
+}
+
+.stretch-done .stretch-state {
+  color: var(--leaf-ink);
+}
+
+.stretch-waiting .stretch-state {
+  color: var(--amber-ink);
+}
+
+.stretch-flagged .stretch-state {
+  color: var(--brick-ink);
+}
+
+.stretch-quiet .stretch-text {
+  color: var(--card-muted);
+}
+
 /* Terms that change what a fan gets back: an up-front share or a split. */
 .ticket-note {
   margin: 0;

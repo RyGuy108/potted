@@ -123,6 +123,13 @@ export interface Bounty {
   status: "open" | "accepted" | "declined" | "expired";
   challengeId?: string;
   closedAt?: number;
+  /**
+   * On Solana, "<request account>:<climber wallet>" when the escrow program
+   * holds this request's money. Without it the money is held another way
+   * (the simulation, or the server's token account for a request opened
+   * before the program held requests).
+   */
+  ledgerRef?: string;
 }
 
 /** One planter's money on a bounty. */
@@ -404,7 +411,7 @@ export interface Invite {
   /** The guest's whole-percent share of a successful pot. */
   guestPct: number;
   /** The challenge exactly as the host wrote it. */
-  input: { gameId: string; condition: unknown; goalUsd: number; pledgeCapUsd: number; minutes: number; upfrontPct?: number };
+  input: { gameId: string; condition: unknown; goalUsd: number; pledgeCapUsd: number; minutes: number; upfrontPct?: number; open?: boolean; tiers?: { goalUsd: number; text: string }[] };
   title: string;
   createdAt: number;
   status: "pending" | "accepted" | "declined" | "withdrawn";
