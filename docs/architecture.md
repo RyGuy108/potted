@@ -24,6 +24,8 @@ actor before mutations and coordinates the store, ledger, and verifier. Planter
 levels and badges are read-only calculations in `planter-stats.ts`: they are
 derived from pledges, challenges, and suggestions, then exposed through the
 existing service interface. A badge's on-chain mint is a separate operation.
+Beans (`beans.ts`) are stored: one per planter when a challenge is completed,
+with a backfill for older completions; their on-chain mint is also separate.
 
 ## Trust boundary
 
@@ -56,6 +58,27 @@ that are easy to arrange:
   data adapter and is documented as such in the UI.
 - **Optimistic**: any funder can dispute within the window; disputes go to a
   moderator.
+
+## Stretch goals
+
+A challenge can carry up to three stretch goals, fixed when it opens: a
+bigger pot and what it adds, such as $50 for one win and $100 for two. They
+live in the app; the escrow program does not know about them, and settlement
+is the same `settle` as any other pot.
+
+- **Money follows the base challenge only.** A verified base result pays the
+  whole pot, as today. A miss refunds every pledge (less any up-front share),
+  as today. A stretch goal never holds money back, never pays more and never
+  refunds anything.
+- **The start fixes what is attempted.** At Start attempt the app records how
+  many stretch goals the pot has reached (`tiersAtStart`). Money that arrives
+  later cannot change it.
+- **A stretch goal is verified by a clip.** After a completed result the
+  climber can post one clip of a reached stretch goal, within a day. Funders
+  have ten minutes to flag it; a flagged clip does not count. The level the
+  challenge was done at is the highest stretch goal that was both reached by
+  the pot at the start and verified, or the base challenge.
+- Open pots have no goal, so they take no stretch goals.
 
 ## What is simulated today
 

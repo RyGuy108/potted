@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const challenges = service
     .stageChallenges(streamer.id)
     .filter((c) => c.status === "open" || c.status === "locked")
-    .map(({ id, title, status, totalMicro, goalMicro }) => ({ id, title, status, totalMicro, goalMicro }));
+    .map(({ id, title, status, totalMicro, goalMicro, tiers, tiersAtStart }) => ({ id, title, status, totalMicro, goalMicro, ...(tiers?.length ? { tiers, tiersAtStart } : {}) }));
 
   const settings = service.settingsOf(streamer);
   const raised = settings.causeOn ? service.raisedFor(streamer, settings.causeName) : undefined;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { GAMES, formatUsd, growthOf, type Challenge } from "@potted/core";
+import { GAMES, formatUsd, growthOf, stretchNote, type Challenge } from "@potted/core";
 import { splitText, upfrontNote } from "@/lib/format";
 import "./Pot.css";
 
@@ -52,6 +52,7 @@ export function PotTicket({ challenge, climber, planters, foot, href }: { challe
           </p>
           <UpfrontLine challenge={challenge} />
           <SplitLine challenge={challenge} />
+          {stretchNote(challenge) && <p className="ticket-note">{stretchNote(challenge)}</p>}
           {foot && <p className="ticket-foot">{foot}</p>}
         </div>
       </div>

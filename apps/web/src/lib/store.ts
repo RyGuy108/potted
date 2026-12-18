@@ -124,6 +124,13 @@ export interface Bounty {
   status: "open" | "accepted" | "declined" | "expired";
   challengeId?: string;
   closedAt?: number;
+  /**
+   * On Solana, "<request account>:<climber wallet>" when the escrow program
+   * holds this request's money. Without it the money is held another way
+   * (the simulation, or the server's token account for a request opened
+   * before the program held requests).
+   */
+  ledgerRef?: string;
 }
 
 /** One planter's money on a bounty. */
@@ -235,6 +242,8 @@ export interface Db {
   /** Garden badges put on Solana, by "<user id>:<badge id>". */
   /** "compressed": a Bubblegum leaf, and `mint` is its asset id. Absent: a Token-2022 mint. */
   badgeMints: Record<string, { mint: string; tx: string; at: number; kind?: "compressed" }>;
+  /** Keepsakes for planters of completed challenges, one per planter per challenge (see beans.ts). */
+  beans?: Bean[];
   /** Test USDC the faucet has given each wallet through Blinks (see blink-limits.ts). */
   blinkTopUps?: Record<string, number>;
   /** Grok's posts on X about on-chain moments (see x-posts.ts). */
@@ -282,6 +291,25 @@ export interface Db {
   purges?: string[];
   /** Reports of challenges and profiles, for keepers to look at (see reports.ts). */
   reports?: import("./reports").Report[];
+}
+
+/** A planter's keepsake for backing a challenge that was completed (see beans.ts). */
+export interface Bean {
+  id: string;
+  challengeId: string;
+  userId: string;
+  /** The host climber. */
+  climberId: string;
+  /** The challenge's title when it was completed. */
+  title: string;
+  /** What the planter put in, all their pledges on it added up, in micro-dollars. */
+  amountMicro: number;
+  /** When the challenge was completed. */
+  at: number;
+  /** On Solana with compressed badges on: the bean's compressed NFT in the planter's wallet (`mint` is its asset id). */
+  mint?: { mint: string; tx: string; at: number; kind: "compressed" };
+  /** When the last try at putting it on Solana failed, so the next one waits. */
+  mintFailedAt?: number;
 }
 
 /** A named run of challenges, like "Road to 2000" or a week-long charity drive. New challenges join the running one. */
@@ -384,7 +412,7 @@ export interface Invite {
   /** The guest's whole-percent share of a successful pot. */
   guestPct: number;
   /** The challenge exactly as the host wrote it. */
-  input: { gameId: string; condition: unknown; goalUsd: number; pledgeCapUsd: number; minutes: number; upfrontPct?: number };
+  input: { gameId: string; condition: unknown; goalUsd: number; pledgeCapUsd: number; minutes: number; upfrontPct?: number; open?: boolean; tiers?: { goalUsd: number; text: string }[] };
   title: string;
   createdAt: number;
   status: "pending" | "accepted" | "declined" | "withdrawn";

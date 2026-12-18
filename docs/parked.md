@@ -14,7 +14,7 @@ keys or switches it already needed.
 | `privy` | Privy-made wallets for new accounts. New accounts get the ledger's own wallet. |
 | `resend` | Resend for sign-in codes. Brevo still sends them. |
 | `blinks` | Solana Actions: `/actions.json`, the pledge card API and `/c/<id>/blink`, and the "Post this on X" box on a challenge. Pledges a wallet already signed are still booked. |
-| `badges` | Compressed-NFT badges. Badges mint the plain way. `POTTED_BADGES=compressed` and the tree are still needed. |
+| `badges` | Compressed-NFT badges and beans. Badges mint the plain way; beans stay off chain (they still show in the garden and on challenge pages). `POTTED_BADGES=compressed` and the tree are still needed, and beans also need `POTTED_PUBLIC_URL`. |
 | `charity-stream` | The QuickNode Stream webhook for causes' wallets (404). Charity streams themselves still work. |
 | `demo-seed` | The sample accounts. `POTTED_DEMO_SEED=on` (or the old Railway default) loads nothing; `remove` still clears it. |
 

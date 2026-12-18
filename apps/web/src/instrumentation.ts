@@ -29,6 +29,10 @@ export async function register() {
       console.error("[purge] failed, nothing removed:", err instanceof Error ? err.message : err);
     }
   }
+  // Beans for challenges completed before beans existed (the scheduler keeps doing this on each pass).
+  const { backfillBeans } = await import("./lib/backfill");
+  const beans = backfillBeans();
+  if (beans > 0) console.log(`[beans] gave ${beans} ${beans === 1 ? "bean" : "beans"} for challenges completed earlier`);
   // One server per data folder: claim it, and back it up hourly.
   const { startOps } = await import("./lib/ops");
   startOps();

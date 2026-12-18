@@ -6,6 +6,8 @@ import { ReportButton } from "@/components/ReportButton";
 import { Avatar } from "@/components/Avatar";
 import { AccountProfile } from "@/components/AccountProfile";
 import { BadgeGrid } from "@/components/BadgeGrid";
+import { BeanList } from "@/components/Beans";
+import { beansOf } from "@/lib/beans";
 import "@/components/Desk.css";
 
 export const metadata = { title: "Community profile · Potted", robots: { index: false } };
@@ -21,6 +23,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
   const garden = user.role === "fan" ? planterStats(user) : undefined;
   // The refund badge discloses a financial outcome. Only show earned achievement badges.
   const achievements = garden?.badges.filter(badge => badge.earned && badge.id !== "money-back") ?? [];
+  const beans = garden ? beansOf(user.id) : [];
 
   return (
     <>
@@ -45,6 +48,14 @@ export default async function Profile({ params }: { params: Promise<{ id: string
         <section className="public-garden">
           <h2>Earned badges</h2>
           {achievements.length ? <BadgeGrid badges={achievements} /> : <p className="muted">No achievement badges yet.</p>}
+        </section>
+      )}
+      {beans.length > 0 && (
+        <section className="public-garden" aria-labelledby="beans-title">
+          <h2 id="beans-title">Beans</h2>
+          <p className="muted small">One for every challenge {user.name} backed that was completed.</p>
+          {/* What a planter put in stays on their own garden page. */}
+          <BeanList beans={beans} amount={false} />
         </section>
       )}
       {viewer && !own && <ReportButton kind="user" id={user.id} what="this profile" />}

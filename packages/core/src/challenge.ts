@@ -1,5 +1,5 @@
 import type { Condition } from "./conditions";
-import type { Micro } from "./money";
+import { type Micro, formatUsd } from "./money";
 
 /**
  * open    accepting pledges
@@ -77,6 +77,15 @@ export interface Challenge {
   requestMicro?: number;
   /** How much of the request money has been paid to the climber. */
   requestPaidMicro?: number;
+  /**
+   * Stretch goals: bigger pot sizes that each add to the challenge, lowest
+   * first, all above `goalMicro`. Fixed when the challenge opens.
+   */
+  tiers?: StretchTier[];
+  /** How many stretch goals the pot had reached when the attempt started. */
+  tiersAtStart?: number;
+  /** The climber's clip of a stretch goal, posted after a completed result. */
+  stretchProof?: StretchProof;
   /** The streamer's campaign this challenge belongs to, if one was running when it opened. */
   campaignId?: string;
   /** Set when Grok drafted the terms (from a fan's idea or a scout pitch) and the climber opened them. */
@@ -85,6 +94,99 @@ export interface Challenge {
   ledgerRef?: string;
   /** Transaction ids by step, for receipts. */
   txs: Partial<Record<"create" | "lock" | "settle", string>>;
+}
+
+/**
+ * A stretch goal: a bigger pot that adds to what the climber attempts,
+ * e.g. $50 for one win and $100 for two. Stretch goals never change who is
+ * paid or when. The whole pot pays out when the base challenge is verified,
+ * and a miss refunds it, exactly as for any pot. What a stretch goal
+ * changes is what the climber takes on and what the receipt records.
+ */
+export interface StretchTier {
+  /** The pot size that unlocks it. */
+  goalMicro: Micro;
+  /** What it adds to the challenge, in the climber's words. */
+  text: string;
+}
+
+/**
+ * A clip of a stretch goal being done, posted by the climber once the base
+ * result is verified. It counts once the review window passes with no
+ * funder flagging it. A flag only means it does not count; no money moves.
+ */
+export interface StretchProof {
+  /** Which stretch goal the clip shows, counting from 1. */
+  tier: number;
+  clipUrl: string;
+  postedAt: number;
+  /** User ids of funders who said the clip does not show it. */
+  flaggedBy: string[];
+}
+
+/** At most this many stretch goals on one challenge. */
+export const MAX_STRETCH_TIERS = 3;
+/** How long funders have to flag a stretch goal's clip. */
+export const STRETCH_REVIEW_MS = 10 * 60_000;
+/** How long after a completed result the climber can post a stretch goal's clip. */
+export const STRETCH_PROOF_WINDOW_MS = 24 * 60 * 60_000;
+
+/** Checks stretch goals against the base goal. Returns an error message or null. */
+export function stretchTiersError(goalMicro: Micro, tiers: readonly StretchTier[]): string | null {
+  if (tiers.length === 0) return null;
+  if (goalMicro <= 0) return "An open pot has no goal to stretch";
+  if (tiers.length > MAX_STRETCH_TIERS) return `Up to ${MAX_STRETCH_TIERS} stretch goals`;
+  let below = goalMicro;
+  for (const tier of tiers) {
+    if (!Number.isInteger(tier.goalMicro) || tier.goalMicro <= below) return "Each stretch goal needs a bigger pot than the goal before it";
+    if (tier.text.length < 3 || tier.text.length > 80) return "Describe each stretch goal in 3 to 80 characters";
+    below = tier.goalMicro;
+  }
+  return null;
+}
+
+/**
+ * One line on a live pot's stretch goals: the next one while pledging is
+ * open, the one attempted once it starts. Null when there is nothing to say.
+ */
+export function stretchNote(c: { status: string } & Pick<Challenge, "totalMicro" | "tiers" | "tiersAtStart">): string | null {
+  const tiers = c.tiers ?? [];
+  if (tiers.length === 0) return null;
+  if (c.status === "locked") {
+    const at = c.tiersAtStart ?? 0;
+    return at > 0 ? `Going for stretch goal ${at}: ${tiers[at - 1]!.text}` : null;
+  }
+  if (c.status !== "open") return null;
+  const next = tiers.find((t) => t.goalMicro > c.totalMicro);
+  return next ? `Stretch at ${formatUsd(next.goalMicro)}: ${next.text}` : `Every stretch goal reached: ${tiers.at(-1)!.text}`;
+}
+
+/** How many stretch goals a pot of this size has reached. */
+export function tiersUnlocked(tiers: readonly StretchTier[] | undefined, potMicro: Micro): number {
+  return (tiers ?? []).filter((t) => t.goalMicro <= potMicro).length;
+}
+
+/**
+ * Where a stretch goal's clip stands: "none" before one is posted,
+ * "reviewing" while funders can flag it, then "flagged" or "verified".
+ */
+export function stretchState(c: Pick<Challenge, "stretchProof">, now: number): "none" | "reviewing" | "flagged" | "verified" {
+  const proof = c.stretchProof;
+  if (!proof) return "none";
+  if (proof.flaggedBy.length > 0) return "flagged";
+  return now - proof.postedAt < STRETCH_REVIEW_MS ? "reviewing" : "verified";
+}
+
+/**
+ * The highest level a challenge was done at: null unless the base result
+ * was verified, 0 for the base challenge, or the stretch goal that was
+ * both reached by the pot when the attempt started and verified by its clip.
+ */
+export function tierReached(c: Pick<Challenge, "status" | "tiersAtStart" | "stretchProof">, now: number): number | null {
+  if (c.status !== "paid") return null;
+  const proof = c.stretchProof;
+  if (proof && proof.tier <= (c.tiersAtStart ?? 0) && stretchState(c, now) === "verified") return proof.tier;
+  return 0;
 }
 
 /** A share of a successful pot that goes to someone other than the host. */

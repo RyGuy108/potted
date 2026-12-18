@@ -9,6 +9,8 @@ import { PageHead } from "@/components/DashHead";
 import { Figures } from "@/components/Figures";
 import { gameOf } from "@/lib/format";
 import { BadgeGrid } from "@/components/BadgeGrid";
+import { BeanList } from "@/components/Beans";
+import { beansOf } from "@/lib/beans";
 import { allPointsOf } from "@/lib/points";
 import { Wallet } from "@/components/Wallet";
 import { type PlanterStats, badgeMintsOf, bountiesBackedBy, expireBounties, fundersOf, gardenOf, planterActivity, planterStats } from "@/lib/service";
@@ -38,6 +40,7 @@ export default async function Garden() {
   const myPoints = allPointsOf(user);
   const growing = garden.plots.filter((p) => p.challenge.status === "open" || p.challenge.status === "locked");
   const settled = garden.plots.filter((p) => p.challenge.status !== "open" && p.challenge.status !== "locked");
+  const beans = beansOf(user.id);
   return (
     <>
       <PageHead
@@ -96,6 +99,19 @@ export default async function Garden() {
           />
         </section>
       )}
+
+      <section className="desk-section" aria-labelledby="beans-title">
+        <div className="section-head">
+          <h2 id="beans-title">Beans</h2>
+          <span className="count">{beans.length}</span>
+        </div>
+        <p className="section-note">A bean for every challenge you backed that was completed: the challenge, the climber, the day and what you put in.</p>
+        {beans.length === 0 ? (
+          <p className="empty">No beans yet. When a climber completes a challenge you backed, its bean shows up here.</p>
+        ) : (
+          <BeanList beans={beans} />
+        )}
+      </section>
 
       <section className="desk-section" aria-labelledby="badges-title">
         <div className="section-head">

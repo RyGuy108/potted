@@ -1,4 +1,5 @@
-import { expireBounties, listStreamers, releaseStaleEvents, tick } from "./service";
+import { backfillBeans } from "./backfill";
+import { expireBounties, listStreamers, mintBeansOnChain, releaseStaleEvents, tick } from "./service";
 
 /**
  * The background job. Every 20 seconds (POTTED_TICK_MS) it does what used
@@ -7,7 +8,10 @@ import { expireBounties, listStreamers, releaseStaleEvents, tick } from "./servi
  * - refunds challenges whose time ran out with no result,
  * - checks live challenges' results (each game's API at most every 8 seconds per challenge),
  * - expires fan requests that were never taken on,
- * - puts overlay lines on screen that the QuickNode Stream never delivered.
+ * - puts overlay lines on screen that the QuickNode Stream never delivered,
+ * - gives beans for completed challenges that have none yet, and, on Solana
+ *   with compressed badges on (parked for the launch), puts waiting beans in
+ *   planters' wallets. That needs POTTED_PUBLIC_URL for their metadata links.
  *
  * Passes never overlap; a slow pass makes the next one wait.
  */
@@ -39,6 +43,13 @@ export async function runPass(now = Date.now()): Promise<PassReport | undefined>
       }
     }
     releaseStaleEvents(now);
+    try {
+      backfillBeans();
+      await mintBeansOnChain(process.env.POTTED_PUBLIC_URL?.replace(/\/+$/, "") ?? "");
+    } catch (error) {
+      errors++;
+      state.lastError = error instanceof Error ? error.message : String(error);
+    }
   } finally {
     state.running = false;
   }
