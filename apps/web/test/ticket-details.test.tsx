@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Challenge } from "@potted/core";
 import { PotTicket } from "@/components/PotTicket";
 import { PastRow } from "@/components/PastRow";
+import { StretchGoals, doneAtText } from "@/components/StretchGoals";
 
 // The Run again button asks for the app router, which only exists in a running app.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {}, push() {} }) }));
@@ -59,5 +60,34 @@ describe("PastRow", () => {
   it("shows no reason line when there is no verdict", () => {
     const html = renderToStaticMarkup(<PastRow challenge={settled({})} userId="u-nobody" />);
     expect(html).not.toContain("ledger-reason");
+  });
+});
+
+describe("stretch goals", () => {
+  const tiers = [
+    { goalMicro: 60_000_000, text: "Win four" },
+    { goalMicro: 150_000_000, text: "Win five" },
+  ];
+
+  it("name the next stretch goal on a live ticket, then the one attempted", () => {
+    expect(renderToStaticMarkup(<PotTicket challenge={challenge({ tiers })} planters={2} />)).toContain("Stretch at $60: Win four");
+    expect(renderToStaticMarkup(<PotTicket challenge={challenge({ tiers, status: "locked", tiersAtStart: 1 })} planters={2} />)).toContain("Going for stretch goal 1: Win four");
+    expect(renderToStaticMarkup(<PotTicket challenge={challenge()} planters={2} />)).not.toContain("Stretch");
+  });
+
+  it("list each one with where it stands", () => {
+    const open = renderToStaticMarkup(<StretchGoals challenge={challenge({ tiers, totalMicro: 70_000_000 })} />);
+    expect(open).toContain("Reached");
+    expect(open).toContain("$80 to go");
+    const now = Date.UTC(2026, 0, 2);
+    const paid = challenge({ tiers, status: "paid", tiersAtStart: 1, settledAt: now, stretchProof: { tier: 1, clipUrl: "https://clips.twitch.tv/x", postedAt: now, flaggedBy: [] } });
+    expect(renderToStaticMarkup(<StretchGoals challenge={paid} now={now} />)).toContain("Clip in review");
+    const later = now + 11 * 60_000;
+    const html = renderToStaticMarkup(<StretchGoals challenge={paid} now={later} />);
+    expect(html).toContain("stretch-done");
+    expect(html).toContain("Not reached");
+    expect(doneAtText(paid, later)).toBe("Stretch goal 1: Win four");
+    expect(doneAtText({ ...paid, stretchProof: undefined }, later)).toBe("The base challenge");
+    expect(renderToStaticMarkup(<StretchGoals challenge={challenge()} />)).toBe("");
   });
 });

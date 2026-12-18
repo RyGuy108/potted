@@ -1,7 +1,7 @@
 "use client";
 
 import { UPFRONT_OPTIONS, conditionFromFields } from "@/lib/terms";
-import { formatUsd, GAMES } from "@potted/core";
+import { formatUsd, GAMES, MAX_STRETCH_TIERS } from "@potted/core";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { acceptBountyAction, inviteAction, createChallengeAction } from "@/app/actions";
@@ -82,6 +82,8 @@ export function CreateChallengeForm({
   const [partnerPct, setPartnerPct] = useState("50");
   const [sent, setSent] = useState<string | null>(null);
   const [open, setOpen] = useState(draft?.fields?.open === "true");
+  const [stretch, setStretch] = useState<{ goalUsd: string; text: string }[]>([]);
+  const setStretchRow = (i: number, row: Partial<{ goalUsd: string; text: string }>) => setStretch(stretch.map((r, j) => (j === i ? { ...r, ...row } : r)));
   const game = GAMES.find((g) => g.id === gameId)!;
   const shown = GAMES.filter((g) => !parkedGames.includes(g.id) || g.id === gameId);
   const warning = warnings[game.verifier];
@@ -121,6 +123,7 @@ export function CreateChallengeForm({
             upfrontPct: Number(fields.upfrontPct),
             minutes: Number(fields.minutes),
             open,
+            ...(open ? {} : { tiers: stretch.filter((r) => r.goalUsd.trim() || r.text.trim()).map((r) => ({ goalUsd: Number(r.goalUsd), text: r.text })) }),
           };
           const result =
             suggestion?.kind === "bounty"
@@ -134,6 +137,7 @@ export function CreateChallengeForm({
             setPartner("");
           }
           setFields({ ...fields, statement: "" });
+          setStretch([]);
           // Drops ?use=… so the form goes back to a blank challenge.
           router.replace("/dashboard");
           router.refresh();
@@ -266,6 +270,36 @@ export function CreateChallengeForm({
           {!open && input("pledgeCapUsd", "Per-fan limit ($)", { inputMode: "decimal", required: true })}
           {input("minutes", "Deadline (minutes from now)", { inputMode: "numeric", required: true })}
         </div>
+
+        {!open && (
+          <fieldset className="stretch-fields">
+            <legend>Stretch goals (optional)</legend>
+            <p className="muted small">
+              A bigger pot for a harder version, like $50 for one win and $100 for two. The pot at the start sets which one you go for. Payout and
+              refunds still follow the base challenge.
+            </p>
+            {stretch.map((row, i) => (
+              <div className="grid stretch-field" key={i}>
+                <label className="field">
+                  <span>Pot reaches ($)</span>
+                  <input inputMode="decimal" value={row.goalUsd} onChange={(e) => setStretchRow(i, { goalUsd: e.target.value })} required />
+                </label>
+                <label className="field">
+                  <span>Then I also</span>
+                  <input value={row.text} placeholder="Win a second game" maxLength={80} onChange={(e) => setStretchRow(i, { text: e.target.value })} required />
+                </label>
+                <button type="button" className="btn btn-ghost" onClick={() => setStretch(stretch.filter((_, j) => j !== i))}>
+                  Remove
+                </button>
+              </div>
+            ))}
+            {stretch.length < MAX_STRETCH_TIERS && (
+              <button type="button" className="btn btn-ghost" onClick={() => setStretch([...stretch, { goalUsd: "", text: "" }])}>
+                Add a stretch goal
+              </button>
+            )}
+          </fieldset>
+        )}
       </div>
 
       <div className="grid payout-fields">
